@@ -21,7 +21,7 @@ Nearby articles come from Wikipedia's geosearch. Each one is scored by:
 You can also skip whole topics or custom keywords, set the voice, speed, story length and quiet time, and try it anywhere with "Pretend you're standing at…".
 
 ## Look
-A treasure-map design: a live map (OpenStreetMap, tinted like parchment) shows your trail, story pins and a red X on the next story. All controls sit in an "explorer's journal" with double-rule edges, and every story you hear stamps your **Passport**. Light mode is parchment and ivory; dark mode is the same map by lantern light.
+A treasure-map design: a live map (OpenStreetMap, tinted like parchment) shows your trail, story pins and a red X on the next story. All controls sit in an "explorer's journal" with double-rule edges, and every story you hear stamps your **Passport**. Tap the star on any story to keep it under Starred. Light mode is parchment and ivory; dark mode is the same map by lantern light.
 
 ## Notes
 - A single `index.html` plus Leaflet 1.9.4 in `vendor/` (BSD-2 licence), no build step. Map tiles © OpenStreetMap contributors. Settings and history stay in your browser's local storage.

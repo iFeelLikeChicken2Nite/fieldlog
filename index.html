@@ -79,6 +79,12 @@ button.tag{min-height:36px}
 .btn.big{display:flex;gap:8px;align-items:center;justify-content:center;white-space:nowrap;padding:0 10px;background:var(--ox);color:var(--on-ox);font-size:16px;font-weight:700;font-variant:small-caps;letter-spacing:.04em;box-shadow:inset 0 0 0 3px var(--ox),inset 0 0 0 4px #d2a94e,0 2px 0 rgba(0,0,0,.3)}
 .btn.big svg{width:16px;height:16px}
 .stats{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.titlerow{display:flex;align-items:flex-start;gap:10px;justify-content:space-between}
+.star{flex:none;width:44px;height:44px;border:0;background:none;display:grid;place-items:center;color:var(--rule);padding:0}
+.star svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.star[aria-pressed=true]{color:#c08a1e}.star[aria-pressed=true] svg{fill:currentColor}
+.titlerow .star{margin-top:6px}
+.rr{display:flex;gap:4px;align-items:center}
 .pass{display:flex;align-items:center;gap:8px;margin-top:14px}
 .pass .lab{color:var(--rule);font-size:13px}
 .stamp{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--rule);font:700 13px var(--ttl);box-shadow:inset 0 0 0 1px var(--rule),inset 0 0 0 3px var(--j2),inset 0 0 0 4px color-mix(in srgb,var(--rule) 45%,transparent);flex:none}
@@ -186,6 +192,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
       <div class="tally" id="tally"></div>
       <section>
         <h3>Stamps <small id="histCount"></small></h3>
+        <div class="seg" id="favSeg" role="group" aria-label="Show" style="margin-bottom:8px"><button data-v="all">All</button><button data-v="fav">Starred</button></div>
         <ul class="list" id="histList"></ul>
         <div class="row" style="margin-top:14px">
           <button class="mini" id="copyHist">Copy list</button>
@@ -806,12 +813,23 @@ async function play(p){
   speak(intro + current.text, () => { quietUntil = Date.now() + S.gap*1000; current && (current.done = true); renderNow(); });
 }
 function saveHistory(p){
+  const old = history.find(h => h.key === keyOf(p));
   history = history.filter(h => h.key !== keyOf(p));
-  history.unshift({key:keyOf(p), src:p.src, title:p.title, desc:p.desc, url:p.url, thumb:p.thumb, cls:p.cls||'', haunted:p.haunted||0, event:p.event||null, at:Date.now(), lat:p.lat, lon:p.lon, text:p.text});
-  history = history.slice(0, 500);
+  history.unshift({fav:!!(old && old.fav), key:keyOf(p), src:p.src, title:p.title, desc:p.desc, url:p.url, thumb:p.thumb, cls:p.cls||'', haunted:p.haunted||0, event:p.event||null, at:Date.now(), lat:p.lat, lon:p.lon, text:p.text});
+  trimHistory();
   store.set('history', history);
   renderHistory();
 }
+// keep the newest 500, but never drop a starred story
+function trimHistory(){ let n = 0; history = history.filter(h => h.fav || ++n <= 500); }
+function toggleFav(key){
+  const h = history.find(h => h.key === key); if (!h) return;
+  h.fav = !h.fav; store.set('history', history);
+  toast(h.fav ? 'Starred. Find it under Starred in your Passport.' : 'Star removed.');
+  renderHistory(); renderNow();
+}
+const starBtn = (key, on, title) => `<button class="star" data-fav="${esc(key)}" aria-pressed="${on}" aria-label="${on ? 'Unstar' : 'Star'} ${esc(title)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 17l-5.8 3.3 1.4-6.4-4.9-4.4 6.5-.7z"/></svg></button>`;
+let favOnly = false;
 function tick(){
   if (!running) return;
   renderNext();
@@ -892,14 +910,14 @@ function badge(cls, haunted, ev){
   let out = '';
   if (haunted) out += '<span class="badge red">Haunted</span> ';
   if (ev && ev.year) out += `<span class="badge">${esc(ev.year < 0 ? -ev.year + ' BC' : ev.year)}</span> `;
-  if (cls === 'FA' || cls === 'GA') out += `<span class="badge">${cls === 'FA' ? '★ ' : ''}${esc(CLASS_NAME[cls])}</span>`;
+  if (cls === 'FA' || cls === 'GA') out += `<span class="badge">${esc(CLASS_NAME[cls])}</span>`;
   return out;
 }
 // stamp letter for a place or saved story
 function stampOf(p){
   if (p.haunted) return {t:'G', red:true, name:'Haunted'};
   if (p.event && p.event.year) return {t:'H', red:false, name:'History'};
-  if (p.cls === 'FA' || p.cls === 'GA') return {t:'★', red:false, name:'Featured'};
+  if (p.cls === 'FA' || p.cls === 'GA') return {t:'F', red:false, name:'Featured'};
   return {t:(p.title||'?').trim()[0].toUpperCase(), red:false, name:'Place'};
 }
 function renderNow(){
@@ -910,7 +928,7 @@ function renderNow(){
     const d = pos ? dist(pos, current) : current.d;
     el.innerHTML = `
       <div class="kick sc">${badge(current.cls, current.haunted, current.event)}<span>${esc(fmtDist(d))}${d >= 60 ? ' ' + esc(direction(current)) : ''}</span></div>
-      <h2>${esc(current.title)}</h2>
+      <div class="titlerow"><h2>${esc(current.title)}</h2>${history.some(h => h.key === current.key) ? starBtn(current.key, !!(history.find(h => h.key === current.key) || {}).fav, current.title) : ''}</div>
       ${current.desc ? `<div class="desc">${esc(current.desc)}</div>` : ''}
       <div class="text">${current.text ? esc(current.text) : 'Opening the story…'}</div>
       ${current.url ? `<p class="more"><a href="${esc(current.url)}" target="_blank" rel="noopener">Read the full article</a></p>` : ''}`;
@@ -950,15 +968,22 @@ function renderHistory(){
   ].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
   renderPass();
   const ul = $('histList');
-  if (!history.length) { ul.innerHTML = '<li class="empty">Your first stamp arrives with your first story.</li>'; return; }
+  const favs = history.filter(h => h.fav).length;
+  $('favSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === 'fav') === favOnly)));
+  $('favSeg').querySelector('[data-v=fav]').textContent = `Starred (${favs})`;
+  const shown = favOnly ? history.filter(h => h.fav) : history;
+  if (!shown.length) { ul.innerHTML = `<li class="empty">${favOnly ? 'Tap the star on a story to keep it here.' : 'Your first stamp arrives with your first story.'}</li>`; return; }
   const fmt = new Intl.DateTimeFormat(undefined, {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
-  ul.innerHTML = history.map(h => { const st = stampOf(h); return `
+  ul.innerHTML = shown.map(h => { const st = stampOf(h); return `
     <li class="item">
       <span class="stamp${st.red ? ' red' : ''}" aria-hidden="true">${esc(st.t)}</span>
       <div><div class="t">${esc(h.title)}</div><div class="s">${esc(fmt.format(new Date(h.at)))}${h.desc ? ' · ' + esc(h.desc) : ''}</div></div>
-      <div class="r">${badge(h.cls, h.haunted, h.event)}${h.url ? `<a class="mini" href="${esc(h.url)}" target="_blank" rel="noopener">Read</a>` : ''}</div>
+      <div class="r">${badge(h.cls, h.haunted, h.event)}<div class="rr">${starBtn(h.key, !!h.fav, h.title)}${h.url ? `<a class="mini" href="${esc(h.url)}" target="_blank" rel="noopener">Read</a>` : ''}</div></div>
     </li>`; }).join('');
 }
+
+document.addEventListener('click', e => { const b = e.target.closest('[data-fav]'); if (b) { e.preventDefault(); toggleFav(b.dataset.fav); } });
+$('favSeg').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; favOnly = b.dataset.v === 'fav'; renderHistory(); });
 
 /* ---------- map ---------- */
 let map = null, meMk = null, xMk = null, trailLine = null, follow = true, trail = [], placeMks = new Map();
@@ -1113,8 +1138,8 @@ $('copyHist').addEventListener('click', async () => {
 });
 let clearArmed = false;
 $('clearHist').addEventListener('click', e => {
-  if (!clearArmed) { clearArmed = true; e.target.textContent = 'Tap again to clear'; setTimeout(() => { clearArmed = false; e.target.textContent = 'Clear history'; }, 3000); return; }
-  history = []; store.set('history', history); renderHistory(); clearArmed = false; e.target.textContent = 'Clear history';
+  if (!clearArmed) { clearArmed = true; e.target.textContent = 'Tap again to clear'; setTimeout(() => { clearArmed = false; e.target.textContent = 'Clear passport'; }, 3000); return; }
+  history = history.filter(h => h.fav); store.set('history', history); renderHistory(); toast(history.length ? 'Cleared. Starred stories were kept.' : 'Passport cleared.'); clearArmed = false; e.target.textContent = 'Clear passport';
 });
 
 /* ---------- OLED care ---------- */
