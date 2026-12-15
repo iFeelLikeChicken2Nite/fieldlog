@@ -187,8 +187,6 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
       <div class="overlay">
         <span class="tag brand">Roadlore</span>
         <div class="tags">
-          <span class="tag sc" id="gpsChip"><i class="dot" id="gpsDot"></i><span id="gpsTxt">not started</span></span>
-          <span class="tag sc" id="foundTag">0 found</span>
           <button class="tag sc" id="recenter" hidden>follow me</button>
         </div>
       </div>
@@ -203,7 +201,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
           <button class="btn" id="replayBtn" disabled aria-label="Replay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></svg></button>
           <button class="btn" id="skipBtn" disabled aria-label="Skip"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5v14l8-7zM12 5v14l8-7z"/></svg></button>
         </div>
-        <div class="stats sc"><span id="modeChip">auto</span><span id="speedChip">–</span><span id="nearChip">0 places nearby</span></div>
+        <div class="stats sc"><span id="modeChip">auto</span><span id="nearChip">0 places nearby</span></div>
         <div class="pass" id="passRow"></div>
         <section>
           <h3>Up next <small>best story first</small></h3>
@@ -896,9 +894,11 @@ function tick(){
 }
 
 /* ---------- location ---------- */
+// no status pills on screen: only problems are shown, once each
+let lastGpsMsg = '';
 function setGps(ok, msg){
-  $('gpsDot').className = 'dot ' + (ok ? 'on' : 'warn');
-  $('gpsTxt').textContent = msg || (S.sim ? 'Pretending: ' + S.sim.name : pos ? `GPS ±${Math.round(pos.acc||0)} m` : 'Finding you…');
+  if (!ok && msg && msg !== 'Stopped' && msg !== lastGpsMsg) toast(msg);
+  lastGpsMsg = ok ? '' : (msg || '');
 }
 function onPos(lat, lon, acc, spd, hdg){
   const now = Date.now();
@@ -945,7 +945,7 @@ function start(){
 function stop(){
   running = false; paused = false; stopSpeech(); stopGeo(); clearInterval(tickTimer);
   try { wakeLock && wakeLock.release(); } catch(e) {}
-  wakeLock = null; setGps(false, 'Stopped'); $('gpsDot').className = 'dot';
+  wakeLock = null; setGps(false, 'Stopped');
   renderControls(); renderNow();
 }
 
@@ -978,7 +978,7 @@ function stampOf(p){
 function renderNow(){
   const el = $('nowBody');
   if (!current) {
-    el.innerHTML = `<div class="idle"><div class="kick sc">${running ? 'listening for stories' : 'your audio guide'}</div><h2>${running ? 'Keep exploring…' : 'Start moving. Just listen.'}</h2><p>${running ? 'The next great place in range will be read aloud automatically. Its spot is marked with an X.' : 'Tap Start, put your phone away, and Roadlore tells you the stories behind the places you pass: the best ones first.'}</p></div>`;
+    el.innerHTML = '';
   } else {
     const d = pos ? dist(pos, current) : current.d;
     el.innerHTML = `
@@ -988,6 +988,7 @@ function renderNow(){
       <div class="text">${current.text ? esc(current.text) : 'Opening the story…'}</div>
       ${current.url ? `<p class="more"><a href="${esc(current.url)}" target="_blank" rel="noopener">Read the full article</a></p>` : ''}`;
   }
+  el.hidden = !current; document.querySelector('.rule2').hidden = !current;
   renderControls(); renderPass(); mapUpdate();
 }
 function renderNext(){
@@ -1008,11 +1009,9 @@ function renderStats(){
   const m = activeMode();
   $('modeChip').textContent = (S.mode === 'auto' ? 'auto · ' : '') + MODES[m].label.toLowerCase();
   const v = currentSpeed();
-  $('speedChip').textContent = S.sim ? 'standing still' : fmtSpeed(v);
 }
 function renderPass(){
   const last = history.slice(0, 4);
-  $('foundTag').textContent = `${history.length} found`;
   $('passRow').innerHTML = `<span class="lab sc">Passport</span>` + (last.length ? last.map(h => { const st = stampOf(h); return `<span class="stamp${st.red ? ' red' : ''}" title="${esc(h.title)}">${esc(st.t)}</span>`; }).join('') : '<span class="count" style="margin-left:0">no stamps yet</span>') + (history.length > 4 ? `<span class="count sc">+${history.length - 4} more</span>` : '');
 }
 function renderHistory(){
