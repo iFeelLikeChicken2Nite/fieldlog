@@ -333,7 +333,7 @@ const store = {
   set(k, v){ try{ localStorage.setItem('wt.'+k, JSON.stringify(v)); }catch(e){} }
 };
 const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'30', theme:'auto', units:'auto'}, store.get('settings', {}));
-S.sources = Object.assign({wp:true, ghost:true, events:false}, S.sources || {});
+S.sources = Object.assign({wp:true, ghost:true, shadow:true, events:false}, S.sources || {});
 S.exclude = S.exclude || []; S.excludeWords = S.excludeWords || '';
 if (S.ghost === 'off') { S.sources.ghost = false; S.ghost = 'mix'; }
 const saveS = () => store.set('settings', S);
@@ -454,7 +454,7 @@ function baseScore(p){
   if (p.assess.some(a => PROJ_RE.test(a.project))) cult *= 1.2;
   if (DULL_RE.test(text)) cult *= 0.45;
   if (p.event && S.sources.events) cult *= onThisDay(p) ? 2.5 : 1.3;
-  if (p.haunted && S.sources.ghost) cult *= S.ghost === 'only' ? 3 : p.haunted === 2 ? 1.6 : 1.15;
+  if (p.haunted && (S.sources.ghost || p.src === 'shadow')) cult *= S.ghost === 'only' ? 3 : p.haunted === 2 ? 1.6 : 1.15;
   p.parts = {q, imp, len, pop, cult};
   return q * imp * len * pop * cult;
 }
@@ -478,7 +478,7 @@ function ranked(){
     if (played.has(keyOf(p))) continue;
     p.score = liveScore(p);
     if (p.base < min) continue;
-    if (S.ghost === 'only' && S.sources.ghost && !p.haunted) continue;
+    if (S.ghost === 'only' && (S.sources.ghost || S.sources.shadow) && !p.haunted) continue;
     if (!sourceOn(p) || excluded(p)) continue;
     out.push(p);
   }
@@ -559,6 +559,26 @@ const SOURCES = [
     story: p => ghostStory(p)
   },
   {
+    // Shadowlands Haunted Places Index (US, ~11,000 anonymous reports), via the TidyTuesday copy.
+    // No stated licence, so it's read live from that public copy and never stored in this repo.
+    id:'shadow', name:'Shadowlands haunted places', blurb:'About 11,000 reported hauntings across the US, from the Shadowlands Haunted Places Index. Anonymous, unverified reports. Downloads about 5 MB once.', available:() => true, enabled:() => S.sources.shadow,
+    async nearby(at, radius){
+      const rows = await shadowData();
+      const r = Math.min(10000, radius*1.5), out = [];
+      const dLat = r/111000, dLon = r/(111000*Math.max(.2, Math.cos(rad(at.lat))));
+      for (const x of rows) {
+        if (Math.abs(x.lat - at.lat) > dLat || Math.abs(x.lon - at.lon) > dLon) continue;
+        if (dist(at, x) > r) continue;
+        out.push({
+          key:'sh:' + x.i, src:'shadow', title:x.name, desc:`${x.city}${x.state ? ', ' + x.state : ''}${x.approx ? ' (approximate spot)' : ''}`,
+          lat:x.lat, lon:x.lon, length:Math.min(30000, x.text.length*25), views:400, assess:[], haunted:2, unverified:true, thumb:'', extra:{text:x.text}
+        });
+      }
+      return out;
+    },
+    async story(p){ return {text:'Local legend, unverified. ' + p.extra.text, url:''}; }
+  },
+  {
     // Historical events: Wikidata items with a location and a date (point in time or start time)
     // that have a Wikipedia article. Battles, disasters, treaties, riots, firsts…
     id:'events', name:'Historical events', blurb:'What happened here: battles, disasters, protests and firsts, with the year. An optional layer on top of the places.', available:() => true, enabled:() => S.sources.events,
@@ -613,6 +633,7 @@ function sourceOn(p){
   if (p.haunted && S.sources.ghost) return true;
   if (p.src === 'ghost') return p.alsoWp ? S.sources.wp : false;
   if (p.src === 'events') return S.sources.events;
+  if (p.src === 'shadow') return S.sources.shadow;
   return !!S.sources[p.src];
 }
 function onThisDay(p){ const n = new Date(); return p.event && p.event.month === n.getMonth()+1 && p.event.day === n.getDate(); }
@@ -620,6 +641,48 @@ function eventWhen(p){
   const y = p.event && p.event.year; if (!y) return '';
   const yr = y < 0 ? `${-y} BC` : String(y);
   return onThisDay(p) ? `On this day in ${yr}` : `In ${yr}`;
+}
+// Shadowlands data: downloaded once, kept in the browser's cache, parsed in memory
+const SHADOW_URL = 'https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2023/2023-10-10/haunted_places.csv';
+let shadowRows = null, shadowLoading = null;
+function parseCSV(t){
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"') { if (t[i+1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n') { row.push(f); rows.push(row); row = []; f = ''; }
+    else if (c !== '\r') f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+function shadowData(){
+  if (shadowRows) return Promise.resolve(shadowRows);
+  if (shadowLoading) return shadowLoading;
+  shadowLoading = (async () => {
+    let text = null, cache = null;
+    try { cache = await caches.open('roadlore-data'); const hit = await cache.match(SHADOW_URL); if (hit) text = await hit.text(); } catch (e) {}
+    if (!text) {
+      toast('Downloading haunted places (about 5 MB, once)…');
+      const r = await fetch(SHADOW_URL); if (!r.ok) throw new Error('Shadowlands HTTP ' + r.status);
+      try { if (cache) await cache.put(SHADOW_URL, r.clone()); } catch (e) {}
+      text = await r.text();
+    }
+    const rows = parseCSV(text), h = rows.shift(), ix = n => h.indexOf(n), out = [];
+    rows.forEach((c, i) => {
+      let lat = parseFloat(c[ix('latitude')]), lon = parseFloat(c[ix('longitude')]), approx = false;
+      if (isNaN(lat) || isNaN(lon)) { lat = parseFloat(c[ix('city_latitude')]); lon = parseFloat(c[ix('city_longitude')]); approx = true; }
+      if (isNaN(lat) || isNaN(lon)) return;
+      const text = (c[ix('description')] || '').replace(/\s+/g,' ').trim();
+      if (text.length < 40) return;
+      out.push({i, lat, lon, approx, name:(c[ix('location')] || 'A haunted place').trim(), city:(c[ix('city')] || '').trim(), state:(c[ix('state_abbrev')] || '').trim(), text});
+    });
+    shadowRows = out; return out;
+  })();
+  shadowLoading.catch(() => { shadowLoading = null; });
+  return shadowLoading;
 }
 const srcOf = p => SOURCES.find(s => s.id === p.src) || SOURCES[0];
 function isDuplicate(p){
@@ -672,7 +735,7 @@ async function fetchNearby(){
     renderNext();
   }
 }
-const fetchStory = p => (p.haunted && S.sources.ghost ? SOURCES[1] : p.src === 'ghost' ? SOURCES[0] : srcOf(p)).story(p);
+const fetchStory = p => (p.src === 'shadow' ? srcOf(p) : p.haunted && S.sources.ghost ? SOURCES[1] : p.src === 'ghost' ? SOURCES[0] : srcOf(p)).story(p);
 function trimStory(t){
   t = t.replace(/\s*\([^()]*\)/g, m => m.length > 40 ? '' : m) // drop long parentheticals (pronunciations, dates in other scripts)
        .replace(/\s+/g,' ').replace(/ ([,.;:])/g,'$1').trim();
@@ -742,7 +805,7 @@ async function play(p){
   current.url = story.url;
   const where = direction(p);
   const ev = p.event && S.sources.events ? eventWhen(p) : '';
-  const intro = `${p.haunted ? 'A haunted place. ' : ''}${ev ? 'A moment in history. ' + ev + ': ' : ''}${p.title}, ${spokenDist(p.d)}${where && p.d >= 60 ? ' ' + where : ''}. `;
+  const intro = `${p.unverified ? 'A reported haunting. ' : p.haunted ? 'A haunted place. ' : ''}${ev ? 'A moment in history. ' + ev + ': ' : ''}${p.title}, ${spokenDist(p.d)}${where && p.d >= 60 ? ' ' + where : ''}. `;
   saveHistory(current);
   renderNow();
   speak(intro + current.text, () => { quietUntil = Date.now() + S.gap*1000; current && (current.done = true); renderNow(); });

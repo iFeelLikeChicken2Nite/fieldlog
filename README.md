@@ -15,6 +15,7 @@ Nearby articles come from Wikipedia's geosearch. Each one is scored by:
 ## Sources (each can be switched on or off in Settings)
 - **Wikipedia landmarks**
 - **Haunted and paranormal**: articles near you that mention hauntings, with the ghost story read aloud (English only)
+- **Shadowlands haunted places**: about 11,000 reported hauntings across the US from the Shadowlands Haunted Places Index (via the TidyTuesday copy). Anonymous, unverified reports, read live from that public copy and cached on your phone, not stored in this repo
 - **Historical events**: Wikidata events with a place and date, off by default; today's anniversaries get a boost
 
 You can also skip whole topics or custom keywords, set the voice, speed, story length and quiet time, and try it anywhere with "Pretend you're standing at…".
