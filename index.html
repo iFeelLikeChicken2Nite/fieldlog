@@ -7,10 +7,13 @@
 <meta name="theme-color" content="#fdf8ec">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
 <title>Roadlore</title>
 <meta name="description" content="Your hands-free audio guide, powered by Wikipedia. Start moving and Roadlore reads aloud the stories behind the places you pass.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Libre+Caslon+Text:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Nunito:wght@500;600;700;800&family=Libre+Caslon+Text:wght@400;700&display=swap">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <style>
 :root{color-scheme:light;
@@ -130,6 +133,9 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .switch[aria-checked=true] i{background:var(--ox)}
 .switch[aria-checked=true] i::after{transform:translateX(22px)}
 .switch:disabled{opacity:.35}
+.mini.wide{width:100%}
+.mini.danger{color:var(--red);box-shadow:inset 0 0 0 1px var(--red),inset 0 0 0 3px var(--j),inset 0 0 0 4px color-mix(in srgb,var(--red) 45%,transparent)}
+.mini.danger.armed{background:var(--red);color:var(--j)}
 .row{display:flex;gap:8px}.row>*{flex:1}.row>.mini{flex:none}
 .note{font-size:15px;color:var(--mute);padding:12px 14px;margin-top:10px;border-radius:4px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rule) 45%,transparent)}
 /* tabs */
@@ -144,9 +150,32 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .pocket .pk span{font-size:14px}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 76px);transform:translateX(-50%);background:var(--ox);color:var(--on-ox);padding:10px 16px;border-radius:4px;max-width:90vw;z-index:1500;opacity:0;pointer-events:none;transition:opacity .2s;box-shadow:inset 0 0 0 3px var(--ox),inset 0 0 0 4px #d2a94e}
 .toast.show{opacity:1}
+:root[data-style=lantern]{--old:'Nunito',system-ui,sans-serif;--map:#dfe1fb;--j:#f4f3ff;--j2:#ffffff;--rule:#5b3df5;--ink:#1b1640;--mute:#5a5680;--ox:#5b3df5;--on-ox:#ffffff;--red:#e0457b;--field:#ffffff;--shadow:rgba(40,30,120,.16);--glow:rgba(91,61,245,.35);
+ --tilef:grayscale(.5) sepia(.25) hue-rotate(205deg) saturate(1.4) brightness(1.04) contrast(.88)}
+:root[data-style=lantern][data-theme=dark]{--map:#121230;--j:#0b0b1a;--j2:#15142b;--rule:#ffc24b;--ink:#efeaff;--mute:#a29dc9;--ox:#ffc24b;--on-ox:#1a1000;--red:#ff6fae;--field:#15142b;--shadow:rgba(0,0,0,.6);--glow:rgba(255,194,75,.45);
+ --tilef:invert(1) grayscale(.3) hue-rotate(200deg) saturate(.8) brightness(.62) contrast(1.1)}
+:root[data-style=lantern] body *{font-variant:normal!important;letter-spacing:0!important}
+[data-style=lantern] .tag,[data-style=lantern] .badge,[data-style=lantern] .btn,[data-style=lantern] .mini,[data-style=lantern] .seg button,[data-style=lantern] .chips button,[data-style=lantern] .note{border-radius:99px;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--rule) 45%,transparent)}
+[data-style=lantern] .tag{background:var(--j2);box-shadow:0 2px 14px var(--glow)}
+[data-style=lantern] .badge{padding:1px 9px;line-height:1.6;font-weight:700}
+[data-style=lantern] .badge.red{color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red)}
+[data-style=lantern] .stamp{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--rule) 55%,transparent)}
+[data-style=lantern] .stamp.red{box-shadow:inset 0 0 0 1.5px var(--red)}
+[data-style=lantern] .btn.big,[data-style=lantern] .seg button[aria-pressed=true],[data-style=lantern] .chips button[aria-pressed=true]{box-shadow:0 0 20px var(--glow)}
+[data-style=lantern] .btn.big{font-size:16px}
+[data-style=lantern] .note{border-radius:16px}
+[data-style=lantern] .tally div{border-radius:16px;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--rule) 35%,transparent)}
+[data-style=lantern] .sheet{border-radius:26px 26px 0 0;box-shadow:0 -8px 24px var(--shadow)}
+[data-style=lantern] .rule2{border-bottom:0;height:0}
+[data-style=lantern] .tabs{box-shadow:none;border-top:1px solid color-mix(in srgb,var(--rule) 25%,transparent)}
+[data-style=lantern] .toast{border-radius:99px;box-shadow:0 0 22px var(--glow)}
+[data-style=lantern] .mk{border:0;background:var(--ox);color:var(--on-ox);box-shadow:0 0 0 6px color-mix(in srgb,var(--ox) 25%,transparent),0 0 16px var(--glow)}
+[data-style=lantern] .mk-x{font-size:0;width:22px;height:22px;border-radius:50%;background:var(--red);box-shadow:0 0 0 8px color-mix(in srgb,var(--red) 25%,transparent),0 0 22px var(--red)}
+[data-style=lantern] .mk-me{background:var(--ink);box-shadow:0 0 0 4px var(--j2),0 0 14px var(--glow)}
+[data-style=lantern] select,[data-style=lantern] input[type=text],[data-style=lantern] input[type=search]{border-radius:14px}
 @media (prefers-reduced-motion:reduce){.shift{transition:none}.pocket .pk{transition:none}}
 </style>
-<script>try{var t=(JSON.parse(localStorage.getItem('wt.settings')||'{}').theme)||'auto';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{var t=(JSON.parse(localStorage.getItem('wt.settings')||'{}').theme)||'auto';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;document.documentElement.dataset.style=(JSON.parse(localStorage.getItem('wt.settings')||'{}').style)==='lantern'?'lantern':'map'}catch(e){}</script>
 </head>
 <body>
 <div class="shift" id="shell">
@@ -206,9 +235,35 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
   <div class="view" id="v-settings" hidden>
     <div class="page">
       <h2>Settings</h2>
+      <section>
+        <h3>App</h3>
+        <div class="field" id="installBox">
+          <button class="mini wide" id="installBtn">Install Roadlore on this phone</button>
+          <span class="hint" id="installHint">Adds Roadlore to your home screen and app drawer so it opens full screen, like any other app.</span>
+        </div>
+        <div class="field">
+          <span class="lab">Backup and restore</span>
+          <div class="row"><button class="mini" id="backupBtn">Back up to a file</button><button class="mini" id="restoreBtn">Restore from a file</button></div>
+          <input type="file" id="restoreFile" accept="application/json,.json" hidden>
+          <span class="hint">A backup holds your Passport, stars, places you've heard and all settings. Restoring replaces what's on this phone.</span>
+        </div>
+        <div class="field">
+          <span class="lab">Reset</span>
+          <button class="mini wide danger" id="resetBtn">Reset Roadlore</button>
+          <span class="hint">Erases your Passport, stars and settings on this phone and starts fresh. Back up first if you might want them.</span>
+        </div>
+      </section>
     <section>
       <h3>Appearance</h3>
       <div class="field">
+        <span class="lab">Style</span>
+        <div class="seg" id="styleSeg" role="group" aria-label="Style">
+          <button data-v="map">Treasure map</button><button data-v="lantern">Lantern quest</button>
+        </div>
+        <span class="hint">Treasure map: parchment, ink and a field journal. Lantern quest: glowing pins and soft shapes, gold on deep indigo at night.</span>
+      </div>
+      <div class="field">
+        <span class="lab">Light or dark</span>
         <div class="seg" id="themeSeg" role="group" aria-label="Appearance">
           <button data-v="auto">Match phone</button><button data-v="light">Light</button><button data-v="dark">Dark</button>
         </div>
@@ -334,7 +389,7 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('wt.'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('wt.'+k, JSON.stringify(v)); }catch(e){} }
 };
-const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'30', theme:'auto', units:'auto'}, store.get('settings', {}));
+const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'30', theme:'auto', units:'auto', style:'map'}, store.get('settings', {}));
 S.sources = Object.assign({wp:true, ghost:true, shadow:true, events:false}, S.sources || {});
 S.exclude = S.exclude || []; S.excludeWords = S.excludeWords || '';
 if (S.ghost === 'off') S.sources.ghost = false;
@@ -1048,7 +1103,7 @@ function renderSettings(){
   $('topicList').innerHTML = TOPICS.map(t => `<button data-topic="${t.id}" aria-pressed="${S.exclude.includes(t.id)}">${esc(t.name)}</button>`).join('');
   if (document.activeElement !== $('exWords')) $('exWords').value = S.excludeWords;
   const seg = (id, val) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
-  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('lenSeg', S.len); seg('themeSeg', S.theme); seg('unitSeg', S.units); seg('dimSeg', String(S.dim));
+  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('lenSeg', S.len); seg('themeSeg', S.theme); seg('styleSeg', S.style); seg('unitSeg', S.units); seg('dimSeg', String(S.dim));
   $('lang').value = S.lang;
   $('rate').value = S.rate; $('rateVal').textContent = `(${Number(S.rate).toFixed(2)}×)`;
   $('gap').value = S.gap; $('gapVal').textContent = `(${S.gap} s)`;
@@ -1090,6 +1145,7 @@ segBind('modeSeg', 'mode', () => { renderStats(); lastFetchPos = null; if (pos) 
 segBind('pickSeg', 'pick', renderNext);
 segBind('lenSeg', 'len');
 segBind('themeSeg', 'theme', applyTheme);
+segBind('styleSeg', 'style', applyTheme);
 segBind('unitSeg', 'units', () => { renderNow(); renderNext(); renderStats(); });
 segBind('dimSeg', 'dim', poke);
 $('lang').addEventListener('change', e => { S.lang = e.target.value; saveS(); renderSources(); candidates.clear(); fetchGen++; loadVoices(); lastFetchPos = null; if (pos) fetchNearby(); });
@@ -1177,12 +1233,64 @@ const darkMQ = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : 
 function applyTheme(){
   const t = S.theme === 'auto' ? (darkMQ && !darkMQ.matches ? 'light' : 'dark') : S.theme;
   document.documentElement.dataset.theme = t;
+  document.documentElement.dataset.style = S.style === 'lantern' ? 'lantern' : 'map';
   const m = document.querySelector('meta[name=theme-color]');
-  if (m) m.content = t === 'light' ? '#fdf8ec' : '#120a05';
+  if (m) m.content = S.style === 'lantern' ? (t === 'light' ? '#f4f3ff' : '#0b0b1a') : (t === 'light' ? '#fdf8ec' : '#120a05');
   mapRefreshColors();
 }
 if (darkMQ) (darkMQ.addEventListener ? darkMQ.addEventListener('change', applyTheme) : darkMQ.addListener(applyTheme));
 applyTheme();
+
+/* ---------- app: install, backup, restore, reset ---------- */
+let installEvt = null;
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function renderInstall(){
+  const b = $('installBtn'), h = $('installHint');
+  if (standalone()) { b.hidden = true; h.textContent = 'Roadlore is installed. You are using the app version.'; return; }
+  b.hidden = false;
+  if (!installEvt && isIOS) h.textContent = 'On iPhone: tap the Share button in Safari, then "Add to Home Screen".';
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
+window.addEventListener('appinstalled', () => { installEvt = null; toast('Roadlore is installed. Find it on your home screen.'); renderInstall(); });
+$('installBtn').addEventListener('click', async () => {
+  if (installEvt) { installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; renderInstall(); return; }
+  if (isIOS) toast('In Safari, tap Share, then "Add to Home Screen".');
+  else toast('Open your browser menu (⋮) and choose "Install app" or "Add to Home screen".');
+});
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+renderInstall();
+
+$('backupBtn').addEventListener('click', () => {
+  const data = {app:'roadlore', version:1, saved:new Date().toISOString(), settings:S, history, played:[...played]};
+  const blob = new Blob([JSON.stringify(data, null, 1)], {type:'application/json'});
+  const a = document.createElement('a');
+  const d = new Date(), pad = n => String(n).padStart(2,'0');
+  a.href = URL.createObjectURL(blob); a.download = `roadlore-backup-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast(`Backed up ${history.length} stories and your settings.`);
+});
+$('restoreBtn').addEventListener('click', () => $('restoreFile').click());
+$('restoreFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (data.app !== 'roadlore' || !Array.isArray(data.history)) throw new Error('not a Roadlore backup');
+    store.set('settings', data.settings || {}); store.set('history', data.history); store.set('played', data.played || []);
+    toast(`Restored ${data.history.length} stories. Reloading…`);
+    setTimeout(() => location.reload(), 1200);
+  } catch (err) { toast("That file isn't a Roadlore backup."); }
+});
+let resetArmed = false;
+$('resetBtn').addEventListener('click', async e => {
+  const b = e.currentTarget;
+  if (!resetArmed) { resetArmed = true; b.classList.add('armed'); b.textContent = 'Tap again to erase everything'; setTimeout(() => { resetArmed = false; b.classList.remove('armed'); b.textContent = 'Reset Roadlore'; }, 4000); return; }
+  stop();
+  try { Object.keys(localStorage).filter(k => k.startsWith('wt.')).forEach(k => localStorage.removeItem(k)); } catch (err) {}
+  try { await caches.delete('roadlore-data'); } catch (err) {}
+  toast('Roadlore has been reset. Reloading…');
+  setTimeout(() => location.reload(), 1000);
+});
 
 /* ---------- boot ---------- */
 if (synth) { loadVoices(); if ('onvoiceschanged' in synth) synth.onvoiceschanged = loadVoices; }
