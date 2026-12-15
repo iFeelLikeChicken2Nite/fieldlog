@@ -118,7 +118,6 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .item.src{grid-template-columns:minmax(0,1fr) auto}
 .item.sub{margin-left:22px;padding-left:12px;border-left:2px solid color-mix(in srgb,var(--rule) 45%,transparent)}
 .item.sub.off{opacity:.5}
-#ghostOpts{margin:10px 0 0 22px}
 .switch{width:58px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center}
 .switch i{display:block;width:50px;height:28px;border-radius:99px;background:color-mix(in srgb,var(--rule) 30%,transparent);position:relative;transition:background .15s}
 .switch i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--j2);box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .15s}
@@ -251,15 +250,6 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
     <section>
       <h3>Interests</h3>
       <ul class="list" id="srcList"></ul>
-      <div id="ghostOpts">
-      <div class="field">
-        <span class="lab">How much paranormal</span>
-        <div class="seg" id="ghostSeg" role="group" aria-label="Haunted places">
-          <button data-v="mix">Mixed in</button><button data-v="only">Ghost tour</button>
-        </div>
-        <span class="hint">Mixed in gives haunted places a boost. Ghost tour plays only haunted places.</span>
-      </div>
-      </div>
     </section>
 
     <section>
@@ -340,7 +330,7 @@ const store = {
 const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'30', theme:'auto', units:'auto'}, store.get('settings', {}));
 S.sources = Object.assign({wp:true, ghost:true, shadow:true, events:false}, S.sources || {});
 S.exclude = S.exclude || []; S.excludeWords = S.excludeWords || '';
-if (S.ghost === 'off') { S.sources.ghost = false; S.ghost = 'mix'; }
+if (S.ghost === 'off') S.sources.ghost = false;
 const saveS = () => store.set('settings', S);
 let history = store.get('history', []);
 let played = new Set(store.get('played', []));
@@ -459,7 +449,7 @@ function baseScore(p){
   if (p.assess.some(a => PROJ_RE.test(a.project))) cult *= 1.2;
   if (DULL_RE.test(text)) cult *= 0.45;
   if (p.event && S.sources.events) cult *= onThisDay(p) ? 2.5 : 1.3;
-  if (p.haunted && S.sources.ghost) cult *= S.ghost === 'only' ? 3 : p.haunted === 2 ? 1.6 : 1.15;
+  if (p.haunted && S.sources.ghost) cult *= p.haunted === 2 ? 1.6 : 1.15;
   p.parts = {q, imp, len, pop, cult};
   return q * imp * len * pop * cult;
 }
@@ -483,7 +473,6 @@ function ranked(){
     if (played.has(keyOf(p))) continue;
     p.score = liveScore(p);
     if (p.base < min) continue;
-    if (S.ghost === 'only' && S.sources.ghost && !p.haunted) continue;
     if (!sourceOn(p) || excluded(p)) continue;
     out.push(p);
   }
@@ -1028,14 +1017,13 @@ function renderSources(){
     return `<li class="item src"><div><div class="t">${esc(it.name)}</div><div class="s">${esc(it.blurb)}</div></div>${sw(it.id, it.name, on, false)}</li>` +
       (it.subs || []).map(sub => `<li class="item src sub${on ? '' : ' off'}"><div><div class="t">${esc(sub.name)}</div><div class="s">${esc(sub.blurb)}</div></div>${sw(sub.id, sub.name, on && !!S.sources[sub.id], !on)}</li>`).join('');
   }).join('');
-  $('ghostOpts').hidden = !S.sources.ghost;
 }
 function renderSettings(){
   renderSources();
   $('topicList').innerHTML = TOPICS.map(t => `<button data-topic="${t.id}" aria-pressed="${S.exclude.includes(t.id)}">${esc(t.name)}</button>`).join('');
   if (document.activeElement !== $('exWords')) $('exWords').value = S.excludeWords;
   const seg = (id, val) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
-  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('lenSeg', S.len); seg('themeSeg', S.theme); seg('unitSeg', S.units); seg('dimSeg', String(S.dim)); seg('ghostSeg', S.ghost);
+  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('lenSeg', S.len); seg('themeSeg', S.theme); seg('unitSeg', S.units); seg('dimSeg', String(S.dim));
   $('lang').value = S.lang;
   $('rate').value = S.rate; $('rateVal').textContent = `(${Number(S.rate).toFixed(2)}×)`;
   $('gap').value = S.gap; $('gapVal').textContent = `(${S.gap} s)`;
@@ -1079,7 +1067,6 @@ segBind('lenSeg', 'len');
 segBind('themeSeg', 'theme', applyTheme);
 segBind('unitSeg', 'units', () => { renderNow(); renderNext(); renderStats(); });
 segBind('dimSeg', 'dim', poke);
-segBind('ghostSeg', 'ghost', () => { candidates.forEach(p => p.base = baseScore(p)); lastFetchPos = null; if (pos) fetchNearby(); renderNext(); });
 $('lang').addEventListener('change', e => { S.lang = e.target.value; saveS(); renderSources(); candidates.clear(); fetchGen++; loadVoices(); lastFetchPos = null; if (pos) fetchNearby(); });
 $('srcList').addEventListener('click', e => {
   const b = e.target.closest('[data-src]'); if (!b || b.disabled) return;
