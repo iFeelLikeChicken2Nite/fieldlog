@@ -10,7 +10,7 @@
 <title>Roadlore</title>
 <meta name="description" content="Your hands-free audio guide, powered by Wikipedia. Start moving and Roadlore reads aloud the stories behind the places you pass.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Libre+Caslon+Text:wght@400;700&display=swap">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <style>
 :root{color-scheme:light;
@@ -66,11 +66,11 @@ button.tag{min-height:36px}
 .badge{font-size:12px;padding:0 7px;border-radius:2px;color:var(--rule);box-shadow:inset 0 0 0 1px var(--rule),inset 0 0 0 3px var(--j2),inset 0 0 0 4px color-mix(in srgb,var(--rule) 45%,transparent);white-space:nowrap;font-variant:small-caps;letter-spacing:.06em;line-height:1.7}
 .badge.red{color:var(--red);box-shadow:inset 0 0 0 1px var(--red),inset 0 0 0 3px var(--j2),inset 0 0 0 4px color-mix(in srgb,var(--red) 45%,transparent)}
 .now h2{font-size:clamp(28px,7.5vw,38px);margin:8px 0 6px}
-.now .desc{color:var(--mute);font-style:italic}
+.now .desc{color:var(--mute)}
 .now .text{margin-top:10px;max-height:9em;overflow:auto;font-size:16px}
 .now .more{margin:10px 0 0;font-size:15px}
 .idle h2{font-size:clamp(28px,7.5vw,36px);margin:4px 0 8px}
-.idle p{margin:0;color:var(--mute);font-style:italic}
+.idle p{margin:0;color:var(--mute)}
 .rule2{border:0;border-top:1px solid color-mix(in srgb,var(--rule) 65%,transparent);border-bottom:1px solid color-mix(in srgb,var(--rule) 30%,transparent);height:3px;margin:16px 0}
 .ctrls{display:grid;grid-template-columns:minmax(0,1fr) 48px 48px 48px;gap:8px}
 .btn{min-height:52px;border-radius:4px;border:0;background:transparent;color:var(--rule);display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--rule),inset 0 0 0 3px var(--j2),inset 0 0 0 4px color-mix(in srgb,var(--rule) 45%,transparent)}
@@ -91,14 +91,14 @@ section h3 small{font:400 13px var(--old);color:var(--mute);font-variant:small-c
 .item{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 2px;border-bottom:1px solid color-mix(in srgb,var(--rule) 30%,transparent)}
 .item:last-child{border-bottom:0}
 .item .t{font:600 17px/1.2 var(--ttl);overflow-wrap:anywhere}
-.item .s{font-size:13px;color:var(--mute);font-style:italic;line-height:1.35;margin-top:2px}
+.item .s{font-size:13px;color:var(--mute);line-height:1.35;margin-top:2px}
 .item .r{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .mini{min-height:44px;min-width:44px;border-radius:4px;border:0;background:transparent;color:var(--rule);font-size:14px;font-variant:small-caps;letter-spacing:.06em;padding:0 12px;display:inline-grid;place-items:center;text-decoration:none;box-shadow:inset 0 0 0 1px var(--rule),inset 0 0 0 3px var(--j2),inset 0 0 0 4px color-mix(in srgb,var(--rule) 45%,transparent)}
-.empty{color:var(--mute);font-style:italic;padding:10px 2px}
+.empty{color:var(--mute);padding:10px 2px}
 /* pages (passport, settings) */
 .page{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 22px) 18px calc(env(safe-area-inset-bottom) + 96px)}
 .page>h2{font-size:36px;margin-bottom:6px}
-.page>.sub{color:var(--mute);font-style:italic;margin:0 0 8px}
+.page>.sub{color:var(--mute);margin:0 0 8px}
 .tally{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0 4px}
 .tally div{text-align:center;padding:12px 4px 10px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--rule),inset 0 0 0 3px var(--j),inset 0 0 0 4px color-mix(in srgb,var(--rule) 45%,transparent)}
 .tally b{display:block;font:700 28px/1 var(--ttl)}
@@ -106,7 +106,7 @@ section h3 small{font:400 13px var(--old);color:var(--mute);font-variant:small-c
 /* settings */
 .field{display:grid;gap:6px;margin-bottom:16px}
 .field label,.field .lab{font-weight:700}
-.field .hint{font-size:14px;color:var(--mute);font-style:italic}
+.field .hint{font-size:14px;color:var(--mute)}
 select,input[type=text],input[type=search]{min-height:48px;border-radius:4px;border:1px solid color-mix(in srgb,var(--rule) 60%,transparent);background:var(--field);padding:0 12px;font-size:16px;width:100%}
 input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}
@@ -123,7 +123,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .switch[aria-checked=true] i::after{transform:translateX(22px)}
 .switch:disabled{opacity:.35}
 .row{display:flex;gap:8px}.row>*{flex:1}.row>.mini{flex:none}
-.note{font-size:15px;color:var(--mute);font-style:italic;padding:12px 14px;margin-top:10px;border-radius:4px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rule) 45%,transparent)}
+.note{font-size:15px;color:var(--mute);padding:12px 14px;margin-top:10px;border-radius:4px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rule) 45%,transparent)}
 /* tabs */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:700;background:var(--j2);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);border-top:1px solid color-mix(in srgb,var(--rule) 60%,transparent);box-shadow:0 -1px 0 3px var(--j2),0 -1px 0 4px color-mix(in srgb,var(--rule) 30%,transparent)}
 .tabs button{min-height:58px;border:0;background:none;color:var(--mute);font-size:15px;font-variant:small-caps;letter-spacing:.08em}
@@ -133,7 +133,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .pocket.on{display:block}
 .pocket .pk{position:absolute;left:var(--px,10%);top:var(--py,35%);max-width:80vw;transition:left 20s linear,top 20s linear}
 .pocket .pk b{display:block;font:700 26px/1.15 var(--ttl);color:#a8946a}
-.pocket .pk span{font-size:14px;font-style:italic}
+.pocket .pk span{font-size:14px}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 76px);transform:translateX(-50%);background:var(--ox);color:var(--on-ox);padding:10px 16px;border-radius:4px;max-width:90vw;z-index:1500;opacity:0;pointer-events:none;transition:opacity .2s;box-shadow:inset 0 0 0 3px var(--ox),inset 0 0 0 4px #d2a94e}
 .toast.show{opacity:1}
 @media (prefers-reduced-motion:reduce){.shift{transition:none}.pocket .pk{transition:none}}
@@ -833,7 +833,7 @@ function renderNow(){
       <div class="kick sc">${badge(current.cls, current.haunted, current.event)}<span>${esc(fmtDist(d))}${d >= 60 ? ' ' + esc(direction(current)) : ''}</span></div>
       <h2>${esc(current.title)}</h2>
       ${current.desc ? `<div class="desc">${esc(current.desc)}</div>` : ''}
-      <div class="text">${current.text ? esc(current.text) : '<i>Opening the story…</i>'}</div>
+      <div class="text">${current.text ? esc(current.text) : 'Opening the story…'}</div>
       ${current.url ? `<p class="more"><a href="${esc(current.url)}" target="_blank" rel="noopener">Read the full article</a></p>` : ''}`;
   }
   renderControls(); renderPass(); mapUpdate();
@@ -861,7 +861,7 @@ function renderStats(){
 function renderPass(){
   const last = history.slice(0, 4);
   $('foundTag').textContent = `${history.length} found`;
-  $('passRow').innerHTML = `<span class="lab sc">Passport</span>` + (last.length ? last.map(h => { const st = stampOf(h); return `<span class="stamp${st.red ? ' red' : ''}" title="${esc(h.title)}">${esc(st.t)}</span>`; }).join('') : '<span class="count" style="margin-left:0"><i>no stamps yet</i></span>') + (history.length > 4 ? `<span class="count sc">+${history.length - 4} more</span>` : '');
+  $('passRow').innerHTML = `<span class="lab sc">Passport</span>` + (last.length ? last.map(h => { const st = stampOf(h); return `<span class="stamp${st.red ? ' red' : ''}" title="${esc(h.title)}">${esc(st.t)}</span>`; }).join('') : '<span class="count" style="margin-left:0">no stamps yet</span>') + (history.length > 4 ? `<span class="count sc">+${history.length - 4} more</span>` : '');
 }
 function renderHistory(){
   $('histCount').textContent = history.length ? `${history.length} stamped` : '';
