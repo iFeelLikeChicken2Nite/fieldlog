@@ -2,7 +2,7 @@
 
 A hands-free audio tour guide for your phone, powered by Wikipedia. Tap **Start**, put the phone away, and Roadlore reads aloud the stories behind the places you walk, ride or drive past.
 
-**Open it:** https://ifeellikechicken2nite.github.io/wikitrip/
+**Open it:** https://ifeellikechicken2nite.github.io/roadlore/
 
 ## How it picks stories
 Nearby articles come from Wikipedia's geosearch. Each one is scored by:
