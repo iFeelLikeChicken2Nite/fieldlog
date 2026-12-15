@@ -388,8 +388,8 @@ const store = {
   set(k, v){ try{ localStorage.setItem('wt.'+k, JSON.stringify(v)); }catch(e){} }
 };
 const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'30', theme:'auto', units:'auto', style:'map'}, store.get('settings', {}));
-S.sources = Object.assign({wp:true, ghost:true, shadow:true, events:false}, S.sources || {});
-S.exclude = S.exclude || []; S.excludeWords = S.excludeWords || '';
+S.sources = Object.assign({wp:true, ghost:false, shadow:true, events:true}, S.sources || {});
+S.exclude = Array.isArray(S.exclude) ? S.exclude : ['religion','sports','edu','business']; S.excludeWords = S.excludeWords || '';
 if (S.ghost === 'off') S.sources.ghost = false;
 const saveS = () => store.set('settings', S);
 let history = store.get('history', []);
