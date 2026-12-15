@@ -12,7 +12,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#0b3b3a;--bg2:#08302f;--card:#0f4644;--line:#1d5a57;--ink:#f3fbf6;--mute:#a9cfc6;--lime:#e6f5c8;--acc:#ff6f59;--ok:#8be3a8}
+:root{color-scheme:dark;--bg:#0b3b3a;--bg2:#08302f;--card:#0f4644;--line:#1d5a57;--ink:#f3fbf6;--mute:#a9cfc6;--lime:#e6f5c8;--on-lime:#0b3b3a;--acc:#ff6f59;--ok:#8be3a8;--soft:#174f4c;--off:#2a5f5b;--tabs:rgba(8,48,47,.96)}
+:root[data-theme=light]{color-scheme:light;--bg:#f3f7f4;--bg2:#ffffff;--card:#e6efeb;--line:#cddcd6;--ink:#10302d;--mute:#4d6b64;--lime:#0b5d55;--on-lime:#ffffff;--acc:#ec5a43;--ok:#1f9d55;--soft:#e1ece8;--off:#b9cdc6;--tabs:rgba(255,255,255,.95)}
+.now{--ink:#f3fbf6;--mute:#a9cfc6;--lime:#e6f5c8;--soft:#174f4c;color:var(--ink)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
@@ -54,7 +56,7 @@ header h1 span{color:var(--acc)}
 .btn svg{width:22px;height:22px}
 .btn:disabled{opacity:.4;cursor:default}
 .btn.big{grid-column:1/-1;min-height:64px;font-size:19px;background:var(--acc);border-color:var(--acc);color:#2a0d07}
-.btn.big.stop{background:var(--lime);border-color:var(--lime);color:#0b3b3a}
+.btn.big.stop{background:var(--lime);border-color:var(--lime);color:var(--on-lime)}
 .stats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
 /* lists */
 section{margin-top:22px}
@@ -62,18 +64,18 @@ section h3{font-size:20px;margin-bottom:10px;display:flex;justify-content:space-
 section h3 small{font:500 13px Inter,sans-serif;color:var(--mute)}
 .list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .item{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:10px}
-.thumb{width:52px;height:52px;border-radius:10px;background:#174f4c center/cover no-repeat;display:grid;place-items:center;font:700 20px "Inter Tight",sans-serif;color:var(--mute)}
+.thumb{width:52px;height:52px;border-radius:10px;background:var(--soft) center/cover no-repeat;display:grid;place-items:center;font:700 20px "Inter Tight",sans-serif;color:var(--mute)}
 .item .t{font-weight:600;line-height:1.25;overflow-wrap:anywhere}
 .item .s{font-size:13px;color:var(--mute);line-height:1.35;margin-top:2px}
 .item .r{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
-.badge{font-size:12px;font-weight:700;border-radius:6px;padding:2px 6px;background:#174f4c;color:var(--lime);white-space:nowrap}
-.badge.fa{background:var(--lime);color:#0b3b3a}
+.badge{font-size:12px;font-weight:700;border-radius:6px;padding:2px 6px;background:var(--soft);color:var(--lime);white-space:nowrap}
+.badge.fa{background:var(--lime);color:var(--on-lime)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{min-height:44px;border-radius:99px;border:1px solid var(--line);background:var(--bg2);padding:0 14px;font-size:14px;font-weight:600}
 .chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#2a0d07;text-decoration:line-through}
 .item.src{grid-template-columns:minmax(0,1fr) auto}
 .switch{width:58px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center}
-.switch i{display:block;width:52px;height:30px;border-radius:99px;background:#2a5f5b;position:relative;transition:background .15s}
+.switch i{display:block;width:52px;height:30px;border-radius:99px;background:var(--off);position:relative;transition:background .15s}
 .switch i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
 .switch[aria-checked=true] i{background:var(--acc)}
 .switch[aria-checked=true] i::after{transform:translateX(22px)}
@@ -83,7 +85,7 @@ section h3 small{font:500 13px Inter,sans-serif;color:var(--mute)}
 .badge.ga{background:#2e7d6b;color:#fff}
 .mini{min-height:44px;min-width:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:600;padding:0 10px}
 .empty{color:var(--mute);font-size:15px;padding:12px 2px}
-.tabs{position:fixed;left:0;right:0;bottom:0;background:rgba(8,48,47,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--tabs);backdrop-filter:blur(8px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:5}
 .tabs button{min-height:60px;border:0;background:none;color:var(--mute);font-weight:600;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .tabs button[aria-selected=true]{color:var(--lime)}
 .tabs svg{width:22px;height:22px}
@@ -96,7 +98,7 @@ select,input[type=text],input[type=search]{min-height:48px;border-radius:12px;bo
 input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
 .seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}
 .seg button{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);font-weight:600;font-size:14px}
-.seg button[aria-pressed=true]{background:var(--lime);color:#0b3b3a;border-color:var(--lime)}
+.seg button[aria-pressed=true]{background:var(--lime);color:var(--on-lime);border-color:var(--lime)}
 .row{display:flex;gap:8px}
 .row>*{flex:1}
 .row>.mini{flex:none}
@@ -108,9 +110,10 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
 .pocket .pk b{display:block;font:700 26px/1.15 "Inter Tight",sans-serif;color:#9fb3ac}
 .pocket .pk span{font-size:14px}
 @media (prefers-reduced-motion:reduce){.wrap,.tabs{transition:none}.pocket .pk{transition:none}}
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 76px);transform:translateX(-50%);background:var(--lime);color:#0b3b3a;font-weight:600;padding:10px 16px;border-radius:12px;max-width:90vw;z-index:9;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 76px);transform:translateX(-50%);background:var(--lime);color:var(--on-lime);font-weight:600;padding:10px 16px;border-radius:12px;max-width:90vw;z-index:9;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.show{opacity:1}
 </style>
+<script>try{var t=(JSON.parse(localStorage.getItem('wt.settings')||'{}').theme)||'auto';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 <div class="wrap">
@@ -169,6 +172,15 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
   <!-- SETTINGS VIEW -->
   <div class="view" id="v-settings" hidden>
     <section style="margin-top:0">
+      <h3>Appearance</h3>
+      <div class="field">
+        <div class="seg" id="themeSeg" role="group" aria-label="Appearance">
+          <button data-v="auto">Match phone</button><button data-v="light">Light</button><button data-v="dark">Dark</button>
+        </div>
+      </div>
+    </section>
+
+    <section>
       <h3>How you're travelling</h3>
       <div class="field">
         <div class="seg" id="modeSeg" role="group" aria-label="Travel mode">
@@ -283,7 +295,7 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('wt.'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('wt.'+k, JSON.stringify(v)); }catch(e){} }
 };
-const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'30'}, store.get('settings', {}));
+const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'30', theme:'auto'}, store.get('settings', {}));
 S.sources = Object.assign({wp:true, ghost:true, events:false}, S.sources || {});
 S.exclude = S.exclude || []; S.excludeWords = S.excludeWords || '';
 if (S.ghost === 'off') { S.sources.ghost = false; S.ghost = 'mix'; }
@@ -836,7 +848,7 @@ function renderSettings(){
   $('topicList').innerHTML = TOPICS.map(t => `<button data-topic="${t.id}" aria-pressed="${S.exclude.includes(t.id)}">${esc(t.name)}</button>`).join('');
   if (document.activeElement !== $('exWords')) $('exWords').value = S.excludeWords;
   const seg = (id, val) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
-  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('lenSeg', S.len); seg('dimSeg', String(S.dim)); seg('ghostSeg', S.ghost);
+  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('lenSeg', S.len); seg('themeSeg', S.theme); seg('dimSeg', String(S.dim)); seg('ghostSeg', S.ghost);
   $('lang').value = S.lang;
   $('rate').value = S.rate; $('rateVal').textContent = `(${Number(S.rate).toFixed(2)}×)`;
   $('gap').value = S.gap; $('gapVal').textContent = `(${S.gap} s)`;
@@ -876,6 +888,7 @@ const segBind = (id, key, after) => $(id).addEventListener('click', e => {
 segBind('modeSeg', 'mode', () => { renderStats(); lastFetchPos = null; if (pos) fetchNearby(); });
 segBind('pickSeg', 'pick', renderNext);
 segBind('lenSeg', 'len');
+segBind('themeSeg', 'theme', applyTheme);
 segBind('dimSeg', 'dim', poke);
 segBind('ghostSeg', 'ghost', () => { candidates.forEach(p => p.base = baseScore(p)); lastFetchPos = null; if (pos) fetchNearby(); renderNext(); });
 $('lang').addEventListener('change', e => { S.lang = e.target.value; saveS(); renderSources(); candidates.clear(); fetchGen++; loadVoices(); lastFetchPos = null; if (pos) fetchNearby(); });
@@ -957,6 +970,17 @@ function pocketTick(){
 }
 setInterval(pocketTick, 20000);
 $('pocket').addEventListener('click', e => { e.stopPropagation(); poke(); });
+
+/* ---------- theme ---------- */
+const darkMQ = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+function applyTheme(){
+  const t = S.theme === 'auto' ? (darkMQ && !darkMQ.matches ? 'light' : 'dark') : S.theme;
+  document.documentElement.dataset.theme = t;
+  const m = document.querySelector('meta[name=theme-color]');
+  if (m) m.content = t === 'light' ? '#f3f7f4' : '#0b3b3a';
+}
+if (darkMQ) (darkMQ.addEventListener ? darkMQ.addEventListener('change', applyTheme) : darkMQ.addListener(applyTheme));
+applyTheme();
 
 /* ---------- boot ---------- */
 if (synth) { loadVoices(); if ('onvoiceschanged' in synth) synth.onvoiceschanged = loadVoices; }
