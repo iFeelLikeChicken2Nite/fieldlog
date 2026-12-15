@@ -12,7 +12,7 @@ Nearby articles come from Wikipedia's geosearch. Each one is scored by:
 - **Landmark-ness**: boosts for cultural sites, penalties for stations, hotels, schools and the like
 - **Proximity**, scaled by how fast you're moving, with places behind you counting for less
 
-## Sources (each can be switched on or off in Settings)
+## Interests (each can be switched on or off in Settings)
 - **Wikipedia landmarks**
 - **Haunted and paranormal**: articles near you that mention hauntings, with the ghost story read aloud (English only)
 - **Shadowlands haunted places**: about 11,000 reported hauntings across the US from the Shadowlands Haunted Places Index (via the TidyTuesday copy). Anonymous, unverified reports, read live from that public copy and cached on your phone, not stored in this repo

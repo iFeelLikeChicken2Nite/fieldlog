@@ -116,6 +116,9 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .chips button{min-height:44px;border-radius:4px;border:0;background:transparent;padding:0 12px;font-size:15px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rule) 60%,transparent)}
 .chips button[aria-pressed=true]{background:var(--ox);color:var(--on-ox);text-decoration:line-through}
 .item.src{grid-template-columns:minmax(0,1fr) auto}
+.item.sub{margin-left:22px;padding-left:12px;border-left:2px solid color-mix(in srgb,var(--rule) 45%,transparent)}
+.item.sub.off{opacity:.5}
+#ghostOpts{margin:10px 0 0 22px}
 .switch{width:58px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center}
 .switch i{display:block;width:50px;height:28px;border-radius:99px;background:color-mix(in srgb,var(--rule) 30%,transparent);position:relative;transition:background .15s}
 .switch i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--j2);box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .15s}
@@ -231,13 +234,6 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
         </div>
       </div>
       <div class="field">
-        <span class="lab">How much haunting</span>
-        <div class="seg" id="ghostSeg" role="group" aria-label="Haunted places">
-          <button data-v="mix">Mixed in</button><button data-v="only">Ghost tour</button>
-        </div>
-        <span class="hint">Mixed in gives haunted places a boost. Ghost tour plays only haunted places.</span>
-      </div>
-      <div class="field">
         <span class="lab">Screen while touring</span>
         <div class="seg" id="dimSeg" role="group" aria-label="Pocket screen">
           <button data-v="0">Never dim</button><button data-v="30">After 30 s</button><button data-v="10">After 10 s</button>
@@ -253,8 +249,17 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
     </section>
 
     <section>
-      <h3>Sources</h3>
+      <h3>Interests</h3>
       <ul class="list" id="srcList"></ul>
+      <div id="ghostOpts">
+      <div class="field">
+        <span class="lab">How much paranormal</span>
+        <div class="seg" id="ghostSeg" role="group" aria-label="Haunted places">
+          <button data-v="mix">Mixed in</button><button data-v="only">Ghost tour</button>
+        </div>
+        <span class="hint">Mixed in gives haunted places a boost. Ghost tour plays only haunted places.</span>
+      </div>
+      </div>
     </section>
 
     <section>
@@ -454,7 +459,7 @@ function baseScore(p){
   if (p.assess.some(a => PROJ_RE.test(a.project))) cult *= 1.2;
   if (DULL_RE.test(text)) cult *= 0.45;
   if (p.event && S.sources.events) cult *= onThisDay(p) ? 2.5 : 1.3;
-  if (p.haunted && (S.sources.ghost || p.src === 'shadow')) cult *= S.ghost === 'only' ? 3 : p.haunted === 2 ? 1.6 : 1.15;
+  if (p.haunted && S.sources.ghost) cult *= S.ghost === 'only' ? 3 : p.haunted === 2 ? 1.6 : 1.15;
   p.parts = {q, imp, len, pop, cult};
   return q * imp * len * pop * cult;
 }
@@ -478,7 +483,7 @@ function ranked(){
     if (played.has(keyOf(p))) continue;
     p.score = liveScore(p);
     if (p.base < min) continue;
-    if (S.ghost === 'only' && (S.sources.ghost || S.sources.shadow) && !p.haunted) continue;
+    if (S.ghost === 'only' && S.sources.ghost && !p.haunted) continue;
     if (!sourceOn(p) || excluded(p)) continue;
     out.push(p);
   }
@@ -533,7 +538,7 @@ const SOURCES = [
   {
     // Haunted & paranormal: English Wikipedia articles near you that talk about hauntings,
     // via CirrusSearch's nearcoord: keyword. A place in a "Reportedly haunted …" category counts as confirmed.
-    id:'ghost', name:'Haunted and paranormal', blurb:'Places whose Wikipedia articles tell of hauntings, with the ghost story read aloud. English only.', available:() => S.lang === 'en', enabled:() => S.sources.ghost && S.lang === 'en',
+    id:'ghost', name:'Haunted and paranormal', blurb:'Places whose Wikipedia articles tell of hauntings, with the ghost story read aloud. English only.', available:() => true, enabled:() => S.sources.ghost && S.lang === 'en',
     async nearby(at, radius){
       const km = Math.max(1, Math.round(Math.min(10000, radius*1.5)/1000));
       const j = await api({
@@ -561,7 +566,7 @@ const SOURCES = [
   {
     // Shadowlands Haunted Places Index (US, ~11,000 anonymous reports), via the TidyTuesday copy.
     // No stated licence, so it's read live from that public copy and never stored in this repo.
-    id:'shadow', name:'Shadowlands haunted places', blurb:'About 11,000 reported hauntings across the US, from the Shadowlands Haunted Places Index. Anonymous, unverified reports. Downloads about 5 MB once.', available:() => true, enabled:() => S.sources.shadow,
+    id:'shadow', name:'Shadowlands haunted places', blurb:'About 11,000 reported hauntings across the US, from the Shadowlands Haunted Places Index. Anonymous, unverified reports. Downloads about 5 MB once.', available:() => true, enabled:() => S.sources.ghost && S.sources.shadow,
     async nearby(at, radius){
       const rows = await shadowData();
       const r = Math.min(10000, radius*1.5), out = [];
@@ -630,10 +635,11 @@ async function ghostStory(p){
 }
 // a place is playable if any source that found it is switched on
 function sourceOn(p){
+  if (p.src === 'shadow') return S.sources.ghost && S.sources.shadow;
   if (p.haunted && S.sources.ghost) return true;
   if (p.src === 'ghost') return p.alsoWp ? S.sources.wp : false;
   if (p.src === 'events') return S.sources.events;
-  if (p.src === 'shadow') return S.sources.shadow;
+  if (p.src === 'shadow') return S.sources.ghost && S.sources.shadow;
   return !!S.sources[p.src];
 }
 function onThisDay(p){ const n = new Date(); return p.event && p.event.month === n.getMonth()+1 && p.event.day === n.getDate(); }
@@ -1008,12 +1014,21 @@ function mapUpdate(list){
 function mapRefreshColors(){ if (trailLine) trailLine.setStyle({color:getComputedStyle(document.documentElement).getPropertyValue('--red').trim()}); }
 function mapReset(){ trail = []; if (trailLine) trailLine.setLatLngs([]); follow = true; $('recenter').hidden = true; if (map && pos) map.setView([pos.lat, pos.lon], 16); }
 $('recenter').addEventListener('click', () => { follow = true; $('recenter').hidden = true; if (map && pos) map.panTo([pos.lat, pos.lon]); });
+const INTERESTS = [
+  {id:'wp', name:'Landmarks', blurb:'Notable places near you from Wikipedia, best-written and most important first.'},
+  {id:'events', name:'Historical events', blurb:'What happened here: battles, disasters, protests and firsts, with the year.'},
+  {id:'ghost', name:'Paranormal', blurb:'Haunted places, with the ghost story read aloud. From Wikipedia (English only).', subs:[
+    {id:'shadow', name:'Include Shadowlands reports', blurb:'About 11,000 reported hauntings across the US. Anonymous and unverified. Downloads about 5 MB once.'}
+  ]}
+];
 function renderSources(){
-  $('srcList').innerHTML = SOURCES.map(src => {
-    const avail = src.available(), on = avail && S.sources[src.id];
-    return `<li class="item src"><div><div class="t">${esc(src.name)}</div><div class="s">${esc(src.blurb)}${!avail && src.id==='ghost' ? ' Switch the language to English to use it.' : ''}</div></div>
-      <button class="switch" role="switch" aria-checked="${on}" data-src="${esc(src.id)}" ${avail ? '' : 'disabled'} aria-label="${esc(src.name)}"><i></i></button></li>`;
+  const sw = (id, name, on, dis) => `<button class="switch" role="switch" aria-checked="${on}" data-src="${id}" ${dis ? 'disabled' : ''} aria-label="${esc(name)}"><i></i></button>`;
+  $('srcList').innerHTML = INTERESTS.map(it => {
+    const on = !!S.sources[it.id];
+    return `<li class="item src"><div><div class="t">${esc(it.name)}</div><div class="s">${esc(it.blurb)}</div></div>${sw(it.id, it.name, on, false)}</li>` +
+      (it.subs || []).map(sub => `<li class="item src sub${on ? '' : ' off'}"><div><div class="t">${esc(sub.name)}</div><div class="s">${esc(sub.blurb)}</div></div>${sw(sub.id, sub.name, on && !!S.sources[sub.id], !on)}</li>`).join('');
   }).join('');
+  $('ghostOpts').hidden = !S.sources.ghost;
 }
 function renderSettings(){
   renderSources();
@@ -1069,7 +1084,7 @@ $('lang').addEventListener('change', e => { S.lang = e.target.value; saveS(); re
 $('srcList').addEventListener('click', e => {
   const b = e.target.closest('[data-src]'); if (!b || b.disabled) return;
   S.sources[b.dataset.src] = !S.sources[b.dataset.src]; saveS(); renderSettings();
-  if (!Object.values(S.sources).some(Boolean)) toast('All sources are off, so there is nothing to play.');
+  if (!S.sources.wp && !S.sources.events && !S.sources.ghost) toast('All interests are off, so there is nothing to play.');
   lastFetchPos = null; if (pos) fetchNearby(); renderNext();
 });
 $('topicList').addEventListener('click', e => {
