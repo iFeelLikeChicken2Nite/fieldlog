@@ -4,174 +4,200 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-title" content="Roadlore">
-<meta name="theme-color" content="#0b3b3a">
+<meta name="theme-color" content="#fdf8ec">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Roadlore</title>
 <meta name="description" content="Your hands-free audio guide, powered by Wikipedia. Start moving and Roadlore reads aloud the stories behind the places you pass.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <style>
-:root{color-scheme:dark;--bg:#0b3b3a;--bg2:#08302f;--card:#0f4644;--line:#1d5a57;--ink:#f3fbf6;--mute:#a9cfc6;--lime:#e6f5c8;--on-lime:#0b3b3a;--acc:#ff6f59;--ok:#8be3a8;--soft:#174f4c;--off:#2a5f5b;--tabs:rgba(8,48,47,.96)}
-:root[data-theme=light]{color-scheme:light;--bg:#f3f7f4;--bg2:#ffffff;--card:#e6efeb;--line:#cddcd6;--ink:#10302d;--mute:#4d6b64;--lime:#0b5d55;--on-lime:#ffffff;--acc:#ec5a43;--ok:#1f9d55;--soft:#e1ece8;--off:#b9cdc6;--tabs:rgba(255,255,255,.95)}
-.now{--ink:#f3fbf6;--mute:#a9cfc6;--lime:#e6f5c8;--soft:#174f4c;color:var(--ink)}
+:root{color-scheme:light;
+ --map:#e6cf96;--j:#fdf8ec;--j2:#fffdf6;--rule:#8a5a24;--ink:#3b2410;--mute:#7a5a3a;--ox:#7e1f17;--on-ox:#f6e7c6;--red:#a3271b;--field:#fffaf0;--shadow:rgba(40,20,0,.18);
+ --ttl:'Outfit',system-ui,sans-serif;--old:'Libre Caslon Text',Georgia,serif;
+ --tilef:sepia(.55) saturate(.75) hue-rotate(-6deg) brightness(1.02) contrast(.92)}
+:root[data-theme=dark]{color-scheme:dark;
+ --map:#3b2a17;--j:#120a05;--j2:#1c120a;--rule:#c99a3e;--ink:#efdcb0;--mute:#b39a6e;--ox:#8f2a1c;--on-ox:#f6e7c6;--red:#e0563b;--field:#1c120a;--shadow:rgba(0,0,0,.5);
+ --tilef:invert(1) hue-rotate(180deg) sepia(.6) saturate(.7) brightness(.72) contrast(.95)}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+.leaflet-bottom{bottom:24px}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;line-height:1.08;margin:0}
-a{color:var(--lime)}
+body{margin:0;background:var(--j);color:var(--ink);font:16px/1.5 var(--old);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:var(--ttl);font-weight:700;line-height:1.05;margin:0}
+a{color:var(--red)}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
-.wrap{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 88px)}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
-header h1{font-size:26px;letter-spacing:-.01em}
-header h1 span{color:var(--acc)}
-.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);background:var(--bg2);border:1px solid var(--line);border-radius:99px;padding:4px 10px;white-space:nowrap}
-.dot{width:8px;height:8px;border-radius:50%;background:#567}
-.dot.on{background:var(--ok);box-shadow:0 0 0 4px rgba(139,227,168,.18)}
-.dot.warn{background:var(--acc)}
-/* now playing */
-.now{position:relative;border-radius:22px;overflow:hidden;background:var(--bg2);min-height:340px;display:flex;flex-direction:column;justify-content:flex-end}
-.now .img{position:absolute;inset:0;background:radial-gradient(120% 90% at 80% 0%,#1f6b5f 0,#0b3b3a 55%,#062625 100%) center/cover no-repeat}
-.now .img.has{filter:saturate(.9)}
-.now .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,38,37,0) 20%,rgba(6,38,37,.75) 60%,rgba(6,38,37,.97) 100%)}
-.now .body{position:relative;padding:20px}
-.now .where{font-size:14px;color:var(--lime);font-weight:600}
-.now h2{font-size:clamp(28px,7vw,40px);margin:6px 0 6px}
-.now .desc{color:var(--mute);font-size:15px}
-.now .text{margin-top:12px;font-size:16px;max-height:9.5em;overflow:auto;color:#dcefe8}
-.now .text mark{background:none;color:var(--ink);text-decoration:underline;text-decoration-color:var(--acc);text-underline-offset:3px}
-.now .idle h2{font-size:clamp(30px,8vw,44px)}
-.now .idle p{color:var(--mute);margin:8px 0 0}
-.wave{position:absolute;right:18px;top:18px;display:flex;gap:3px;align-items:flex-end;height:22px}
-.wave i{display:block;width:4px;background:var(--acc);border-radius:2px;height:6px}
-.speaking .wave i{animation:w .9s ease-in-out infinite}
-.wave i:nth-child(2){animation-delay:.15s}.wave i:nth-child(3){animation-delay:.3s}.wave i:nth-child(4){animation-delay:.45s}
-@keyframes w{0%,100%{height:5px}50%{height:22px}}
-@media (prefers-reduced-motion:reduce){.speaking .wave i{animation:none;height:14px}}
-/* controls */
-.ctrls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:10px;margin:14px 0}
-.btn{min-height:52px;border-radius:16px;border:1px solid var(--line);background:var(--card);font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px}
-.btn svg{width:22px;height:22px}
-.btn:disabled{opacity:.4;cursor:default}
-.btn.big{grid-column:1/-1;min-height:64px;font-size:19px;background:var(--acc);border-color:var(--acc);color:#2a0d07}
-.btn.big.stop{background:var(--lime);border-color:var(--lime);color:var(--on-lime)}
-.stats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
-/* lists */
-section{margin-top:22px}
-section h3{font-size:20px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-section h3 small{font:500 13px Inter,sans-serif;color:var(--mute)}
-.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.item{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:10px}
-.thumb{width:52px;height:52px;border-radius:10px;background:var(--soft) center/cover no-repeat;display:grid;place-items:center;font:700 20px "Inter Tight",sans-serif;color:var(--mute)}
-.item .t{font-weight:600;line-height:1.25;overflow-wrap:anywhere}
-.item .s{font-size:13px;color:var(--mute);line-height:1.35;margin-top:2px}
-.item .r{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
-.badge{font-size:12px;font-weight:700;border-radius:6px;padding:2px 6px;background:var(--soft);color:var(--lime);white-space:nowrap}
-.badge.fa{background:var(--lime);color:var(--on-lime)}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips button{min-height:44px;border-radius:99px;border:1px solid var(--line);background:var(--bg2);padding:0 14px;font-size:14px;font-weight:600}
-.chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#2a0d07;text-decoration:line-through}
-.item.src{grid-template-columns:minmax(0,1fr) auto}
-.switch{width:58px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center}
-.switch i{display:block;width:52px;height:30px;border-radius:99px;background:var(--off);position:relative;transition:background .15s}
-.switch i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
-.switch[aria-checked=true] i{background:var(--acc)}
-.switch[aria-checked=true] i::after{transform:translateX(22px)}
-.switch:disabled{opacity:.35}
-.badge.ev{background:#5a3a12;color:#ffe2b8}
-.badge.ghost{background:#3b2a52;color:#e9dcff}
-.badge.ga{background:#2e7d6b;color:#fff}
-.mini{min-height:44px;min-width:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:600;padding:0 10px}
-.empty{color:var(--mute);font-size:15px;padding:12px 2px}
-.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--tabs);backdrop-filter:blur(8px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:5}
-.tabs button{min-height:60px;border:0;background:none;color:var(--mute);font-weight:600;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-.tabs button[aria-selected=true]{color:var(--lime)}
-.tabs svg{width:22px;height:22px}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.sc{font-variant:small-caps;letter-spacing:.06em}
+/* frame: gold/brown double rule like an old book */
+.frame{box-shadow:inset 0 0 0 1px var(--rule),inset 0 0 0 3px var(--j),inset 0 0 0 4px color-mix(in srgb,var(--rule) 50%,transparent)}
+.tag{background:var(--j);color:var(--ink);border-radius:3px;box-shadow:inset 0 0 0 2px var(--j),inset 0 0 0 3px var(--rule),0 2px 8px var(--shadow)}
+/* shell */
+.shift{transform:translate(var(--sx,0px),var(--sy,0px));transition:transform 8s ease-in-out}
 .view[hidden]{display:none}
+#v-guide{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+.mapbox{position:relative;height:52vh;height:52dvh;min-height:280px;flex:none;background:var(--map);overflow:hidden}
+#map{position:absolute;inset:0;background:var(--map)}
+#map .leaflet-tile-pane{filter:var(--tilef)}
+.leaflet-container{font:inherit;background:var(--map)}
+.leaflet-control-attribution{background:color-mix(in srgb,var(--j) 80%,transparent)!important;color:var(--mute)!important;font-size:10px!important}
+.leaflet-control-attribution a{color:var(--mute)!important}
+.overlay{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;z-index:500;pointer-events:none}
+.overlay>*{pointer-events:auto}
+.brand{font:700 22px var(--ttl);padding:6px 14px}
+.tags{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.tags .tag{font-size:13px;padding:4px 10px;display:flex;align-items:center;gap:6px;border:0}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.dot.on{background:#3d9b4f}.dot.warn{background:var(--red)}
+button.tag{min-height:36px}
+/* map marks */
+.mk{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1.5px dashed var(--ink);background:color-mix(in srgb,var(--map) 70%,transparent);color:var(--ink);font:700 12px var(--ttl)}
+.mk.dim{opacity:.55;transform:scale(.85)}
+.mk-x{width:30px;height:30px;color:var(--red);font:800 30px/1 var(--ttl);display:grid;place-items:center;text-shadow:0 0 6px var(--map)}
+.mk-me{width:16px;height:16px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 4px color-mix(in srgb,var(--map) 80%,transparent),0 0 0 6px var(--ink)}
+.mapempty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;color:var(--mute);z-index:400;pointer-events:none}
+.mapempty svg{width:120px;height:120px;opacity:.5}
+/* journal sheet */
+.sheet{flex:1;position:relative;margin-top:-22px;z-index:600;background:linear-gradient(180deg,var(--j2),var(--j));border-radius:22px 22px 0 0;padding:22px 18px calc(env(safe-area-inset-bottom) + 90px);box-shadow:0 -6px 20px var(--shadow),inset 0 0 0 5px var(--j2),inset 0 0 0 6px var(--rule),inset 0 0 0 8px var(--j2),inset 0 0 0 9px color-mix(in srgb,var(--rule) 50%,transparent)}
+.sheet-in{max-width:640px;margin:0 auto}
+.kick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--rule);font-size:13px}
+.badge{font-size:12px;padding:0 7px;border-radius:2px;color:var(--rule);box-shadow:inset 0 0 0 1px var(--rule),inset 0 0 0 3px var(--j2),inset 0 0 0 4px color-mix(in srgb,var(--rule) 45%,transparent);white-space:nowrap;font-variant:small-caps;letter-spacing:.06em;line-height:1.7}
+.badge.red{color:var(--red);box-shadow:inset 0 0 0 1px var(--red),inset 0 0 0 3px var(--j2),inset 0 0 0 4px color-mix(in srgb,var(--red) 45%,transparent)}
+.now h2{font-size:clamp(28px,7.5vw,38px);margin:8px 0 6px}
+.now .desc{color:var(--mute);font-style:italic}
+.now .text{margin-top:10px;max-height:9em;overflow:auto;font-size:16px}
+.now .more{margin:10px 0 0;font-size:15px}
+.idle h2{font-size:clamp(28px,7.5vw,36px);margin:4px 0 8px}
+.idle p{margin:0;color:var(--mute);font-style:italic}
+.rule2{border:0;border-top:1px solid color-mix(in srgb,var(--rule) 65%,transparent);border-bottom:1px solid color-mix(in srgb,var(--rule) 30%,transparent);height:3px;margin:16px 0}
+.ctrls{display:grid;grid-template-columns:minmax(0,1fr) 48px 48px 48px;gap:8px}
+.btn{min-height:52px;border-radius:4px;border:0;background:transparent;color:var(--rule);display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--rule),inset 0 0 0 3px var(--j2),inset 0 0 0 4px color-mix(in srgb,var(--rule) 45%,transparent)}
+.btn svg{width:20px;height:20px}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.big{display:flex;gap:8px;align-items:center;justify-content:center;white-space:nowrap;padding:0 10px;background:var(--ox);color:var(--on-ox);font-size:16px;font-weight:700;font-variant:small-caps;letter-spacing:.04em;box-shadow:inset 0 0 0 3px var(--ox),inset 0 0 0 4px #d2a94e,0 2px 0 rgba(0,0,0,.3)}
+.btn.big svg{width:16px;height:16px}
+.stats{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.pass{display:flex;align-items:center;gap:8px;margin-top:14px}
+.pass .lab{color:var(--rule);font-size:13px}
+.stamp{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--rule);font:700 13px var(--ttl);box-shadow:inset 0 0 0 1px var(--rule),inset 0 0 0 3px var(--j2),inset 0 0 0 4px color-mix(in srgb,var(--rule) 45%,transparent);flex:none}
+.stamp.red{color:var(--red);box-shadow:inset 0 0 0 1px var(--red),inset 0 0 0 3px var(--j2),inset 0 0 0 4px color-mix(in srgb,var(--red) 45%,transparent)}
+.pass .count{margin-left:auto;color:var(--mute);font-size:13px}
+section{margin-top:24px}
+section h3{font-size:22px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+section h3 small{font:400 13px var(--old);color:var(--mute);font-variant:small-caps;letter-spacing:.06em}
+.list{list-style:none;margin:0;padding:0;display:grid}
+.item{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 2px;border-bottom:1px solid color-mix(in srgb,var(--rule) 30%,transparent)}
+.item:last-child{border-bottom:0}
+.item .t{font:600 17px/1.2 var(--ttl);overflow-wrap:anywhere}
+.item .s{font-size:13px;color:var(--mute);font-style:italic;line-height:1.35;margin-top:2px}
+.item .r{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.mini{min-height:44px;min-width:44px;border-radius:4px;border:0;background:transparent;color:var(--rule);font-size:14px;font-variant:small-caps;letter-spacing:.06em;padding:0 12px;display:inline-grid;place-items:center;text-decoration:none;box-shadow:inset 0 0 0 1px var(--rule),inset 0 0 0 3px var(--j2),inset 0 0 0 4px color-mix(in srgb,var(--rule) 45%,transparent)}
+.empty{color:var(--mute);font-style:italic;padding:10px 2px}
+/* pages (passport, settings) */
+.page{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 22px) 18px calc(env(safe-area-inset-bottom) + 96px)}
+.page>h2{font-size:36px;margin-bottom:6px}
+.page>.sub{color:var(--mute);font-style:italic;margin:0 0 8px}
+.tally{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0 4px}
+.tally div{text-align:center;padding:12px 4px 10px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--rule),inset 0 0 0 3px var(--j),inset 0 0 0 4px color-mix(in srgb,var(--rule) 45%,transparent)}
+.tally b{display:block;font:700 28px/1 var(--ttl)}
+.tally span{font-size:12px;color:var(--mute);font-variant:small-caps;letter-spacing:.06em}
 /* settings */
 .field{display:grid;gap:6px;margin-bottom:16px}
-.field label,.field .lab{font-weight:600}
-.field .hint{font-size:13px;color:var(--mute)}
-select,input[type=text],input[type=search]{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);padding:0 12px;font-size:16px;width:100%}
-input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
+.field label,.field .lab{font-weight:700}
+.field .hint{font-size:14px;color:var(--mute);font-style:italic}
+select,input[type=text],input[type=search]{min-height:48px;border-radius:4px;border:1px solid color-mix(in srgb,var(--rule) 60%,transparent);background:var(--field);padding:0 12px;font-size:16px;width:100%}
+input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}
-.seg button{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);font-weight:600;font-size:14px}
-.seg button[aria-pressed=true]{background:var(--lime);color:var(--on-lime);border-color:var(--lime)}
-.row{display:flex;gap:8px}
-.row>*{flex:1}
-.row>.mini{flex:none}
-.note{font-size:14px;color:var(--mute);background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px}
-.wrap,.tabs{transform:translate(var(--sx,0px),var(--sy,0px));transition:transform 8s ease-in-out}
-.pocket{position:fixed;inset:0;background:#000;z-index:20;display:none;color:#8a9a94;cursor:pointer}
+.seg button{min-height:46px;border-radius:4px;border:0;background:transparent;color:var(--ink);font-size:15px;line-height:1.1;padding:0 6px;font-variant:small-caps;letter-spacing:.04em;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rule) 60%,transparent)}
+.seg button[aria-pressed=true]{background:var(--ox);color:var(--on-ox);box-shadow:inset 0 0 0 3px var(--ox),inset 0 0 0 4px #d2a94e}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;border-radius:4px;border:0;background:transparent;padding:0 12px;font-size:15px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rule) 60%,transparent)}
+.chips button[aria-pressed=true]{background:var(--ox);color:var(--on-ox);text-decoration:line-through}
+.item.src{grid-template-columns:minmax(0,1fr) auto}
+.switch{width:58px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center}
+.switch i{display:block;width:50px;height:28px;border-radius:99px;background:color-mix(in srgb,var(--rule) 30%,transparent);position:relative;transition:background .15s}
+.switch i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--j2);box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .15s}
+.switch[aria-checked=true] i{background:var(--ox)}
+.switch[aria-checked=true] i::after{transform:translateX(22px)}
+.switch:disabled{opacity:.35}
+.row{display:flex;gap:8px}.row>*{flex:1}.row>.mini{flex:none}
+.note{font-size:15px;color:var(--mute);font-style:italic;padding:12px 14px;margin-top:10px;border-radius:4px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rule) 45%,transparent)}
+/* tabs */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:700;background:var(--j2);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);border-top:1px solid color-mix(in srgb,var(--rule) 60%,transparent);box-shadow:0 -1px 0 3px var(--j2),0 -1px 0 4px color-mix(in srgb,var(--rule) 30%,transparent)}
+.tabs button{min-height:58px;border:0;background:none;color:var(--mute);font-size:15px;font-variant:small-caps;letter-spacing:.08em}
+.tabs button[aria-selected=true]{color:var(--red);font-weight:700}
+/* pocket + toast */
+.pocket{position:fixed;inset:0;background:#000;z-index:2000;display:none;color:#8a7a5c;cursor:pointer}
 .pocket.on{display:block}
 .pocket .pk{position:absolute;left:var(--px,10%);top:var(--py,35%);max-width:80vw;transition:left 20s linear,top 20s linear}
-.pocket .pk b{display:block;font:700 26px/1.15 "Inter Tight",sans-serif;color:#9fb3ac}
-.pocket .pk span{font-size:14px}
-@media (prefers-reduced-motion:reduce){.wrap,.tabs{transition:none}.pocket .pk{transition:none}}
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 76px);transform:translateX(-50%);background:var(--lime);color:var(--on-lime);font-weight:600;padding:10px 16px;border-radius:12px;max-width:90vw;z-index:9;opacity:0;pointer-events:none;transition:opacity .2s}
+.pocket .pk b{display:block;font:700 26px/1.15 var(--ttl);color:#a8946a}
+.pocket .pk span{font-size:14px;font-style:italic}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 76px);transform:translateX(-50%);background:var(--ox);color:var(--on-ox);padding:10px 16px;border-radius:4px;max-width:90vw;z-index:1500;opacity:0;pointer-events:none;transition:opacity .2s;box-shadow:inset 0 0 0 3px var(--ox),inset 0 0 0 4px #d2a94e}
 .toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){.shift{transition:none}.pocket .pk{transition:none}}
 </style>
 <script>try{var t=(JSON.parse(localStorage.getItem('wt.settings')||'{}').theme)||'auto';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>Road<span>lore</span></h1>
-    <span class="chip" id="gpsChip"><i class="dot" id="gpsDot"></i><span id="gpsTxt">Not started</span></span>
-  </header>
-
-  <!-- GUIDE VIEW -->
+<div class="shift" id="shell">
+  <!-- MAP + JOURNAL -->
   <div class="view" id="v-guide">
-    <div class="now" id="now">
-      <div class="img" id="nowImg"></div>
-      <div class="shade"></div>
-      <div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-      <div class="body" id="nowBody">
-        <div class="idle">
-          <h2>Start moving. Just listen.</h2>
-          <p>Tap Start, put your phone away, and Roadlore will tell you the stories behind the places you pass: the best-written, most important ones first.</p>
+    <div class="mapbox">
+      <div id="map" aria-label="Map of stories around you"></div>
+      <div class="mapempty" id="mapEmpty"><div><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2"><circle cx="50" cy="50" r="34" stroke-dasharray="3 5"/><path d="M50 10 L57 50 L50 90 L43 50z" fill="currentColor"/><path d="M10 50 L50 57 L90 50 L50 43z"/></svg><p class="sc">Your map appears once the tour starts</p></div></div>
+      <div class="overlay">
+        <span class="tag brand">Roadlore</span>
+        <div class="tags">
+          <span class="tag sc" id="gpsChip"><i class="dot" id="gpsDot"></i><span id="gpsTxt">not started</span></span>
+          <span class="tag sc" id="foundTag">0 found</span>
+          <button class="tag sc" id="recenter" hidden>follow me</button>
         </div>
       </div>
     </div>
-
-    <div class="ctrls">
-      <button class="btn big" id="startBtn">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Start the tour</span>
-      </button>
-      <button class="btn" id="pauseBtn" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg><span>Pause</span></button>
-      <button class="btn" id="replayBtn" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></svg><span>Replay</span></button>
-      <button class="btn" id="skipBtn" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5v14l9-7zM15 5h3v14h-3z"/></svg><span>Skip</span></button>
-    </div>
-
-    <div class="stats">
-      <span class="chip" id="modeChip">Mode: auto</span>
-      <span class="chip" id="speedChip">Speed: –</span>
-      <span class="chip" id="nearChip">0 places nearby</span>
-    </div>
-
-    <section>
-      <h3>Up next <small id="nextNote">best story first</small></h3>
-      <ul class="list" id="nextList"><li class="empty">Places near you will appear here once the tour starts.</li></ul>
-    </section>
-  </div>
-
-  <!-- HISTORY VIEW -->
-  <div class="view" id="v-history" hidden>
-    <section style="margin-top:0">
-      <h3>Your stories <small id="histCount"></small></h3>
-      <ul class="list" id="histList"></ul>
-      <div class="row" style="margin-top:14px">
-        <button class="mini" id="copyHist">Copy list</button>
-        <button class="mini" id="clearHist">Clear history</button>
+    <div class="sheet">
+      <div class="sheet-in">
+        <div class="now" id="nowBody"></div>
+        <hr class="rule2">
+        <div class="ctrls">
+          <button class="btn big" id="startBtn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Start exploring</span></button>
+          <button class="btn" id="pauseBtn" disabled aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
+          <button class="btn" id="replayBtn" disabled aria-label="Replay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></svg></button>
+          <button class="btn" id="skipBtn" disabled aria-label="Skip"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5v14l8-7zM12 5v14l8-7z"/></svg></button>
+        </div>
+        <div class="stats sc"><span id="modeChip">auto</span><span id="speedChip">–</span><span id="nearChip">0 places nearby</span></div>
+        <div class="pass" id="passRow"></div>
+        <section>
+          <h3>Up next <small>best story first</small></h3>
+          <ul class="list" id="nextList"><li class="empty">Places near you will appear here once the tour starts.</li></ul>
+        </section>
       </div>
-    </section>
+    </div>
   </div>
 
-  <!-- SETTINGS VIEW -->
+  <!-- PASSPORT -->
+  <div class="view" id="v-history" hidden>
+    <div class="page">
+      <h2>Passport</h2>
+      <p class="sub">Every story you hear gets stamped here, with a link to the full article.</p>
+      <div class="tally" id="tally"></div>
+      <section>
+        <h3>Stamps <small id="histCount"></small></h3>
+        <ul class="list" id="histList"></ul>
+        <div class="row" style="margin-top:14px">
+          <button class="mini" id="copyHist">Copy list</button>
+          <button class="mini" id="clearHist">Clear passport</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
   <div class="view" id="v-settings" hidden>
-    <section style="margin-top:0">
+    <div class="page">
+      <h2>Settings</h2>
+    <section>
       <h3>Appearance</h3>
       <div class="field">
         <div class="seg" id="themeSeg" role="group" aria-label="Appearance">
@@ -191,7 +217,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
       <div class="field">
         <span class="lab">What to tell you about</span>
         <div class="seg" id="pickSeg" role="group" aria-label="Pickiness">
-          <button data-v="high">Highlights only</button><button data-v="mid">Balanced</button><button data-v="all">Everything</button>
+          <button data-v="high">Highlights</button><button data-v="mid">Balanced</button><button data-v="all">Everything</button>
         </div>
       </div>
       <div class="field">
@@ -204,7 +230,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
       <div class="field">
         <span class="lab">Screen while touring</span>
         <div class="seg" id="dimSeg" role="group" aria-label="Pocket screen">
-          <button data-v="0">Always full</button><button data-v="30">Dim after 30 s</button><button data-v="10">Dim after 10 s</button>
+          <button data-v="0">Never dim</button><button data-v="30">After 30 s</button><button data-v="10">After 10 s</button>
         </div>
         <span class="hint">Dimmed, the screen goes black except a faint title that drifts around. That saves battery and protects OLED screens. The whole app also shifts a few pixels every minute so nothing stays put. Tap to wake.</span>
       </div>
@@ -277,17 +303,18 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
       <button class="mini" id="resetPlayed" style="width:100%">Allow already-heard places to play again</button>
       <p class="note">Keep the screen on while touring: phones stop web pages from talking when they're locked. Roadlore asks your phone to keep the screen awake while the tour runs. Turn the brightness down and drop the phone in a pocket or a dash mount.</p>
     </section>
+    </div>
   </div>
 </div>
 
-<nav class="tabs" role="tablist">
-  <button role="tab" data-v="guide" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Guide</button>
-  <button role="tab" data-v="history" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg>Stories</button>
-  <button role="tab" data-v="settings" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>Settings</button>
+<nav class="tabs shift" role="tablist">
+  <button role="tab" data-v="guide" aria-selected="true">Map</button>
+  <button role="tab" data-v="history" aria-selected="false">Passport</button>
+  <button role="tab" data-v="settings" aria-selected="false">Settings</button>
 </nav>
  <div class="pocket" id="pocket" role="button" aria-label="Wake screen"><div class="pk" id="pk"><b id="pkT">Roadlore</b><span id="pkS">Listening for stories. Tap to wake.</span></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
+<script src="vendor/leaflet/leaflet.js"></script>
 <script>
 {
 /* ---------- storage ---------- */
@@ -733,6 +760,7 @@ function onPos(lat, lon, acc, spd, hdg){
   if (spd != null && !isNaN(spd)) { speedHist.push(spd); if (speedHist.length > 8) speedHist.shift(); }
   pos = {lat, lon, acc};
   setGps(true);
+  mapMove();
   const m = MODES[activeMode()];
   if (!lastFetchPos || dist(lastFetchPos, pos) > m.refetch || now - lastFetchAt > 180000) fetchNearby();
   renderStats();
@@ -772,70 +800,130 @@ function stop(){
 /* ---------- rendering ---------- */
 function renderControls(){
   const b = $('startBtn');
-  b.classList.toggle('stop', running);
-  b.querySelector('span').textContent = running ? 'Stop the tour' : 'Start the tour';
+  b.querySelector('span').textContent = running ? 'Stop exploring' : 'Start exploring';
   b.querySelector('svg').innerHTML = running ? '<path d="M6 6h12v12H6z"/>' : '<path d="M8 5v14l11-7z"/>';
   $('pauseBtn').disabled = !running;
-  $('pauseBtn').querySelector('span').textContent = paused ? 'Resume' : 'Pause';
+  $('pauseBtn').setAttribute('aria-label', paused ? 'Resume' : 'Pause');
+  $('pauseBtn').querySelector('svg').innerHTML = paused ? '<path d="M8 5v14l11-7z"/>' : '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
   $('skipBtn').disabled = !running;
   $('replayBtn').disabled = !current || !current.text;
 }
+const CLASS_NAME = {FA:'Featured', GA:'Good article', A:'A-class', B:'B-class', C:'C-class', Start:'Start', Stub:'Stub', FL:'Featured list', List:'List'};
 function badge(cls, haunted, ev){
-  const g = (haunted ? '<span class="badge ghost">Haunted</span> ' : '') + (ev && ev.year ? `<span class="badge ev">${esc(ev.year < 0 ? -ev.year + ' BC' : ev.year)}</span> ` : '');
-  if (!cls) return g;
-  const name = {FA:'Featured', GA:'Good', A:'A-class', B:'B-class', C:'C-class', Start:'Start', Stub:'Stub', FL:'Featured list', List:'List'}[cls] || cls;
-  return g + `<span class="badge ${cls==='FA'?'fa':cls==='GA'?'ga':''}">${esc(name)}</span>`;
+  let out = '';
+  if (haunted) out += '<span class="badge red">Haunted</span> ';
+  if (ev && ev.year) out += `<span class="badge">${esc(ev.year < 0 ? -ev.year + ' BC' : ev.year)}</span> `;
+  if (cls === 'FA' || cls === 'GA') out += `<span class="badge">${cls === 'FA' ? '★ ' : ''}${esc(CLASS_NAME[cls])}</span>`;
+  return out;
+}
+// stamp letter for a place or saved story
+function stampOf(p){
+  if (p.haunted) return {t:'G', red:true, name:'Haunted'};
+  if (p.event && p.event.year) return {t:'H', red:false, name:'History'};
+  if (p.cls === 'FA' || p.cls === 'GA') return {t:'★', red:false, name:'Featured'};
+  return {t:(p.title||'?').trim()[0].toUpperCase(), red:false, name:'Place'};
 }
 function renderNow(){
-  const img = $('nowImg');
+  const el = $('nowBody');
   if (!current) {
-    img.style.backgroundImage = ''; img.classList.remove('has');
-    $('nowBody').innerHTML = `<div class="idle"><h2>${running ? 'Listening for stories…' : 'Start moving. Just listen.'}</h2><p>${running ? 'The next great place in range will be read aloud automatically.' : 'Tap Start, put your phone away, and Roadlore will tell you the stories behind the places you pass: the best-written, most important ones first.'}</p></div>`;
+    el.innerHTML = `<div class="idle"><div class="kick sc">${running ? 'listening for stories' : 'your audio guide'}</div><h2>${running ? 'Keep exploring…' : 'Start moving. Just listen.'}</h2><p>${running ? 'The next great place in range will be read aloud automatically. Its spot is marked with an X.' : 'Tap Start, put your phone away, and Roadlore tells you the stories behind the places you pass: the best ones first.'}</p></div>`;
   } else {
-    if (current.thumb) { img.style.backgroundImage = `url("${encodeURI(current.thumb)}")`; img.classList.add('has'); }
-    else { img.style.backgroundImage = ''; img.classList.remove('has'); }
     const d = pos ? dist(pos, current) : current.d;
-    $('nowBody').innerHTML = `
-      <div class="where">${esc(fmtDist(d))}${d >= 60 ? ' ' + esc(direction(current)) : ''} ${badge(current.cls, current.haunted, current.event)}</div>
+    el.innerHTML = `
+      <div class="kick sc">${badge(current.cls, current.haunted, current.event)}<span>${esc(fmtDist(d))}${d >= 60 ? ' ' + esc(direction(current)) : ''}</span></div>
       <h2>${esc(current.title)}</h2>
-      <div class="desc">${esc(current.desc)}</div>
-      <div class="text">${current.text ? esc(current.text) : 'Loading story…'}</div>
-      ${current.url ? `<p style="margin:12px 0 0"><a href="${esc(current.url)}" target="_blank" rel="noopener">Read the full article on Wikipedia</a></p>` : ''}`;
+      ${current.desc ? `<div class="desc">${esc(current.desc)}</div>` : ''}
+      <div class="text">${current.text ? esc(current.text) : '<i>Opening the story…</i>'}</div>
+      ${current.url ? `<p class="more"><a href="${esc(current.url)}" target="_blank" rel="noopener">Read the full article</a></p>` : ''}`;
   }
-  renderControls();
+  renderControls(); renderPass(); mapUpdate();
 }
-let lastNextRender = 0;
 function renderNext(){
   const list = ranked();
   $('nearChip').textContent = `${candidates.size} place${candidates.size===1?'':'s'} nearby`;
+  mapUpdate(list);
   const ul = $('nextList');
   if (!running && !candidates.size) return;
   if (!list.length) { ul.innerHTML = `<li class="empty">${pos ? (fetching ? 'Looking around…' : 'Nothing new in range yet. Keep moving, or set “What to tell you about” to Everything.') : 'Waiting for your location…'}</li>`; return; }
-  ul.innerHTML = list.slice(0, 8).map(p => `
+  ul.innerHTML = list.slice(0, 6).map(p => { const st = stampOf(p); return `
     <li class="item">
-      <div class="thumb" style="${p.thumb ? `background-image:url(&quot;${esc(encodeURI(p.thumb))}&quot;)` : ''}">${p.thumb ? '' : esc(p.title[0])}</div>
-      <div><div class="t">${esc(p.title)}</div><div class="s">${esc(fmtDist(p.d))}${p.inRange ? '' : ' · out of range'}${p.desc ? ' · ' + esc(p.desc) : ''}</div></div>
+      <span class="stamp${st.red ? ' red' : ''}" aria-hidden="true">${esc(st.t)}</span>
+      <div><div class="t">${esc(p.title)}</div><div class="s">${esc(fmtDist(p.d))}${p.inRange ? '' : ', out of range'}${p.desc ? ' · ' + esc(p.desc) : ''}</div></div>
       <div class="r">${badge(p.cls, p.haunted, p.event)}<button class="mini" data-play="${esc(keyOf(p))}" aria-label="Play ${esc(p.title)} now">Play</button></div>
-    </li>`).join('');
+    </li>`; }).join('');
 }
 function renderStats(){
   const m = activeMode();
-  $('modeChip').textContent = (S.mode === 'auto' ? 'Auto: ' : '') + MODES[m].label;
+  $('modeChip').textContent = (S.mode === 'auto' ? 'auto · ' : '') + MODES[m].label.toLowerCase();
   const v = currentSpeed();
-  $('speedChip').textContent = S.sim ? 'Standing still' : `${Math.round(v*3.6)} km/h`;
+  $('speedChip').textContent = S.sim ? 'standing still' : `${Math.round(v*3.6)} km/h`;
+}
+function renderPass(){
+  const last = history.slice(0, 4);
+  $('foundTag').textContent = `${history.length} found`;
+  $('passRow').innerHTML = `<span class="lab sc">Passport</span>` + (last.length ? last.map(h => { const st = stampOf(h); return `<span class="stamp${st.red ? ' red' : ''}" title="${esc(h.title)}">${esc(st.t)}</span>`; }).join('') : '<span class="count" style="margin-left:0"><i>no stamps yet</i></span>') + (history.length > 4 ? `<span class="count sc">+${history.length - 4} more</span>` : '');
 }
 function renderHistory(){
-  $('histCount').textContent = history.length ? `${history.length} saved` : '';
+  $('histCount').textContent = history.length ? `${history.length} stamped` : '';
+  const n = (f) => history.filter(f).length;
+  $('tally').innerHTML = [
+    [history.length, 'found'], [n(h => h.cls === 'FA' || h.cls === 'GA'), 'featured'], [n(h => h.haunted), 'haunted'], [n(h => h.event && h.event.year), 'history']
+  ].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
+  renderPass();
   const ul = $('histList');
-  if (!history.length) { ul.innerHTML = '<li class="empty">Every story you hear is saved here with a link to the full Wikipedia article.</li>'; return; }
+  if (!history.length) { ul.innerHTML = '<li class="empty">Your first stamp arrives with your first story.</li>'; return; }
   const fmt = new Intl.DateTimeFormat(undefined, {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
-  ul.innerHTML = history.map(h => `
+  ul.innerHTML = history.map(h => { const st = stampOf(h); return `
     <li class="item">
-      <div class="thumb" style="${h.thumb ? `background-image:url(&quot;${esc(encodeURI(h.thumb))}&quot;)` : ''}">${h.thumb ? '' : esc((h.title||'?')[0])}</div>
+      <span class="stamp${st.red ? ' red' : ''}" aria-hidden="true">${esc(st.t)}</span>
       <div><div class="t">${esc(h.title)}</div><div class="s">${esc(fmt.format(new Date(h.at)))}${h.desc ? ' · ' + esc(h.desc) : ''}</div></div>
-      <div class="r">${badge(h.cls, h.haunted, h.event)}${h.url ? `<a class="mini" style="display:grid;place-items:center;text-decoration:none" href="${esc(h.url)}" target="_blank" rel="noopener">Open</a>` : ''}</div>
-    </li>`).join('');
+      <div class="r">${badge(h.cls, h.haunted, h.event)}${h.url ? `<a class="mini" href="${esc(h.url)}" target="_blank" rel="noopener">Read</a>` : ''}</div>
+    </li>`; }).join('');
 }
+
+/* ---------- map ---------- */
+let map = null, meMk = null, xMk = null, trailLine = null, follow = true, trail = [], placeMks = new Map();
+function mapInit(){
+  if (map || !window.L || !pos) return;
+  $('mapEmpty').hidden = true;
+  map = L.map('map', {zoomControl:false, attributionControl:true}).setView([pos.lat, pos.lon], 16);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, subdomains:'abc', attribution:'© OpenStreetMap'}).addTo(map);
+  trailLine = L.polyline([], {color:getComputedStyle(document.documentElement).getPropertyValue('--red').trim() || '#a3271b', weight:3, dashArray:'6 8', opacity:.9}).addTo(map);
+  meMk = L.marker([pos.lat, pos.lon], {icon:L.divIcon({className:'', html:'<div class="mk-me"></div>', iconSize:[16,16]}), zIndexOffset:1000, interactive:false}).addTo(map);
+  map.on('dragstart', () => { follow = false; $('recenter').hidden = false; });
+}
+function mapMove(){
+  if (!pos) return;
+  trail.push([pos.lat, pos.lon]); if (trail.length > 2000) trail.shift();
+  if (!map) { mapInit(); if (!map) return; }
+  meMk.setLatLng([pos.lat, pos.lon]);
+  trailLine.setLatLngs(trail);
+  if (follow) map.panTo([pos.lat, pos.lon], {animate:true});
+}
+function mapUpdate(list){
+  if (!map) return;
+  list = list || ranked();
+  const keep = new Set();
+  const nextKey = current ? current.key : (list.find(p => p.inRange) || {}).key;
+  for (const p of list.slice(0, 25)) {
+    if (p.key === nextKey) continue;
+    keep.add(p.key);
+    const st = stampOf(p);
+    const html = `<div class="mk${p.inRange ? '' : ' dim'}" title="${esc(p.title)}">${esc(st.t)}</div>`;
+    let m = placeMks.get(p.key);
+    if (!m) { m = L.marker([p.lat, p.lon], {icon:L.divIcon({className:'', html, iconSize:[26,26]})}).addTo(map); m.on('click', () => { const c = candidates.get(p.key); if (c) { if (!running) start(); paused = false; play(c); } }); placeMks.set(p.key, m); }
+    else m.setIcon(L.divIcon({className:'', html, iconSize:[26,26]}));
+  }
+  for (const [k, m] of placeMks) if (!keep.has(k)) { map.removeLayer(m); placeMks.delete(k); }
+  const target = current || candidates.get(nextKey);
+  if (target) {
+    if (!xMk) xMk = L.marker([target.lat, target.lon], {icon:L.divIcon({className:'', html:'<div class="mk-x">✕</div>', iconSize:[30,30]}), zIndexOffset:900, interactive:false}).addTo(map);
+    else xMk.setLatLng([target.lat, target.lon]);
+  } else if (xMk) { map.removeLayer(xMk); xMk = null; }
+}
+function mapRefreshColors(){ if (trailLine) trailLine.setStyle({color:getComputedStyle(document.documentElement).getPropertyValue('--red').trim()}); }
+function mapReset(){ trail = []; if (trailLine) trailLine.setLatLngs([]); follow = true; $('recenter').hidden = true; if (map && pos) map.setView([pos.lat, pos.lon], 16); }
+$('recenter').addEventListener('click', () => { follow = true; $('recenter').hidden = true; if (map && pos) map.panTo([pos.lat, pos.lon]); });
 function renderSources(){
   $('srcList').innerHTML = SOURCES.map(src => {
     const avail = src.available(), on = avail && S.sources[src.id];
@@ -880,6 +968,7 @@ document.querySelector('.tabs').addEventListener('click', e => {
   document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
   ['guide','history','settings'].forEach(v => $('v-'+v).hidden = v !== b.dataset.v);
   window.scrollTo(0,0);
+  if (b.dataset.v === 'guide' && map) setTimeout(() => map.invalidateSize(), 50);
 });
 const segBind = (id, key, after) => $(id).addEventListener('click', e => {
   const b = e.target.closest('[data-v]'); if (!b) return;
@@ -925,7 +1014,7 @@ async function setSim(){
       toast('Pretending you’re at ' + pg.title);
     } catch (e) { $('simHint').textContent = 'Could not reach Wikipedia. Check your connection.'; return; }
   }
-  candidates.clear(); fetchGen++; lastFetchPos = null; pos = null; current = null;
+  candidates.clear(); fetchGen++; lastFetchPos = null; pos = null; current = null; mapReset();
   if (running) { stopGeo(); startGeo(); }
   renderSettings(); renderNow(); renderNext(); renderStats();
 }
@@ -977,7 +1066,8 @@ function applyTheme(){
   const t = S.theme === 'auto' ? (darkMQ && !darkMQ.matches ? 'light' : 'dark') : S.theme;
   document.documentElement.dataset.theme = t;
   const m = document.querySelector('meta[name=theme-color]');
-  if (m) m.content = t === 'light' ? '#f3f7f4' : '#0b3b3a';
+  if (m) m.content = t === 'light' ? '#fdf8ec' : '#120a05';
+  mapRefreshColors();
 }
 if (darkMQ) (darkMQ.addEventListener ? darkMQ.addEventListener('change', applyTheme) : darkMQ.addListener(applyTheme));
 applyTheme();

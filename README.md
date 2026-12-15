@@ -19,7 +19,10 @@ Nearby articles come from Wikipedia's geosearch. Each one is scored by:
 
 You can also skip whole topics or custom keywords, set the voice, speed, story length and quiet time, and try it anywhere with "Pretend you're standing at…".
 
+## Look
+A treasure-map design: a live map (OpenStreetMap, tinted like parchment) shows your trail, story pins and a red X on the next story. All controls sit in an "explorer's journal" with double-rule edges, and every story you hear stamps your **Passport**. Light mode is parchment and ivory; dark mode is the same map by lantern light.
+
 ## Notes
-- One self-contained `index.html`, no build step. Settings and history stay in your browser's local storage.
+- A single `index.html` plus Leaflet 1.9.4 in `vendor/` (BSD-2 licence), no build step. Map tiles © OpenStreetMap contributors. Settings and history stay in your browser's local storage.
 - Phones stop web pages from speaking when the screen locks, so Roadlore keeps the screen awake. For OLED screens, the app shifts a few pixels every minute and can switch to a black "pocket" screen.
 - Content from Wikipedia (CC BY-SA) and Wikidata (CC0).
