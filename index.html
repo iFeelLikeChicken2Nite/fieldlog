@@ -207,6 +207,16 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
     </section>
 
     <section>
+      <h3>Distances</h3>
+      <div class="field">
+        <div class="seg" id="unitSeg" role="group" aria-label="Units">
+          <button data-v="auto">Match phone</button><button data-v="imperial">Miles and feet</button><button data-v="metric">Kilometres and metres</button>
+        </div>
+        <span class="hint">Used on screen, for speed and in what the guide says aloud.</span>
+      </div>
+    </section>
+
+    <section>
       <h3>How you're travelling</h3>
       <div class="field">
         <div class="seg" id="modeSeg" role="group" aria-label="Travel mode">
@@ -322,7 +332,7 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('wt.'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('wt.'+k, JSON.stringify(v)); }catch(e){} }
 };
-const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'30', theme:'auto'}, store.get('settings', {}));
+const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'30', theme:'auto', units:'auto'}, store.get('settings', {}));
 S.sources = Object.assign({wp:true, ghost:true, events:false}, S.sources || {});
 S.exclude = S.exclude || []; S.excludeWords = S.excludeWords || '';
 if (S.ghost === 'off') { S.sources.ghost = false; S.ghost = 'mix'; }
@@ -380,16 +390,27 @@ const R = 6371000, rad = d => d*Math.PI/180, deg = r => r*180/Math.PI;
 function dist(a,b){ const dLat=rad(b.lat-a.lat), dLon=rad(b.lon-a.lon); const h=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
 function bearing(a,b){ const y=Math.sin(rad(b.lon-a.lon))*Math.cos(rad(b.lat)); const x=Math.cos(rad(a.lat))*Math.sin(rad(b.lat))-Math.sin(rad(a.lat))*Math.cos(rad(b.lat))*Math.cos(rad(b.lon-a.lon)); return (deg(Math.atan2(y,x))+360)%360; }
 const angDiff = (a,b) => { const d=Math.abs(a-b)%360; return d>180?360-d:d; };
+// units: 'auto' picks imperial for US, Liberia and Myanmar locales, metric elsewhere
+function imperial(){
+  if (S.units === 'imperial') return true;
+  if (S.units === 'metric') return false;
+  const loc = (navigator.language || 'en-US').toUpperCase();
+  return /-(US|LR|MM)\b/.test(loc) || loc === 'EN';
+}
+const num = (x) => x < 10 ? x.toFixed(1).replace('.0','') : String(Math.round(x));
 function fmtDist(m){
   if (m < 60) return 'right here';
+  if (imperial()) { const mi = m/1609.344; return mi < 0.19 ? Math.round(m*3.28084/50)*50 + ' ft' : num(mi) + ' mi'; }
   if (m < 1000) return Math.round(m/10)*10 + ' m';
-  return (m/1000).toFixed(m<10000?1:0) + ' km';
+  return num(m/1000) + ' km';
 }
 function spokenDist(m){
   if (m < 60) return 'right here';
+  if (imperial()) { const mi = m/1609.344; if (mi < 0.19) return 'about ' + Math.round(m*3.28084/50)*50 + ' feet'; const n = num(mi); return 'about ' + n + (n === '1' ? ' mile' : ' miles'); }
   if (m < 1000) return 'about ' + Math.round(m/50)*50 + ' metres';
-  const km = m/1000; return 'about ' + (km<10 ? km.toFixed(1).replace('.0','') : Math.round(km)) + ' kilometres';
+  const n = num(m/1000); return 'about ' + n + (n === '1' ? ' kilometre' : ' kilometres');
 }
+const fmtSpeed = (v) => imperial() ? `${Math.round(v*2.23694)} mph` : `${Math.round(v*3.6)} km/h`;
 function direction(p){
   if (!pos) return '';
   const b = bearing(pos, p);
@@ -856,7 +877,7 @@ function renderStats(){
   const m = activeMode();
   $('modeChip').textContent = (S.mode === 'auto' ? 'auto · ' : '') + MODES[m].label.toLowerCase();
   const v = currentSpeed();
-  $('speedChip').textContent = S.sim ? 'standing still' : `${Math.round(v*3.6)} km/h`;
+  $('speedChip').textContent = S.sim ? 'standing still' : fmtSpeed(v);
 }
 function renderPass(){
   const last = history.slice(0, 4);
@@ -936,7 +957,7 @@ function renderSettings(){
   $('topicList').innerHTML = TOPICS.map(t => `<button data-topic="${t.id}" aria-pressed="${S.exclude.includes(t.id)}">${esc(t.name)}</button>`).join('');
   if (document.activeElement !== $('exWords')) $('exWords').value = S.excludeWords;
   const seg = (id, val) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
-  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('lenSeg', S.len); seg('themeSeg', S.theme); seg('dimSeg', String(S.dim)); seg('ghostSeg', S.ghost);
+  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('lenSeg', S.len); seg('themeSeg', S.theme); seg('unitSeg', S.units); seg('dimSeg', String(S.dim)); seg('ghostSeg', S.ghost);
   $('lang').value = S.lang;
   $('rate').value = S.rate; $('rateVal').textContent = `(${Number(S.rate).toFixed(2)}×)`;
   $('gap').value = S.gap; $('gapVal').textContent = `(${S.gap} s)`;
@@ -978,6 +999,7 @@ segBind('modeSeg', 'mode', () => { renderStats(); lastFetchPos = null; if (pos) 
 segBind('pickSeg', 'pick', renderNext);
 segBind('lenSeg', 'len');
 segBind('themeSeg', 'theme', applyTheme);
+segBind('unitSeg', 'units', () => { renderNow(); renderNext(); renderStats(); });
 segBind('dimSeg', 'dim', poke);
 segBind('ghostSeg', 'ghost', () => { candidates.forEach(p => p.base = baseScore(p)); lastFetchPos = null; if (pos) fetchNearby(); renderNext(); });
 $('lang').addEventListener('change', e => { S.lang = e.target.value; saveS(); renderSources(); candidates.clear(); fetchGen++; loadVoices(); lastFetchPos = null; if (pos) fetchNearby(); });
