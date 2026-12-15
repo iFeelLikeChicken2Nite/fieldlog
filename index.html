@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="Roadlore">
 <meta name="theme-color" content="#0b3b3a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>WikiTrip</title>
-<meta name="description" content="Your hands-free audio guide, powered by Wikipedia. Start moving and WikiTrip reads aloud the stories behind the places you pass.">
+<title>Roadlore</title>
+<meta name="description" content="Your hands-free audio guide, powered by Wikipedia. Start moving and Roadlore reads aloud the stories behind the places you pass.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -114,7 +115,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
 <body>
 <div class="wrap">
   <header>
-    <h1>Wiki<span>Trip</span></h1>
+    <h1>Road<span>lore</span></h1>
     <span class="chip" id="gpsChip"><i class="dot" id="gpsDot"></i><span id="gpsTxt">Not started</span></span>
   </header>
 
@@ -127,7 +128,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
       <div class="body" id="nowBody">
         <div class="idle">
           <h2>Start moving. Just listen.</h2>
-          <p>Tap Start, put your phone away, and WikiTrip will tell you the stories behind the places you pass: the best-written, most important ones first.</p>
+          <p>Tap Start, put your phone away, and Roadlore will tell you the stories behind the places you pass: the best-written, most important ones first.</p>
         </div>
       </div>
     </div>
@@ -173,7 +174,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
         <div class="seg" id="modeSeg" role="group" aria-label="Travel mode">
           <button data-v="auto">Auto</button><button data-v="walk">Walk</button><button data-v="bike">Ride</button><button data-v="drive">Drive</button>
         </div>
-        <span class="hint">Auto switches by your speed. It changes how far ahead WikiTrip looks and how far away a place can be when it's announced.</span>
+        <span class="hint">Auto switches by your speed. It changes how far ahead Roadlore looks and how far away a place can be when it's announced.</span>
       </div>
       <div class="field">
         <span class="lab">What to tell you about</span>
@@ -210,7 +211,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
 
     <section>
       <h3>More offbeat stops</h3>
-      <p class="note" style="margin-top:0">For quirky roadside attractions (giant statues, odd museums, oddities by the highway), try <a href="https://www.roadsideamerica.com/" target="_blank" rel="noopener">RoadsideAmerica.com</a> and <a href="https://www.roadsideamerica.com/mobile/" target="_blank" rel="noopener">its apps</a>. They're a separate service and aren't built into WikiTrip.</p>
+      <p class="note" style="margin-top:0">For quirky roadside attractions (giant statues, odd museums, oddities by the highway), try <a href="https://www.roadsideamerica.com/" target="_blank" rel="noopener">RoadsideAmerica.com</a> and <a href="https://www.roadsideamerica.com/mobile/" target="_blank" rel="noopener">its apps</a>. They're a separate service and aren't built into Roadlore.</p>
     </section>
 
     <section>
@@ -262,7 +263,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
     <section>
       <h3>Memory</h3>
       <button class="mini" id="resetPlayed" style="width:100%">Allow already-heard places to play again</button>
-      <p class="note">Keep the screen on while touring: phones stop web pages from talking when they're locked. WikiTrip asks your phone to keep the screen awake while the tour runs. Turn the brightness down and drop the phone in a pocket or a dash mount.</p>
+      <p class="note">Keep the screen on while touring: phones stop web pages from talking when they're locked. Roadlore asks your phone to keep the screen awake while the tour runs. Turn the brightness down and drop the phone in a pocket or a dash mount.</p>
     </section>
   </div>
 </div>
@@ -272,7 +273,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
   <button role="tab" data-v="history" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg>Stories</button>
   <button role="tab" data-v="settings" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>Settings</button>
 </nav>
- <div class="pocket" id="pocket" role="button" aria-label="Wake screen"><div class="pk" id="pk"><b id="pkT">WikiTrip</b><span id="pkS">Listening for stories. Tap to wake.</span></div></div>
+ <div class="pocket" id="pocket" role="button" aria-label="Wake screen"><div class="pk" id="pk"><b id="pkT">Roadlore</b><span id="pkS">Listening for stories. Tap to wake.</span></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -579,7 +580,7 @@ async function fetchNearby(){
     if (gen !== fetchGen) return;
     let ok = false;
     for (const r of results) {
-      if (r.status !== 'fulfilled') { console.warn('WikiTrip source failed', r.reason); continue; }
+      if (r.status !== 'fulfilled') { console.warn('Roadlore source failed', r.reason); continue; }
       ok = true;
       for (const p of r.value) {
         const had = candidates.get(p.key);
@@ -744,7 +745,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 function start(){
   running = true; paused = false; lastTouch = Date.now();
   // unlock speech on iOS: first utterance must come from the tap
-  speak(S.sim ? `WikiTrip is on. Let's explore ${S.sim.name}.` : 'WikiTrip is on. Start moving and I will tell you about the places around you.', () => { quietUntil = Date.now() + 1500; });
+  speak(S.sim ? `Roadlore is on. Let's explore ${S.sim.name}.` : 'Roadlore is on. Start moving and I will tell you about the places around you.', () => { quietUntil = Date.now() + 1500; });
   startGeo(); keepAwake();
   tickTimer = setInterval(tick, 2500);
   renderControls();
@@ -777,7 +778,7 @@ function renderNow(){
   const img = $('nowImg');
   if (!current) {
     img.style.backgroundImage = ''; img.classList.remove('has');
-    $('nowBody').innerHTML = `<div class="idle"><h2>${running ? 'Listening for stories…' : 'Start moving. Just listen.'}</h2><p>${running ? 'The next great place in range will be read aloud automatically.' : 'Tap Start, put your phone away, and WikiTrip will tell you the stories behind the places you pass: the best-written, most important ones first.'}</p></div>`;
+    $('nowBody').innerHTML = `<div class="idle"><h2>${running ? 'Listening for stories…' : 'Start moving. Just listen.'}</h2><p>${running ? 'The next great place in range will be read aloud automatically.' : 'Tap Start, put your phone away, and Roadlore will tell you the stories behind the places you pass: the best-written, most important ones first.'}</p></div>`;
   } else {
     if (current.thumb) { img.style.backgroundImage = `url("${encodeURI(current.thumb)}")`; img.classList.add('has'); }
     else { img.style.backgroundImage = ''; img.classList.remove('has'); }
@@ -894,7 +895,7 @@ $('exWords').addEventListener('input', e => { S.excludeWords = e.target.value; s
 $('voice').addEventListener('change', e => { S.voice = e.target.value; saveS(); });
 $('rate').addEventListener('input', e => { S.rate = +e.target.value; saveS(); renderSettings(); });
 $('gap').addEventListener('input', e => { S.gap = +e.target.value; saveS(); renderSettings(); });
-$('testVoice').addEventListener('click', () => speak('This is how your WikiTrip guide will sound.'));
+$('testVoice').addEventListener('click', () => speak('This is how your Roadlore guide will sound.'));
 $('resetPlayed').addEventListener('click', () => { played.clear(); store.set('played', []); renderNext(); toast('Places you’ve heard can play again.'); });
 async function setSim(){
   const q = $('simPlace').value.trim();
@@ -947,7 +948,7 @@ function pocketTick(){
   const pk = $('pocket');
   if (!running || !wait) { pk.classList.remove('on'); return; }
   if (Date.now() - lastTouch > wait) {
-    $('pkT').textContent = current ? current.title : 'WikiTrip';
+    $('pkT').textContent = current ? current.title : 'Roadlore';
     $('pkS').textContent = current ? (speaking ? 'Now playing. Tap to wake.' : 'Last story. Tap to wake.') : 'Listening for stories. Tap to wake.';
     if (!pk.classList.contains('on')) pk.classList.add('on');
     pk.style.setProperty('--px', (5 + Math.random()*45) + '%');
@@ -963,7 +964,7 @@ else toast('This browser cannot speak. Try Chrome or Safari.');
 renderSettings(); renderHistory(); renderNow(); renderStats();
 if (S.sim) setGps(true);
 // expose for testing
-window.WikiTrip = {baseScore, trimStory, MODES};
+window.Roadlore = {baseScore, trimStory, MODES};
 }
 </script>
 </body>

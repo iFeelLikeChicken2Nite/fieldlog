@@ -1,6 +1,6 @@
-# WikiTrip
+# Roadlore
 
-A hands-free audio tour guide for your phone, powered by Wikipedia. Tap **Start**, put the phone away, and WikiTrip reads aloud the stories behind the places you walk, ride or drive past.
+A hands-free audio tour guide for your phone, powered by Wikipedia. Tap **Start**, put the phone away, and Roadlore reads aloud the stories behind the places you walk, ride or drive past.
 
 **Open it:** https://ifeellikechicken2nite.github.io/wikitrip/
 
@@ -21,5 +21,5 @@ You can also skip whole topics or custom keywords, set the voice, speed, story l
 
 ## Notes
 - One self-contained `index.html`, no build step. Settings and history stay in your browser's local storage.
-- Phones stop web pages from speaking when the screen locks, so WikiTrip keeps the screen awake. For OLED screens, the app shifts a few pixels every minute and can switch to a black "pocket" screen.
+- Phones stop web pages from speaking when the screen locks, so Roadlore keeps the screen awake. For OLED screens, the app shifts a few pixels every minute and can switch to a black "pocket" screen.
 - Content from Wikipedia (CC BY-SA) and Wikidata (CC0).
