@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b3b3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>WikiTrip</title>
+<meta name="description" content="Your hands-free audio guide, powered by Wikipedia. Start moving and WikiTrip reads aloud the stories behind the places you pass.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b3b3a;--bg2:#08302f;--card:#0f4644;--line:#1d5a57;--ink:#f3fbf6;--mute:#a9cfc6;--lime:#e6f5c8;--acc:#ff6f59;--ok:#8be3a8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;line-height:1.08;margin:0}
+a{color:var(--lime)}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 88px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+header h1{font-size:26px;letter-spacing:-.01em}
+header h1 span{color:var(--acc)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);background:var(--bg2);border:1px solid var(--line);border-radius:99px;padding:4px 10px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#567}
+.dot.on{background:var(--ok);box-shadow:0 0 0 4px rgba(139,227,168,.18)}
+.dot.warn{background:var(--acc)}
+/* now playing */
+.now{position:relative;border-radius:22px;overflow:hidden;background:var(--bg2);min-height:340px;display:flex;flex-direction:column;justify-content:flex-end}
+.now .img{position:absolute;inset:0;background:radial-gradient(120% 90% at 80% 0%,#1f6b5f 0,#0b3b3a 55%,#062625 100%) center/cover no-repeat}
+.now .img.has{filter:saturate(.9)}
+.now .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,38,37,0) 20%,rgba(6,38,37,.75) 60%,rgba(6,38,37,.97) 100%)}
+.now .body{position:relative;padding:20px}
+.now .where{font-size:14px;color:var(--lime);font-weight:600}
+.now h2{font-size:clamp(28px,7vw,40px);margin:6px 0 6px}
+.now .desc{color:var(--mute);font-size:15px}
+.now .text{margin-top:12px;font-size:16px;max-height:9.5em;overflow:auto;color:#dcefe8}
+.now .text mark{background:none;color:var(--ink);text-decoration:underline;text-decoration-color:var(--acc);text-underline-offset:3px}
+.now .idle h2{font-size:clamp(30px,8vw,44px)}
+.now .idle p{color:var(--mute);margin:8px 0 0}
+.wave{position:absolute;right:18px;top:18px;display:flex;gap:3px;align-items:flex-end;height:22px}
+.wave i{display:block;width:4px;background:var(--acc);border-radius:2px;height:6px}
+.speaking .wave i{animation:w .9s ease-in-out infinite}
+.wave i:nth-child(2){animation-delay:.15s}.wave i:nth-child(3){animation-delay:.3s}.wave i:nth-child(4){animation-delay:.45s}
+@keyframes w{0%,100%{height:5px}50%{height:22px}}
+@media (prefers-reduced-motion:reduce){.speaking .wave i{animation:none;height:14px}}
+/* controls */
+.ctrls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:10px;margin:14px 0}
+.btn{min-height:52px;border-radius:16px;border:1px solid var(--line);background:var(--card);font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px}
+.btn svg{width:22px;height:22px}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.big{grid-column:1/-1;min-height:64px;font-size:19px;background:var(--acc);border-color:var(--acc);color:#2a0d07}
+.btn.big.stop{background:var(--lime);border-color:var(--lime);color:#0b3b3a}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+/* lists */
+section{margin-top:22px}
+section h3{font-size:20px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+section h3 small{font:500 13px Inter,sans-serif;color:var(--mute)}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.item{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:10px}
+.thumb{width:52px;height:52px;border-radius:10px;background:#174f4c center/cover no-repeat;display:grid;place-items:center;font:700 20px "Inter Tight",sans-serif;color:var(--mute)}
+.item .t{font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.item .s{font-size:13px;color:var(--mute);line-height:1.35;margin-top:2px}
+.item .r{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.badge{font-size:12px;font-weight:700;border-radius:6px;padding:2px 6px;background:#174f4c;color:var(--lime);white-space:nowrap}
+.badge.fa{background:var(--lime);color:#0b3b3a}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;border-radius:99px;border:1px solid var(--line);background:var(--bg2);padding:0 14px;font-size:14px;font-weight:600}
+.chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#2a0d07;text-decoration:line-through}
+.item.src{grid-template-columns:minmax(0,1fr) auto}
+.switch{width:58px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center}
+.switch i{display:block;width:52px;height:30px;border-radius:99px;background:#2a5f5b;position:relative;transition:background .15s}
+.switch i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
+.switch[aria-checked=true] i{background:var(--acc)}
+.switch[aria-checked=true] i::after{transform:translateX(22px)}
+.switch:disabled{opacity:.35}
+.badge.ev{background:#5a3a12;color:#ffe2b8}
+.badge.ghost{background:#3b2a52;color:#e9dcff}
+.badge.ga{background:#2e7d6b;color:#fff}
+.mini{min-height:44px;min-width:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:600;padding:0 10px}
+.empty{color:var(--mute);font-size:15px;padding:12px 2px}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:rgba(8,48,47,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.tabs button{min-height:60px;border:0;background:none;color:var(--mute);font-weight:600;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.tabs button[aria-selected=true]{color:var(--lime)}
+.tabs svg{width:22px;height:22px}
+.view[hidden]{display:none}
+/* settings */
+.field{display:grid;gap:6px;margin-bottom:16px}
+.field label,.field .lab{font-weight:600}
+.field .hint{font-size:13px;color:var(--mute)}
+select,input[type=text],input[type=search]{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);padding:0 12px;font-size:16px;width:100%}
+input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}
+.seg button{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);font-weight:600;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--lime);color:#0b3b3a;border-color:var(--lime)}
+.row{display:flex;gap:8px}
+.row>*{flex:1}
+.row>.mini{flex:none}
+.note{font-size:14px;color:var(--mute);background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px}
+.wrap,.tabs{transform:translate(var(--sx,0px),var(--sy,0px));transition:transform 8s ease-in-out}
+.pocket{position:fixed;inset:0;background:#000;z-index:20;display:none;color:#8a9a94;cursor:pointer}
+.pocket.on{display:block}
+.pocket .pk{position:absolute;left:var(--px,10%);top:var(--py,35%);max-width:80vw;transition:left 20s linear,top 20s linear}
+.pocket .pk b{display:block;font:700 26px/1.15 "Inter Tight",sans-serif;color:#9fb3ac}
+.pocket .pk span{font-size:14px}
+@media (prefers-reduced-motion:reduce){.wrap,.tabs{transition:none}.pocket .pk{transition:none}}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 76px);transform:translateX(-50%);background:var(--lime);color:#0b3b3a;font-weight:600;padding:10px 16px;border-radius:12px;max-width:90vw;z-index:9;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Wiki<span>Trip</span></h1>
+    <span class="chip" id="gpsChip"><i class="dot" id="gpsDot"></i><span id="gpsTxt">Not started</span></span>
+  </header>
+
+  <!-- GUIDE VIEW -->
+  <div class="view" id="v-guide">
+    <div class="now" id="now">
+      <div class="img" id="nowImg"></div>
+      <div class="shade"></div>
+      <div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="body" id="nowBody">
+        <div class="idle">
+          <h2>Start moving. Just listen.</h2>
+          <p>Tap Start, put your phone away, and WikiTrip will tell you the stories behind the places you pass: the best-written, most important ones first.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="ctrls">
+      <button class="btn big" id="startBtn">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Start the tour</span>
+      </button>
+      <button class="btn" id="pauseBtn" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg><span>Pause</span></button>
+      <button class="btn" id="replayBtn" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></svg><span>Replay</span></button>
+      <button class="btn" id="skipBtn" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5v14l9-7zM15 5h3v14h-3z"/></svg><span>Skip</span></button>
+    </div>
+
+    <div class="stats">
+      <span class="chip" id="modeChip">Mode: auto</span>
+      <span class="chip" id="speedChip">Speed: –</span>
+      <span class="chip" id="nearChip">0 places nearby</span>
+    </div>
+
+    <section>
+      <h3>Up next <small id="nextNote">best story first</small></h3>
+      <ul class="list" id="nextList"><li class="empty">Places near you will appear here once the tour starts.</li></ul>
+    </section>
+  </div>
+
+  <!-- HISTORY VIEW -->
+  <div class="view" id="v-history" hidden>
+    <section style="margin-top:0">
+      <h3>Your stories <small id="histCount"></small></h3>
+      <ul class="list" id="histList"></ul>
+      <div class="row" style="margin-top:14px">
+        <button class="mini" id="copyHist">Copy list</button>
+        <button class="mini" id="clearHist">Clear history</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- SETTINGS VIEW -->
+  <div class="view" id="v-settings" hidden>
+    <section style="margin-top:0">
+      <h3>How you're travelling</h3>
+      <div class="field">
+        <div class="seg" id="modeSeg" role="group" aria-label="Travel mode">
+          <button data-v="auto">Auto</button><button data-v="walk">Walk</button><button data-v="bike">Ride</button><button data-v="drive">Drive</button>
+        </div>
+        <span class="hint">Auto switches by your speed. It changes how far ahead WikiTrip looks and how far away a place can be when it's announced.</span>
+      </div>
+      <div class="field">
+        <span class="lab">What to tell you about</span>
+        <div class="seg" id="pickSeg" role="group" aria-label="Pickiness">
+          <button data-v="high">Highlights only</button><button data-v="mid">Balanced</button><button data-v="all">Everything</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="lab">How much haunting</span>
+        <div class="seg" id="ghostSeg" role="group" aria-label="Haunted places">
+          <button data-v="mix">Mixed in</button><button data-v="only">Ghost tour</button>
+        </div>
+        <span class="hint">Mixed in gives haunted places a boost. Ghost tour plays only haunted places.</span>
+      </div>
+      <div class="field">
+        <span class="lab">Screen while touring</span>
+        <div class="seg" id="dimSeg" role="group" aria-label="Pocket screen">
+          <button data-v="0">Always full</button><button data-v="30">Dim after 30 s</button><button data-v="10">Dim after 10 s</button>
+        </div>
+        <span class="hint">Dimmed, the screen goes black except a faint title that drifts around. That saves battery and protects OLED screens. The whole app also shifts a few pixels every minute so nothing stays put. Tap to wake.</span>
+      </div>
+      <div class="field">
+        <span class="lab">Story length</span>
+        <div class="seg" id="lenSeg" role="group" aria-label="Story length">
+          <button data-v="short">Short</button><button data-v="medium">Medium</button><button data-v="long">Full intro</button>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h3>Sources</h3>
+      <ul class="list" id="srcList"></ul>
+    </section>
+
+    <section>
+      <h3>More offbeat stops</h3>
+      <p class="note" style="margin-top:0">For quirky roadside attractions (giant statues, odd museums, oddities by the highway), try <a href="https://www.roadsideamerica.com/" target="_blank" rel="noopener">RoadsideAmerica.com</a> and <a href="https://www.roadsideamerica.com/mobile/" target="_blank" rel="noopener">its apps</a>. They're a separate service and aren't built into WikiTrip.</p>
+    </section>
+
+    <section>
+      <h3>Skip these topics <small>Wikipedia landmarks</small></h3>
+      <div class="chips" id="topicList" role="group" aria-label="Topics to skip"></div>
+      <div class="field" style="margin-top:12px">
+        <label for="exWords">Also skip places mentioning</label>
+        <input type="text" id="exWords" placeholder="e.g. parking, mall, Confederate" autocomplete="off">
+        <span class="hint">Separate words with commas. Matched against each place's name, description and Wikipedia topic.</span>
+      </div>
+    </section>
+
+    <section>
+      <h3>Voice</h3>
+      <div class="field">
+        <label for="lang">Wikipedia language</label>
+        <select id="lang">
+          <option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="nl">Nederlands</option><option value="pt">Português</option><option value="pl">Polski</option><option value="sv">Svenska</option><option value="ja">日本語</option>
+        </select>
+        <span class="hint">Quality ratings (Featured, Good, B-class…) are only available on English Wikipedia; other languages rank by length, popularity and distance.</span>
+      </div>
+      <div class="field">
+        <label for="voice">Voice</label>
+        <select id="voice"></select>
+      </div>
+      <div class="field">
+        <label for="rate">Speed <span id="rateVal"></span></label>
+        <input type="range" id="rate" min="0.7" max="1.5" step="0.05">
+      </div>
+      <div class="field">
+        <label for="gap">Quiet time between stories <span id="gapVal"></span></label>
+        <input type="range" id="gap" min="0" max="120" step="5">
+      </div>
+      <button class="mini" id="testVoice" style="width:100%">Test voice</button>
+    </section>
+
+    <section>
+      <h3>Try it from anywhere</h3>
+      <div class="field">
+        <label for="simPlace">Pretend you're standing at…</label>
+        <div class="row">
+          <input type="search" id="simPlace" placeholder="e.g. Colosseum, Times Square, Brandenburg Gate" enterkeyhint="go">
+          <button class="mini" id="simGo">Go</button>
+        </div>
+        <span class="hint" id="simHint">Uses that Wikipedia article's location instead of your GPS. Clear the box and tap Go to use GPS again.</span>
+      </div>
+    </section>
+
+    <section>
+      <h3>Memory</h3>
+      <button class="mini" id="resetPlayed" style="width:100%">Allow already-heard places to play again</button>
+      <p class="note">Keep the screen on while touring: phones stop web pages from talking when they're locked. WikiTrip asks your phone to keep the screen awake while the tour runs. Turn the brightness down and drop the phone in a pocket or a dash mount.</p>
+    </section>
+  </div>
+</div>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" data-v="guide" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Guide</button>
+  <button role="tab" data-v="history" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg>Stories</button>
+  <button role="tab" data-v="settings" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>Settings</button>
+</nav>
+ <div class="pocket" id="pocket" role="button" aria-label="Wake screen"><div class="pk" id="pk"><b id="pkT">WikiTrip</b><span id="pkS">Listening for stories. Tap to wake.</span></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+/* ---------- storage ---------- */
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('wt.'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('wt.'+k, JSON.stringify(v)); }catch(e){} }
+};
+const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'30'}, store.get('settings', {}));
+S.sources = Object.assign({wp:true, ghost:true, events:false}, S.sources || {});
+S.exclude = S.exclude || []; S.excludeWords = S.excludeWords || '';
+if (S.ghost === 'off') { S.sources.ghost = false; S.ghost = 'mix'; }
+const saveS = () => store.set('settings', S);
+let history = store.get('history', []);
+let played = new Set(store.get('played', []));
+
+/* ---------- tuning ---------- */
+const MODES = {
+  walk:  {label:'Walking', search:1200, announce:450,  decay:300,  refetch:250},
+  bike:  {label:'Riding',  search:3000, announce:1200, decay:800,  refetch:700},
+  drive: {label:'Driving', search:10000,announce:4000, decay:2500, refetch:2000}
+};
+const PICK = {high:1.6, mid:0.8, all:0};
+const LEN = {short:320, medium:750, long:1600};
+const CLASS_Q = {FA:3, FL:1.6, A:2.3, GA:2.4, B:1.5, C:1.1, Start:0.8, Stub:0.45, List:0.55};
+const IMP_Q = {Top:1.6, High:1.3, Mid:1.1, Low:0.9};
+const CULTURE_RE = /museum|church|cathedral|basilica|chapel|temple|shrine|mosque|synagogue|castle|palace|ch[aâ]teau|monument|memorial|theat(re|er)|opera|gallery|art|square|piazza|plaza|platz|bridge|tower|fort|citadel|historic|ruin|abbey|monastery|convent|garden|statue|fountain|landmark|archaeolog|heritage|library|universit|cemetery|lighthouse|mansion|manor|villa|castle|cultur|architect|old town|quarter|district|neighbo|market|hall|arch|gate|wall|obelisk|column|forum|amphitheat|baths|aqueduct|pyramid|tomb|mausoleum|park|island|lake|waterfall|mountain|valley|beach|battle|stadium|concert/i;
+const DULL_RE = /railway station|train station|metro station|subway station|bus station|tram stop|station on|stop on|school|primary|secondary|company|corporation|hotel|restaurant|shop|store|office building|bank|highway|motorway|interstate|state route|road in|airport|hospital|apartment|electoral|ward of|constituency|census|business|headquarters|parking|car park|supermarket|pharmacy|radio station|television station|power station|sewage|substation|street in|unincorporated/i;
+const PROJ_RE = /architect|museum|visual arts|religio|christian|catholic|islam|judaism|buddhis|hindu|historic|archaeolog|national register|castle|theatre|classical greece|ancient|military history|heritage|monument|parks|gardens|cemeter|bridges|lighthouse|cities|history/i;
+
+const TOPICS = [
+  {id:'religion', name:'Religion', re:/church|cathedral|basilica|chapel|temple|shrine|mosque|synagogue|abbey|monastery|convent|parish|diocese|relig|christian|catholic|islam|judaism|buddhis|hindu/i},
+  {id:'military', name:'Military and war', re:/military|battle|\bwars?\b|\bfort\b|fortress|barracks|army|naval|air force|regiment|war memorial/i},
+  {id:'sports', name:'Sports', re:/stadium|arena|sport|football|baseball|basketball|soccer|cricket|golf|racecourse|race track|hockey|tennis/i},
+  {id:'transport', name:'Transport', re:/station|railway|railroad|airport|\broad\b|highway|motorway|interstate|tram|metro|subway|\bbus\b|freeway|interchange/i},
+  {id:'gov', name:'Government and politics', re:/government|politic|courthouse|city hall|town hall|parliament|embassy|consulate|county seat|electoral|ministry/i},
+  {id:'edu', name:'Schools and universities', re:/school|college|universit|academy|educat|campus/i},
+  {id:'business', name:'Businesses', re:/company|hotel|restaurant|\bshop|store|\bmall\b|\bbank\b|brewery|winery|business|corporat|headquarters|casino/i},
+  {id:'death', name:'Death and disasters', re:/cemetery|graveyard|tomb|mausoleum|massacre|murder|disaster|\bcrash|shipwreck|prison|\bjail|execution/i},
+  {id:'nature', name:'Nature and parks', re:/\bpark\b|\blake\b|river|mountain|forest|\bbeach|island|nature reserve|waterfall|\bhill\b|creek/i},
+  {id:'neigh', name:'Towns and neighbourhoods', re:/neighbo|district|suburb|borough|census-designated|unincorporated|village in|town in|city in|community in|municipality/i}
+];
+// Wikipedia landmarks only: a haunted place still plays while the Haunted source is on.
+function excluded(p){
+  if (p.haunted && S.sources.ghost) return false;
+  const text = p.title + ' ' + (p.desc || '') + ' ' + p.assess.map(a => a.project).join(' ');
+  if (TOPICS.some(t => S.exclude.includes(t.id) && t.re.test(text))) return true;
+  const low = text.toLowerCase();
+  return S.excludeWords.split(',').map(w => w.trim().toLowerCase()).filter(Boolean).some(w => low.includes(w));
+}
+
+/* ---------- state ---------- */
+let running=false, paused=false, speaking=false, current=null, pos=null, lastFetchPos=null, lastFetchAt=0, fetching=false;
+let candidates = new Map(); // key -> place
+let watchId=null, tickTimer=null, wakeLock=null, quietUntil=0, speedHist=[], heading=null, prevFix=null, fetchGen=0;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast = (m) => { const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('show'), 2600); };
+const keyOf = p => p.key;
+
+/* ---------- geo maths ---------- */
+const R = 6371000, rad = d => d*Math.PI/180, deg = r => r*180/Math.PI;
+function dist(a,b){ const dLat=rad(b.lat-a.lat), dLon=rad(b.lon-a.lon); const h=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
+function bearing(a,b){ const y=Math.sin(rad(b.lon-a.lon))*Math.cos(rad(b.lat)); const x=Math.cos(rad(a.lat))*Math.sin(rad(b.lat))-Math.sin(rad(a.lat))*Math.cos(rad(b.lat))*Math.cos(rad(b.lon-a.lon)); return (deg(Math.atan2(y,x))+360)%360; }
+const angDiff = (a,b) => { const d=Math.abs(a-b)%360; return d>180?360-d:d; };
+function fmtDist(m){
+  if (m < 60) return 'right here';
+  if (m < 1000) return Math.round(m/10)*10 + ' m';
+  return (m/1000).toFixed(m<10000?1:0) + ' km';
+}
+function spokenDist(m){
+  if (m < 60) return 'right here';
+  if (m < 1000) return 'about ' + Math.round(m/50)*50 + ' metres';
+  const km = m/1000; return 'about ' + (km<10 ? km.toFixed(1).replace('.0','') : Math.round(km)) + ' kilometres';
+}
+function direction(p){
+  if (!pos) return '';
+  const b = bearing(pos, p);
+  if (heading != null && currentSpeed() > 1.2) {
+    const rel = ((b - heading) + 360) % 360;
+    if (rel < 35 || rel > 325) return 'ahead';
+    if (rel < 145) return 'on your right';
+    if (rel > 215) return 'on your left';
+    return 'behind you';
+  }
+  return 'to the ' + ['north','northeast','east','southeast','south','southwest','west','northwest'][Math.round(b/45)%8];
+}
+
+/* ---------- mode ---------- */
+function currentSpeed(){ if (!speedHist.length) return 0; const s=[...speedHist].sort((a,b)=>a-b); return s[Math.floor(s.length/2)]; }
+function activeMode(){
+  if (S.mode !== 'auto') return S.mode;
+  const v = currentSpeed();
+  return v < 2.6 ? 'walk' : v < 7 ? 'bike' : 'drive';
+}
+
+/* ---------- ranking ---------- */
+function baseScore(p){
+  // editorial quality
+  let q = 1, best = null, imp = 1;
+  if (p.featured) best = 'FA'; else if (p.good) best = 'GA';
+  for (const a of p.assess) {
+    if (!best || (CLASS_Q[a.class]||0) > (CLASS_Q[best]||0)) best = CLASS_Q[a.class] ? a.class : best;
+    imp = Math.max(imp, IMP_Q[a.importance] || 1);
+  }
+  if (best) q = CLASS_Q[best];
+  p.cls = best;
+  // length (bytes of wikitext): 20 kB ≈ 1.0
+  const len = Math.min(1.45, Math.max(0.3, Math.log10(Math.max(p.length,100)) / 4.3));
+  // popularity (views in the last ~30 days): 1000 ≈ 1.0
+  const pop = Math.min(2, Math.max(0.45, Math.log10(p.views + 10) / 3));
+  // culture / landmark preference
+  const text = (p.title + ' ' + (p.desc||''));
+  let cult = 1;
+  if (CULTURE_RE.test(text)) cult *= 1.35;
+  if (p.assess.some(a => PROJ_RE.test(a.project))) cult *= 1.2;
+  if (DULL_RE.test(text)) cult *= 0.45;
+  if (p.event && S.sources.events) cult *= onThisDay(p) ? 2.5 : 1.3;
+  if (p.haunted && S.sources.ghost) cult *= S.ghost === 'only' ? 3 : p.haunted === 2 ? 1.6 : 1.15;
+  p.parts = {q, imp, len, pop, cult};
+  return q * imp * len * pop * cult;
+}
+function liveScore(p){
+  const m = MODES[activeMode()];
+  const d = dist(pos, p);
+  let prox = Math.exp(-d / m.decay);
+  // when moving, things behind you are less useful
+  if (heading != null && currentSpeed() > 1.5) {
+    const rel = angDiff(bearing(pos,p), heading);
+    if (rel > 110 && d > 80) prox *= 0.4;
+  }
+  p.d = d;
+  return p.base * (0.25 + prox);
+}
+function ranked(){
+  if (!pos) return [];
+  const m = MODES[activeMode()], min = PICK[S.pick];
+  const out = [];
+  for (const p of candidates.values()) {
+    if (played.has(keyOf(p))) continue;
+    p.score = liveScore(p);
+    if (p.base < min) continue;
+    if (S.ghost === 'only' && S.sources.ghost && !p.haunted) continue;
+    if (!sourceOn(p) || excluded(p)) continue;
+    out.push(p);
+  }
+  out.sort((a,b) => b.score - a.score);
+  out.forEach(p => p.inRange = p.d <= m.announce);
+  return out;
+}
+
+/* ---------- sources ----------
+   Each source turns a position into places, and a place into a story.
+   A place: {key, src, title, desc, lat, lon, thumb, length, views, assess[], featured, good, extra}
+   Sources: Wikipedia landmarks, haunted places (Wikipedia), historical events (Wikidata). */
+const api = (params) => {
+  const u = new URL(`https://${S.lang}.wikipedia.org/w/api.php`);
+  Object.entries({action:'query', format:'json', formatversion:2, origin:'*', ...params}).forEach(([k,v]) => u.searchParams.set(k, v));
+  return fetch(u).then(r => { if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); });
+};
+const SOURCES = [
+  {
+    id:'wp', name:'Wikipedia landmarks', blurb:'Notable places near you, best-written and most important first.', available:() => true, enabled:() => S.sources.wp,
+    async nearby(at, radius){
+      const params = {
+        generator:'geosearch', ggscoord:`${at.lat}|${at.lon}`, ggsradius:Math.min(10000, radius), ggslimit:50,
+        prop:'info|description|coordinates|pageviews|pageimages|categories' + (S.lang==='en' ? '|pageassessments' : ''),
+        piprop:'thumbnail', pithumbsize:400, pilimit:50, colimit:50, pvipdays:30,
+        clcategories:'Category:Featured articles|Category:Good articles', cllimit:'max'
+      };
+      if (S.lang==='en') params.palimit = 'max';
+      const j = await api(params);
+      const out = [];
+      for (const pg of (j.query && j.query.pages) || []) {
+        if (pg.missing || pg.ns !== 0) continue;
+        const c = pg.coordinates && pg.coordinates[0];
+        if (!c) continue;
+        const cats = (pg.categories || []).map(x => x.title);
+        out.push({
+          key: S.lang + ':' + pg.pageid, src:'wp', title: pg.title, desc: pg.description || '', lat: c.lat, lon: c.lon,
+          length: pg.length || 0, views: Object.values(pg.pageviews || {}).reduce((a,b) => a + (b||0), 0),
+          assess: Object.entries(pg.pageassessments || {}).map(([project, a]) => ({project, class:a.class, importance:a.importance})),
+          featured: cats.some(t => /Featured articles/.test(t)), good: cats.some(t => /Good articles/.test(t)),
+          thumb: pg.thumbnail && pg.thumbnail.source || ''
+        });
+      }
+      return out;
+    },
+    async story(p){
+      const j = await api({prop:'extracts|info', exintro:1, explaintext:1, exsectionformat:'plain', inprop:'url', titles:p.title, redirects:1});
+      const pg = j.query.pages[0];
+      return {text: (pg.extract || '').trim(), url: pg.fullurl || `https://${S.lang}.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g,'_'))}`};
+    }
+  },
+  {
+    // Haunted & paranormal: English Wikipedia articles near you that talk about hauntings,
+    // via CirrusSearch's nearcoord: keyword. A place in a "Reportedly haunted …" category counts as confirmed.
+    id:'ghost', name:'Haunted and paranormal', blurb:'Places whose Wikipedia articles tell of hauntings, with the ghost story read aloud. English only.', available:() => S.lang === 'en', enabled:() => S.sources.ghost && S.lang === 'en',
+    async nearby(at, radius){
+      const km = Math.max(1, Math.round(Math.min(10000, radius*1.5)/1000));
+      const j = await api({
+        generator:'search', gsrsearch:`haunted OR ghost OR ghosts OR paranormal OR poltergeist nearcoord:${km}km,${at.lat},${at.lon}`,
+        gsrlimit:30, gsrnamespace:0,
+        prop:'info|description|coordinates|pageviews|pageimages|categories', piprop:'thumbnail', pithumbsize:400, pilimit:30,
+        colimit:30, pvipdays:30, cllimit:'max', clshow:'!hidden'
+      });
+      const out = [];
+      for (const pg of (j.query && j.query.pages) || []) {
+        const c = pg.coordinates && pg.coordinates[0];
+        if (!c || pg.missing) continue;
+        const cats = (pg.categories || []).map(x => x.title);
+        const confirmed = cats.some(t => /haunted|ghost|paranormal/i.test(t));
+        out.push({
+          key: 'en:' + pg.pageid, src:'ghost', title: pg.title, desc: pg.description || '', lat: c.lat, lon: c.lon,
+          length: pg.length || 0, views: Object.values(pg.pageviews || {}).reduce((a,b) => a + (b||0), 0), assess: [],
+          haunted: confirmed ? 2 : 1, thumb: pg.thumbnail && pg.thumbnail.source || ''
+        });
+      }
+      return out;
+    },
+    story: p => ghostStory(p)
+  },
+  {
+    // Historical events: Wikidata items with a location and a date (point in time or start time)
+    // that have a Wikipedia article. Battles, disasters, treaties, riots, firsts…
+    id:'events', name:'Historical events', blurb:'What happened here: battles, disasters, protests and firsts, with the year. An optional layer on top of the places.', available:() => true, enabled:() => S.sources.events,
+    async nearby(at, radius){
+      const km = (Math.min(10000, radius*1.5)/1000).toFixed(1);
+      const q = `SELECT ?e ?eLabel ?eDescription ?coord ?date ?article WHERE {
+  SERVICE wikibase:around { ?e wdt:P625 ?coord. bd:serviceParam wikibase:center "Point(${at.lon} ${at.lat})"^^geo:wktLiteral; wikibase:radius "${km}". }
+  ?e wdt:P585|wdt:P580 ?date.
+  FILTER NOT EXISTS { ?e wdt:P31 wd:Q5 }
+  ?article schema:about ?e; schema:isPartOf <https://${S.lang}.wikipedia.org/>.
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "${S.lang},en". }
+} LIMIT 60`;
+      const r = await fetch('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), {headers:{Accept:'application/sparql-results+json'}});
+      if (!r.ok) throw new Error('Wikidata HTTP ' + r.status);
+      const j = await r.json(), seen = new Set(), out = [];
+      for (const b of j.results.bindings) {
+        const qid = b.e.value.split('/').pop();
+        if (seen.has(qid)) continue; seen.add(qid);
+        const m = /Point\(([-\d.]+) ([-\d.]+)\)/.exec(b.coord.value); if (!m) continue;
+        const title = decodeURIComponent(b.article.value.split('/wiki/')[1] || '').replace(/_/g,' ');
+        const dm = /^(-?)0*(\d+)-(\d\d)-(\d\d)/.exec(b.date.value);
+        out.push({
+          key: 'ev:' + S.lang + ':' + title, src:'events', title, desc: (b.eDescription && b.eDescription.value) || '',
+          lat:+m[2], lon:+m[1], length:15000, views:600, assess:[], thumb:'',
+          event: dm ? {year: (dm[1] ? -1 : 1) * +dm[2], month:+dm[3], day:+dm[4]} : {}
+        });
+      }
+      return out;
+    },
+    async story(p){
+      const s = await SOURCES[0].story(p);
+      return {text: s.text, url: s.url || `https://${S.lang}.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g,'_'))}`};
+    }
+  }
+];
+// For a haunted place: a short intro, then the sentences of the article that tell the ghost story.
+async function ghostStory(p){
+  const lang = p.key.split(':')[0];
+  const u = new URL(`https://${lang}.wikipedia.org/w/api.php`);
+  Object.entries({action:'query', format:'json', formatversion:2, origin:'*', prop:'extracts|info', explaintext:1, exsectionformat:'plain', inprop:'url', titles:p.title, redirects:1})
+    .forEach(([k,v]) => u.searchParams.set(k, v));
+  const j = await (await fetch(u)).json();
+  const pg = j.query.pages[0], full = (pg.extract || '').replace(/\s+/g,' ');
+  const sents = full.match(/[^.!?]+[.!?]+(\s|$)/g) || [full];
+  const intro = sents.slice(0, 2).join('');
+  const spooky = sents.slice(2).filter(x => /haunt|ghost|spirit|apparition|paranormal|poltergeist|spectr|phantom|seen wandering|unexplained/i.test(x));
+  const tale = spooky.length ? ' Locals tell a stranger story. ' + spooky.slice(0, 6).join('') : '';
+  return {text: (intro + tale).trim(), url: pg.fullurl || ''};
+}
+// a place is playable if any source that found it is switched on
+function sourceOn(p){
+  if (p.haunted && S.sources.ghost) return true;
+  if (p.src === 'ghost') return p.alsoWp ? S.sources.wp : false;
+  if (p.src === 'events') return S.sources.events;
+  return !!S.sources[p.src];
+}
+function onThisDay(p){ const n = new Date(); return p.event && p.event.month === n.getMonth()+1 && p.event.day === n.getDate(); }
+function eventWhen(p){
+  const y = p.event && p.event.year; if (!y) return '';
+  const yr = y < 0 ? `${-y} BC` : String(y);
+  return onThisDay(p) ? `On this day in ${yr}` : `In ${yr}`;
+}
+const srcOf = p => SOURCES.find(s => s.id === p.src) || SOURCES[0];
+function isDuplicate(p){
+  const n = p.title.toLowerCase().replace(/[^a-z0-9]/g,'');
+  for (const q of candidates.values()) {
+    if (q.src === p.src) continue;
+    const m = q.title.toLowerCase().replace(/[^a-z0-9]/g,'');
+    if (dist(p, q) < 150 && (n.includes(m) || m.includes(n))) return true;
+  }
+  return false;
+}
+async function fetchNearby(){
+  if (!pos || fetching) return;
+  fetching = true; const gen = fetchGen;
+  const m = MODES[activeMode()], at = {...pos};
+  try {
+    const results = await Promise.allSettled(SOURCES.filter(s => s.enabled()).map(s => s.nearby(at, m.search)));
+    if (gen !== fetchGen) return;
+    let ok = false;
+    for (const r of results) {
+      if (r.status !== 'fulfilled') { console.warn('WikiTrip source failed', r.reason); continue; }
+      ok = true;
+      for (const p of r.value) {
+        const had = candidates.get(p.key);
+        if (had) { // same article from two sources: keep one, remember it's haunted
+          if (p.haunted && !had.haunted) { had.haunted = p.haunted; had.alsoWp = had.src === 'wp'; had.src = 'ghost'; had.base = baseScore(had); }
+          else if (had.src === 'ghost' && p.src === 'wp') had.alsoWp = true;
+          continue;
+        }
+        if (p.src === 'events') {
+          const twin = [...candidates.values()].find(q => q.src !== 'events' && q.title === p.title);
+          if (twin) { if (!twin.event) { twin.event = p.event; twin.base = baseScore(twin); } continue; }
+        }
+        if (p.src !== 'events' && !p.event) {
+          const ev = candidates.get('ev:' + S.lang + ':' + p.title);
+          if (ev) { candidates.delete(ev.key); p.event = ev.event; }
+        }
+        if (isDuplicate(p)) continue;
+        p.base = baseScore(p);
+        candidates.set(p.key, p);
+      }
+    }
+    if (!ok) throw new Error('all sources failed');
+    lastFetchPos = at; lastFetchAt = Date.now();
+    setGps(true);
+  } catch (e) {
+    setGps(false, 'No connection to Wikipedia');
+  } finally {
+    fetching = false;
+    renderNext();
+  }
+}
+const fetchStory = p => (p.haunted && S.sources.ghost ? SOURCES[1] : p.src === 'ghost' ? SOURCES[0] : srcOf(p)).story(p);
+function trimStory(t){
+  t = t.replace(/\s*\([^()]*\)/g, m => m.length > 40 ? '' : m) // drop long parentheticals (pronunciations, dates in other scripts)
+       .replace(/\s+/g,' ').replace(/ ([,.;:])/g,'$1').trim();
+  const max = LEN[S.len];
+  if (t.length <= max) return t;
+  const sents = t.match(/[^.!?]+[.!?]+(\s|$)/g) || [t];
+  let out = '';
+  for (const s of sents) { if ((out + s).length > max && out) break; out += s; }
+  return out.trim();
+}
+
+/* ---------- speech ---------- */
+const synth = window.speechSynthesis;
+let voices = [];
+function loadVoices(){
+  if (!synth) return;
+  voices = synth.getVoices();
+  const sel = $('voice'), lang = S.lang;
+  const mine = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith(lang));
+  const list = mine.length ? mine : voices;
+  sel.innerHTML = '<option value="">Phone default</option>' + list.map(v => `<option value="${esc(v.voiceURI)}">${esc(v.name)} (${esc(v.lang)})</option>`).join('');
+  sel.value = list.some(v => v.voiceURI === S.voice) ? S.voice : '';
+}
+function pickVoice(){
+  const v = voices.find(v => v.voiceURI === S.voice);
+  if (v) return v;
+  return voices.find(v => v.lang && v.lang.toLowerCase().startsWith(S.lang) && v.default) || voices.find(v => v.lang && v.lang.toLowerCase().startsWith(S.lang)) || null;
+}
+let speakToken = 0;
+function speak(text, onDone){
+  if (!synth) { onDone && onDone(); return; }
+  synth.cancel();
+  const token = ++speakToken;
+  // chunk by sentence: long utterances get cut off on some phones
+  const chunks = (text.match(/[^.!?;]+[.!?;]*\s*/g) || [text]).reduce((acc, s) => {
+    if (acc.length && (acc[acc.length-1] + s).length < 220) acc[acc.length-1] += s; else acc.push(s);
+    return acc;
+  }, []).map(s => s.trim()).filter(Boolean);
+  const voice = pickVoice();
+  let i = 0;
+  speaking = true; document.body.classList.add('speaking');
+  const next = () => {
+    if (token !== speakToken) return;
+    if (i >= chunks.length) { speaking = false; document.body.classList.remove('speaking'); onDone && onDone(); return; }
+    const u = new SpeechSynthesisUtterance(chunks[i++]);
+    if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = S.lang;
+    u.rate = S.rate;
+    u.onend = next;
+    u.onerror = (e) => { if (e.error === 'interrupted' || e.error === 'canceled') return; next(); };
+    synth.speak(u);
+  };
+  next();
+}
+function stopSpeech(){ speakToken++; speaking = false; document.body.classList.remove('speaking'); if (synth) synth.cancel(); }
+
+/* ---------- playback ---------- */
+async function play(p){
+  if (!p) return;
+  stopSpeech();
+  current = {...p, text:'', url:''};
+  played.add(keyOf(p)); store.set('played', [...played].slice(-3000));
+  renderNow(); renderNext();
+  let story;
+  try { story = await fetchStory(p); } catch (e) { story = {text:'', url:''}; }
+  if (!current || current.key !== p.key) return;
+  current.text = trimStory(story.text || p.desc || '');
+  current.url = story.url;
+  const where = direction(p);
+  const ev = p.event && S.sources.events ? eventWhen(p) : '';
+  const intro = `${p.haunted ? 'A haunted place. ' : ''}${ev ? 'A moment in history. ' + ev + ': ' : ''}${p.title}, ${spokenDist(p.d)}${where && p.d >= 60 ? ' ' + where : ''}. `;
+  saveHistory(current);
+  renderNow();
+  speak(intro + current.text, () => { quietUntil = Date.now() + S.gap*1000; current && (current.done = true); renderNow(); });
+}
+function saveHistory(p){
+  history = history.filter(h => h.key !== keyOf(p));
+  history.unshift({key:keyOf(p), src:p.src, title:p.title, desc:p.desc, url:p.url, thumb:p.thumb, cls:p.cls||'', haunted:p.haunted||0, event:p.event||null, at:Date.now(), lat:p.lat, lon:p.lon, text:p.text});
+  history = history.slice(0, 500);
+  store.set('history', history);
+  renderHistory();
+}
+function tick(){
+  if (!running) return;
+  renderNext();
+  if (paused || speaking || fetching || !pos) return;
+  if (Date.now() < quietUntil) return;
+  const list = ranked();
+  const next = list.find(p => p.inRange);
+  if (next) play(next);
+}
+
+/* ---------- location ---------- */
+function setGps(ok, msg){
+  $('gpsDot').className = 'dot ' + (ok ? 'on' : 'warn');
+  $('gpsTxt').textContent = msg || (S.sim ? 'Pretending: ' + S.sim.name : pos ? `GPS ±${Math.round(pos.acc||0)} m` : 'Finding you…');
+}
+function onPos(lat, lon, acc, spd, hdg){
+  const now = Date.now();
+  const fix = {lat, lon, t:now};
+  if (prevFix) {
+    const d = dist(prevFix, fix), dt = (now - prevFix.t)/1000;
+    if (spd == null && dt > 0.5) spd = d / dt;
+    if (d > 8) heading = (hdg != null && !isNaN(hdg) && spd > 1) ? hdg : bearing(prevFix, fix);
+    if (d > 8 || dt > 20) prevFix = fix;
+  } else prevFix = fix;
+  if (spd != null && !isNaN(spd)) { speedHist.push(spd); if (speedHist.length > 8) speedHist.shift(); }
+  pos = {lat, lon, acc};
+  setGps(true);
+  const m = MODES[activeMode()];
+  if (!lastFetchPos || dist(lastFetchPos, pos) > m.refetch || now - lastFetchAt > 180000) fetchNearby();
+  renderStats();
+}
+function startGeo(){
+  if (S.sim) { heading = null; speedHist = []; prevFix = null; onPos(S.sim.lat, S.sim.lon, 0, 0, null); return; }
+  if (!('geolocation' in navigator)) { setGps(false, 'No GPS in this browser'); return; }
+  setGps(true, 'Finding you…');
+  watchId = navigator.geolocation.watchPosition(
+    g => onPos(g.coords.latitude, g.coords.longitude, g.coords.accuracy, g.coords.speed, g.coords.heading),
+    e => { setGps(false, e.code === 1 ? 'Location blocked' : 'No GPS signal'); if (e.code === 1) toast('Allow location access for this site, then tap Start again.'); },
+    {enableHighAccuracy:true, maximumAge:5000, timeout:30000}
+  );
+}
+function stopGeo(){ if (watchId != null) navigator.geolocation.clearWatch(watchId); watchId = null; }
+
+async function keepAwake(){
+  try { if ('wakeLock' in navigator && running) wakeLock = await navigator.wakeLock.request('screen'); } catch(e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && running) keepAwake(); });
+
+function start(){
+  running = true; paused = false; lastTouch = Date.now();
+  // unlock speech on iOS: first utterance must come from the tap
+  speak(S.sim ? `WikiTrip is on. Let's explore ${S.sim.name}.` : 'WikiTrip is on. Start moving and I will tell you about the places around you.', () => { quietUntil = Date.now() + 1500; });
+  startGeo(); keepAwake();
+  tickTimer = setInterval(tick, 2500);
+  renderControls();
+}
+function stop(){
+  running = false; paused = false; stopSpeech(); stopGeo(); clearInterval(tickTimer);
+  try { wakeLock && wakeLock.release(); } catch(e) {}
+  wakeLock = null; setGps(false, 'Stopped'); $('gpsDot').className = 'dot';
+  renderControls(); renderNow();
+}
+
+/* ---------- rendering ---------- */
+function renderControls(){
+  const b = $('startBtn');
+  b.classList.toggle('stop', running);
+  b.querySelector('span').textContent = running ? 'Stop the tour' : 'Start the tour';
+  b.querySelector('svg').innerHTML = running ? '<path d="M6 6h12v12H6z"/>' : '<path d="M8 5v14l11-7z"/>';
+  $('pauseBtn').disabled = !running;
+  $('pauseBtn').querySelector('span').textContent = paused ? 'Resume' : 'Pause';
+  $('skipBtn').disabled = !running;
+  $('replayBtn').disabled = !current || !current.text;
+}
+function badge(cls, haunted, ev){
+  const g = (haunted ? '<span class="badge ghost">Haunted</span> ' : '') + (ev && ev.year ? `<span class="badge ev">${esc(ev.year < 0 ? -ev.year + ' BC' : ev.year)}</span> ` : '');
+  if (!cls) return g;
+  const name = {FA:'Featured', GA:'Good', A:'A-class', B:'B-class', C:'C-class', Start:'Start', Stub:'Stub', FL:'Featured list', List:'List'}[cls] || cls;
+  return g + `<span class="badge ${cls==='FA'?'fa':cls==='GA'?'ga':''}">${esc(name)}</span>`;
+}
+function renderNow(){
+  const img = $('nowImg');
+  if (!current) {
+    img.style.backgroundImage = ''; img.classList.remove('has');
+    $('nowBody').innerHTML = `<div class="idle"><h2>${running ? 'Listening for stories…' : 'Start moving. Just listen.'}</h2><p>${running ? 'The next great place in range will be read aloud automatically.' : 'Tap Start, put your phone away, and WikiTrip will tell you the stories behind the places you pass: the best-written, most important ones first.'}</p></div>`;
+  } else {
+    if (current.thumb) { img.style.backgroundImage = `url("${encodeURI(current.thumb)}")`; img.classList.add('has'); }
+    else { img.style.backgroundImage = ''; img.classList.remove('has'); }
+    const d = pos ? dist(pos, current) : current.d;
+    $('nowBody').innerHTML = `
+      <div class="where">${esc(fmtDist(d))}${d >= 60 ? ' ' + esc(direction(current)) : ''} ${badge(current.cls, current.haunted, current.event)}</div>
+      <h2>${esc(current.title)}</h2>
+      <div class="desc">${esc(current.desc)}</div>
+      <div class="text">${current.text ? esc(current.text) : 'Loading story…'}</div>
+      ${current.url ? `<p style="margin:12px 0 0"><a href="${esc(current.url)}" target="_blank" rel="noopener">Read the full article on Wikipedia</a></p>` : ''}`;
+  }
+  renderControls();
+}
+let lastNextRender = 0;
+function renderNext(){
+  const list = ranked();
+  $('nearChip').textContent = `${candidates.size} place${candidates.size===1?'':'s'} nearby`;
+  const ul = $('nextList');
+  if (!running && !candidates.size) return;
+  if (!list.length) { ul.innerHTML = `<li class="empty">${pos ? (fetching ? 'Looking around…' : 'Nothing new in range yet. Keep moving, or set “What to tell you about” to Everything.') : 'Waiting for your location…'}</li>`; return; }
+  ul.innerHTML = list.slice(0, 8).map(p => `
+    <li class="item">
+      <div class="thumb" style="${p.thumb ? `background-image:url(&quot;${esc(encodeURI(p.thumb))}&quot;)` : ''}">${p.thumb ? '' : esc(p.title[0])}</div>
+      <div><div class="t">${esc(p.title)}</div><div class="s">${esc(fmtDist(p.d))}${p.inRange ? '' : ' · out of range'}${p.desc ? ' · ' + esc(p.desc) : ''}</div></div>
+      <div class="r">${badge(p.cls, p.haunted, p.event)}<button class="mini" data-play="${esc(keyOf(p))}" aria-label="Play ${esc(p.title)} now">Play</button></div>
+    </li>`).join('');
+}
+function renderStats(){
+  const m = activeMode();
+  $('modeChip').textContent = (S.mode === 'auto' ? 'Auto: ' : '') + MODES[m].label;
+  const v = currentSpeed();
+  $('speedChip').textContent = S.sim ? 'Standing still' : `${Math.round(v*3.6)} km/h`;
+}
+function renderHistory(){
+  $('histCount').textContent = history.length ? `${history.length} saved` : '';
+  const ul = $('histList');
+  if (!history.length) { ul.innerHTML = '<li class="empty">Every story you hear is saved here with a link to the full Wikipedia article.</li>'; return; }
+  const fmt = new Intl.DateTimeFormat(undefined, {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
+  ul.innerHTML = history.map(h => `
+    <li class="item">
+      <div class="thumb" style="${h.thumb ? `background-image:url(&quot;${esc(encodeURI(h.thumb))}&quot;)` : ''}">${h.thumb ? '' : esc((h.title||'?')[0])}</div>
+      <div><div class="t">${esc(h.title)}</div><div class="s">${esc(fmt.format(new Date(h.at)))}${h.desc ? ' · ' + esc(h.desc) : ''}</div></div>
+      <div class="r">${badge(h.cls, h.haunted, h.event)}${h.url ? `<a class="mini" style="display:grid;place-items:center;text-decoration:none" href="${esc(h.url)}" target="_blank" rel="noopener">Open</a>` : ''}</div>
+    </li>`).join('');
+}
+function renderSources(){
+  $('srcList').innerHTML = SOURCES.map(src => {
+    const avail = src.available(), on = avail && S.sources[src.id];
+    return `<li class="item src"><div><div class="t">${esc(src.name)}</div><div class="s">${esc(src.blurb)}${!avail && src.id==='ghost' ? ' Switch the language to English to use it.' : ''}</div></div>
+      <button class="switch" role="switch" aria-checked="${on}" data-src="${esc(src.id)}" ${avail ? '' : 'disabled'} aria-label="${esc(src.name)}"><i></i></button></li>`;
+  }).join('');
+}
+function renderSettings(){
+  renderSources();
+  $('topicList').innerHTML = TOPICS.map(t => `<button data-topic="${t.id}" aria-pressed="${S.exclude.includes(t.id)}">${esc(t.name)}</button>`).join('');
+  if (document.activeElement !== $('exWords')) $('exWords').value = S.excludeWords;
+  const seg = (id, val) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
+  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('lenSeg', S.len); seg('dimSeg', String(S.dim)); seg('ghostSeg', S.ghost);
+  $('lang').value = S.lang;
+  $('rate').value = S.rate; $('rateVal').textContent = `(${Number(S.rate).toFixed(2)}×)`;
+  $('gap').value = S.gap; $('gapVal').textContent = `(${S.gap} s)`;
+  $('simPlace').value = S.sim ? S.sim.name : '';
+}
+
+/* ---------- events ---------- */
+$('startBtn').addEventListener('click', () => running ? stop() : start());
+$('pauseBtn').addEventListener('click', () => {
+  paused = !paused;
+  if (synth) { if (paused) synth.pause(); else synth.resume(); }
+  renderControls();
+});
+$('skipBtn').addEventListener('click', () => { stopSpeech(); quietUntil = 0; current = null; renderNow(); paused = false; tick(); });
+$('replayBtn').addEventListener('click', () => {
+  if (!current || !current.text) return;
+  paused = false;
+  speak(`${current.title}. ${current.text}`, () => { quietUntil = Date.now() + S.gap*1000; });
+  renderControls();
+});
+$('nextList').addEventListener('click', e => {
+  const b = e.target.closest('[data-play]'); if (!b) return;
+  const p = candidates.get(b.dataset.play); if (!p) return;
+  if (!running) start();
+  paused = false; play(p);
+});
+document.querySelector('.tabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-v]'); if (!b) return;
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+  ['guide','history','settings'].forEach(v => $('v-'+v).hidden = v !== b.dataset.v);
+  window.scrollTo(0,0);
+});
+const segBind = (id, key, after) => $(id).addEventListener('click', e => {
+  const b = e.target.closest('[data-v]'); if (!b) return;
+  S[key] = b.dataset.v; saveS(); renderSettings(); after && after();
+});
+segBind('modeSeg', 'mode', () => { renderStats(); lastFetchPos = null; if (pos) fetchNearby(); });
+segBind('pickSeg', 'pick', renderNext);
+segBind('lenSeg', 'len');
+segBind('dimSeg', 'dim', poke);
+segBind('ghostSeg', 'ghost', () => { candidates.forEach(p => p.base = baseScore(p)); lastFetchPos = null; if (pos) fetchNearby(); renderNext(); });
+$('lang').addEventListener('change', e => { S.lang = e.target.value; saveS(); renderSources(); candidates.clear(); fetchGen++; loadVoices(); lastFetchPos = null; if (pos) fetchNearby(); });
+$('srcList').addEventListener('click', e => {
+  const b = e.target.closest('[data-src]'); if (!b || b.disabled) return;
+  S.sources[b.dataset.src] = !S.sources[b.dataset.src]; saveS(); renderSettings();
+  if (!Object.values(S.sources).some(Boolean)) toast('All sources are off, so there is nothing to play.');
+  lastFetchPos = null; if (pos) fetchNearby(); renderNext();
+});
+$('topicList').addEventListener('click', e => {
+  const b = e.target.closest('[data-topic]'); if (!b) return;
+  const id = b.dataset.topic;
+  S.exclude = S.exclude.includes(id) ? S.exclude.filter(x => x !== id) : [...S.exclude, id];
+  saveS(); renderSettings(); renderNext();
+});
+$('exWords').addEventListener('input', e => { S.excludeWords = e.target.value; saveS(); renderNext(); });
+$('voice').addEventListener('change', e => { S.voice = e.target.value; saveS(); });
+$('rate').addEventListener('input', e => { S.rate = +e.target.value; saveS(); renderSettings(); });
+$('gap').addEventListener('input', e => { S.gap = +e.target.value; saveS(); renderSettings(); });
+$('testVoice').addEventListener('click', () => speak('This is how your WikiTrip guide will sound.'));
+$('resetPlayed').addEventListener('click', () => { played.clear(); store.set('played', []); renderNext(); toast('Places you’ve heard can play again.'); });
+async function setSim(){
+  const q = $('simPlace').value.trim();
+  if (!q) { S.sim = null; saveS(); toast('Using your GPS again.'); }
+  else {
+    $('simHint').textContent = 'Looking it up…';
+    try {
+      const j = await api({prop:'coordinates', titles:q, redirects:1});
+      const pg = j.query.pages[0];
+      const c = pg && pg.coordinates && pg.coordinates[0];
+      if (!c) { $('simHint').textContent = `Couldn't find a location for “${q}” on Wikipedia. Try the exact article name.`; return; }
+      S.sim = {name: pg.title, lat: c.lat, lon: c.lon}; saveS();
+      $('simHint').textContent = `Now pretending you're at ${pg.title}. Go to Guide and tap Start.`;
+      toast('Pretending you’re at ' + pg.title);
+    } catch (e) { $('simHint').textContent = 'Could not reach Wikipedia. Check your connection.'; return; }
+  }
+  candidates.clear(); fetchGen++; lastFetchPos = null; pos = null; current = null;
+  if (running) { stopGeo(); startGeo(); }
+  renderSettings(); renderNow(); renderNext(); renderStats();
+}
+$('simGo').addEventListener('click', setSim);
+$('simPlace').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); setSim(); } });
+$('copyHist').addEventListener('click', async () => {
+  const txt = history.map(h => `${h.title} – ${h.url}`).join('\n');
+  try { await navigator.clipboard.writeText(txt); toast('Copied ' + history.length + ' stories'); } catch(e) { toast('Copy not allowed here'); }
+});
+let clearArmed = false;
+$('clearHist').addEventListener('click', e => {
+  if (!clearArmed) { clearArmed = true; e.target.textContent = 'Tap again to clear'; setTimeout(() => { clearArmed = false; e.target.textContent = 'Clear history'; }, 3000); return; }
+  history = []; store.set('history', history); renderHistory(); clearArmed = false; e.target.textContent = 'Clear history';
+});
+
+/* ---------- OLED care ---------- */
+// 1) every minute, nudge the whole UI to a new spot within ±4 px, so static parts never sit on the same pixels
+let shiftStep = 0;
+function pixelShift(){
+  shiftStep++;
+  const ring = [[0,0],[3,1],[1,4],[-2,2],[-4,-1],[-1,-4],[2,-3],[4,0]];
+  const [x,y] = ring[shiftStep % ring.length];
+  document.documentElement.style.setProperty('--sx', x+'px');
+  document.documentElement.style.setProperty('--sy', y+'px');
+}
+setInterval(pixelShift, 60000);
+// 2) pocket screen: true black with a dim, drifting title while the tour runs untouched
+let lastTouch = Date.now();
+function poke(){ lastTouch = Date.now(); if ($('pocket').classList.contains('on')) { $('pocket').classList.remove('on'); } }
+['pointerdown','keydown','scroll','touchstart'].forEach(ev => window.addEventListener(ev, poke, {passive:true, capture:true}));
+function pocketTick(){
+  const wait = +S.dim * 1000;
+  const pk = $('pocket');
+  if (!running || !wait) { pk.classList.remove('on'); return; }
+  if (Date.now() - lastTouch > wait) {
+    $('pkT').textContent = current ? current.title : 'WikiTrip';
+    $('pkS').textContent = current ? (speaking ? 'Now playing. Tap to wake.' : 'Last story. Tap to wake.') : 'Listening for stories. Tap to wake.';
+    if (!pk.classList.contains('on')) pk.classList.add('on');
+    pk.style.setProperty('--px', (5 + Math.random()*45) + '%');
+    pk.style.setProperty('--py', (8 + Math.random()*70) + '%');
+  }
+}
+setInterval(pocketTick, 20000);
+$('pocket').addEventListener('click', e => { e.stopPropagation(); poke(); });
+
+/* ---------- boot ---------- */
+if (synth) { loadVoices(); if ('onvoiceschanged' in synth) synth.onvoiceschanged = loadVoices; }
+else toast('This browser cannot speak. Try Chrome or Safari.');
+renderSettings(); renderHistory(); renderNow(); renderStats();
+if (S.sim) setGps(true);
+// expose for testing
+window.WikiTrip = {baseScore, trimStory, MODES};
+}
+</script>
+</body>
+</html>
