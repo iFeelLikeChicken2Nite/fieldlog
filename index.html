@@ -80,7 +80,7 @@ button.tag{min-height:36px}
 .idle h2{font-size:clamp(28px,7.5vw,36px);margin:4px 0 8px}
 .idle p{margin:0;color:var(--mute)}
 .rule2{border:0;border-top:1px solid color-mix(in srgb,var(--rule) 65%,transparent);border-bottom:1px solid color-mix(in srgb,var(--rule) 30%,transparent);height:3px;margin:16px 0}
-.ctrls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ctrls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .ctrls .btn.big{grid-column:1/-1;min-height:76px;font-size:21px;flex-direction:row;gap:12px}
 .ctrls .btn{min-height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:14px;padding:0;line-height:1}
 .ctrls .btn .lbl{font-size:13px;line-height:1}
@@ -172,6 +172,19 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .pocket .pk span{font-size:14px}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 76px);transform:translateX(-50%);background:var(--ox);color:var(--on-ox);padding:10px 16px;border-radius:4px;max-width:90vw;z-index:1500;opacity:0;pointer-events:none;transition:opacity .2s;box-shadow:inset 0 0 0 3px var(--ox),inset 0 0 0 4px #d2a94e}
 .toast.show{opacity:1}
+.ask{position:fixed;inset:0;z-index:1800;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}
+.askbox{background:var(--j);color:var(--ink);width:100%;max-height:85vh;overflow:auto;padding:20px 18px calc(env(safe-area-inset-bottom) + 18px);border-radius:16px 16px 0 0}
+.askbox h3{font-size:24px}
+.asksub{color:var(--mute);margin:4px 0 10px}
+.askq{font:700 18px/1.3 var(--ttl);margin:8px 0}
+.aska{font-size:17px;white-space:pre-wrap;margin:8px 0 14px}
+.askform{display:flex;gap:8px;margin-bottom:10px}
+.askform input{flex:1}
+.askform .btn{min-height:48px;padding:0 18px}
+.askbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.askbtns .btn{min-height:60px}
+.listening .askq::after{content:' …';animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
 :root[data-style=lantern]{--old:'Nunito',system-ui,sans-serif;--map:#dfe1fb;--j:#f4f3ff;--j2:#ffffff;--rule:#5b3df5;--ink:#1b1640;--mute:#5a5680;--ox:#5b3df5;--on-ox:#ffffff;--red:#e0457b;--field:#ffffff;--shadow:rgba(40,30,120,.16);--glow:rgba(91,61,245,.35);
  --tilef:grayscale(.5) sepia(.25) hue-rotate(205deg) saturate(1.4) brightness(1.04) contrast(.88)}
 :root[data-style=lantern][data-theme=dark]{--map:#121230;--j:#0b0b1a;--j2:#15142b;--rule:#ffc24b;--ink:#efeaff;--mute:#a29dc9;--ox:#ffc24b;--on-ox:#1a1000;--red:#ff6fae;--field:#15142b;--shadow:rgba(0,0,0,.6);--glow:rgba(255,194,75,.45);
@@ -223,6 +236,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
           <button class="btn" id="pauseBtn" disabled aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg><span class="lbl sc">Pause</span></button>
           <button class="btn" id="replayBtn" disabled aria-label="Replay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></svg><span class="lbl sc">Replay</span></button>
           <button class="btn" id="skipBtn" disabled aria-label="Skip"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5v14l8-7zM12 5v14l8-7z"/></svg><span class="lbl sc">Skip</span></button>
+          <button class="btn" id="askBtn" aria-label="Ask a question"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="lbl sc">Ask</span></button>
         </div>
         <div class="stats sc"><span id="modeChip">auto</span><span id="nearChip">0 places nearby</span></div>
         <section>
@@ -260,6 +274,11 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
         <div class="field" id="installBox">
           <button class="mini wide" id="installBtn">Install Roadlore on this phone</button>
           <span class="hint" id="installHint">Adds Roadlore to your home screen and app drawer so it opens full screen, like any other app.</span>
+        </div>
+        <div class="field">
+          <label class="lab" for="claudeKey">Claude key for questions (optional)</label>
+          <input id="claudeKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste a Claude API key">
+          <span class="hint">The Ask button answers questions about the story you just heard or the place you're in. Without a key it reads back the best-matching passage from Wikipedia. With a Claude API key from console.anthropic.com it gives a real answer, at a fraction of a cent per question. The key stays on this phone and in your backups, so anyone using this phone's Roadlore can spend from it.</span>
         </div>
         <div class="field">
           <span class="lab">Backup and restore</span>
@@ -416,6 +435,16 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 </nav>
  <div class="pocket" id="pocket" role="button" aria-label="Wake screen"><div class="pk" id="pk"><b id="pkT">Roadlore</b><span id="pkS">Listening for stories. Tap to wake.</span></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="ask" id="askSheet" hidden role="dialog" aria-modal="true" aria-labelledby="askTitle">
+  <div class="askbox frame">
+    <h3 id="askTitle">Ask a question</h3>
+    <p class="asksub" id="askSub"></p>
+    <p class="askq" id="askQ"></p>
+    <p class="aska" id="askA" aria-live="polite"></p>
+    <form id="askForm" class="askform"><input type="text" id="askInput" enterkeyhint="send" autocomplete="off" placeholder="Or type your question"><button class="btn" type="submit" aria-label="Send">Ask</button></form>
+    <div class="row askbtns"><button class="btn" id="askAgain" type="button">Ask again</button><button class="btn" id="askClose" type="button">Done</button></div>
+  </div>
+</div>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script>
 {
@@ -917,6 +946,106 @@ function ytHtml(p){
   return `<a class="yt" href="https://www.youtube.com/results?search_query=${encodeURIComponent(ytQ(p))}" target="_blank" rel="noopener"><span class="yi" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M7 5l8 5-8 5z" fill="currentColor"/></svg></span><span><b>Search YouTube</b><small>${esc(ytQ(p))}</small></span></a>`;
 }
 
+/* ---------- Ask: spoken questions about the story or the place ----------
+   With the person's own Claude key: Claude answers, given the story and where they are.
+   Without one: the best-matching sentences from the Wikipedia article. */
+let asking = false, askRec = null, askSubject = null, askToken = 0;
+function askContext(){
+  const recent = current && current.text && (!current.at || Date.now() - current.at < 20 * 60000) ? current : null;
+  const near = ranked().slice(0, 8).map(p => p.title);
+  return {story: recent, city: curCity, hood: curHood, lat: pos && pos.lat, lon: pos && pos.lon, near};
+}
+function askOpen(){
+  stopSpeech(); asking = true; askToken++;
+  askSubject = askContext();
+  $('askSub').textContent = askSubject.story ? `About ${askSubject.story.title}, or anything around you` : (askSubject.city ? `About ${[askSubject.hood, askSubject.city].filter(Boolean).join(', ')}` : 'About where you are');
+  $('askQ').textContent = ''; $('askA').textContent = ''; $('askInput').value = '';
+  $('askSheet').hidden = false;
+  askListen();
+}
+function askClose(){
+  askToken++; try { askRec && askRec.abort(); } catch (e) {}
+  stopSpeech(); $('askSheet').hidden = true; $('askSheet').classList.remove('listening');
+  asking = false; quietUntil = Date.now() + 5000;
+}
+function askListen(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { $('askQ').textContent = ''; $('askA').textContent = 'Voice input isn\'t available in this browser. Type your question instead.'; $('askInput').focus(); return; }
+  try { askRec && askRec.abort(); } catch (e) {}
+  const rec = askRec = new SR(); const tok = askToken;
+  rec.lang = S.lang === 'en' ? 'en-US' : S.lang; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
+  let finalQ = '';
+  $('askSheet').classList.add('listening'); $('askQ').textContent = 'Listening'; $('askA').textContent = '';
+  rec.onresult = e => { let t = ''; for (const r of e.results) { t += r[0].transcript; if (r.isFinal) finalQ = t; } $('askQ').textContent = t; };
+  rec.onerror = e => { if (tok !== askToken) return; $('askSheet').classList.remove('listening'); if (e.error === 'not-allowed' || e.error === 'service-not-allowed') $('askA').textContent = 'Roadlore needs microphone permission to hear you. You can type instead.'; else if (e.error === 'no-speech') { $('askQ').textContent = ''; $('askA').textContent = 'I didn\'t catch that. Tap Ask again, or type.'; } };
+  rec.onend = () => { if (tok !== askToken) return; $('askSheet').classList.remove('listening'); const q = (finalQ || '').trim(); if (q) askAnswer(q); else if (/Listening/.test($('askQ').textContent)) $('askQ').textContent = ''; };
+  try { rec.start(); } catch (e) { $('askSheet').classList.remove('listening'); $('askQ').textContent = ''; }
+}
+async function askAnswer(q){
+  const tok = ++askToken;
+  $('askSheet').classList.remove('listening');
+  $('askQ').textContent = q; $('askA').textContent = 'Thinking…';
+  let a = '';
+  try { a = S.claudeKey ? await askClaude(q, askSubject) : await askWiki(q, askSubject); }
+  catch (e) { a = S.claudeKey ? 'I couldn\'t reach Claude just now. ' + (e.message || '') : 'I couldn\'t reach Wikipedia just now.'; }
+  if (tok !== askToken) return;
+  $('askA').textContent = a;
+  speak(a, () => {});
+}
+async function askClaude(q, ctx){
+  const where = [ctx.hood, ctx.city].filter(Boolean).join(', ') || (ctx.lat ? `${ctx.lat.toFixed(4)}, ${ctx.lon.toFixed(4)}` : 'unknown');
+  const story = ctx.story ? `The listener just heard this story about ${ctx.story.title}:\n${ctx.story.text.slice(0, 4000)}` : 'No story has played recently.';
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method:'POST',
+    headers:{'content-type':'application/json', 'x-api-key':S.claudeKey, 'anthropic-version':'2026-10-21', 'anthropic-beta':'server-side-fallback-2026-07-01', 'anthropic-dangerous-direct-browser-access':'true'},
+    body: JSON.stringify({
+      model:'claude-opus-5-5', max_tokens:4000, output_config:{effort:'low'}, fallbacks:'default',
+      system:`You are Roadlore, a hands-free audio tour guide. The listener is travelling and hears your answer read aloud, so answer in two to four plain spoken sentences, with no lists, markdown, links or emoji. Use the story and location below when the question refers to "this", "it" or "here". If you are not sure of a fact, say so briefly rather than guessing.\n\nLocation: ${where}.\nNearby places: ${ctx.near.join('; ') || 'none known'}.\n${story}`,
+      messages:[{role:'user', content:q}]
+    })
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(r.status === 401 ? 'The Claude key was refused. Check it in Settings.' : (j.error && j.error.message) || ('HTTP ' + r.status));
+  if (j.stop_reason === 'refusal') return 'Sorry, I can\'t answer that one.';
+  return (j.content || []).filter(b => b.type === 'text').map(b => b.text).join(' ').trim() || 'Sorry, I don\'t have an answer for that.';
+}
+const STOP = new Set('a an the is are was were be been of in on at to for and or but it its this that these those what who whom whose when where why how which did does do can could would should will i me my we you your there here about from with by as than then so if into out up down over under tell know please much many old'.split(' '));
+const words = t => (t.toLowerCase().match(/[\p{L}\p{N}']+/gu) || []).filter(w => w.length > 2 && !STOP.has(w));
+async function wikiText(title){
+  const j = await api({prop:'extracts', explaintext:1, exsectionformat:'plain', titles:title, redirects:1});
+  return ((j.query.pages[0] || {}).extract || '').replace(/\s+/g, ' ');
+}
+function bestSentences(text, q){
+  const stem = w => w.length > 5 ? w.slice(0, 5) : w.replace(/s$/, '');
+  const qw = new Set(words(q).map(stem));
+  const sents = text.match(/[^.!?]+[.!?]+(\s|$)/g) || [];
+  let best = [], score = 0;
+  sents.forEach((s, i) => { const sw = new Set(words(s).map(stem)); let n = 0; qw.forEach(w => { if (sw.has(w)) n++; }); if (/\b(1[0-9]{3}|20[0-9]{2})\b/.test(s) && /when|year|built|founded|opened/i.test(q)) n += .5; if (n > score) { score = n; best = [i]; } });
+  return {score, text: best.length ? sents.slice(best[0], best[0] + 2).join('').trim() : ''};
+}
+async function askWiki(q, ctx){
+  const tries = [];
+  if (ctx.story) tries.push(ctx.story.title);
+  try {
+    const at = ctx.lat ? ` nearcoord:15km,${ctx.lat},${ctx.lon}` : '';
+    const j = await api({list:'search', srsearch:words(q).join(' ') + at, srlimit:3, srnamespace:0});
+    (j.query.search || []).forEach(x => tries.push(x.title));
+    if (!j.query.search.length && at) { const k = await api({list:'search', srsearch:words(q).join(' ') + ' ' + (ctx.city || ''), srlimit:2, srnamespace:0}); (k.query.search || []).forEach(x => tries.push(x.title)); }
+  } catch (e) {}
+  if (ctx.city) tries.push(ctx.city);
+  let best = {score:0, text:'', title:''};
+  for (const t of [...new Set(tries)].slice(0, 5)) {
+    try { const b = bestSentences(await wikiText(t), q); if (b.score > best.score) best = {...b, title:t}; } catch (e) {}
+  }
+  if (!best.text || best.score < 1) return 'I couldn\'t find an answer to that on Wikipedia. Adding a Claude key in Settings lets me answer questions like this.';
+  return `From Wikipedia's article on ${best.title}: ${best.text}`;
+}
+$('askBtn').addEventListener('click', askOpen);
+$('askClose').addEventListener('click', askClose);
+$('askAgain').addEventListener('click', () => { askToken++; stopSpeech(); askListen(); });
+$('askForm').addEventListener('submit', e => { e.preventDefault(); const q = $('askInput').value.trim(); if (!q) return; try { askRec && askRec.abort(); } catch (x) {} $('askInput').value = ''; $('askInput').blur(); askAnswer(q); });
+$('askSheet').addEventListener('click', e => { if (e.target === $('askSheet')) askClose(); });
+
 /* ---------- slideshow: pictures of the place while its story plays ---------- */
 let slideTimer = null, slideToken = 0, slidesHidden = false;
 const BAD_IMG = /(logo|icon|flag|seal|coat[_ ]of[_ ]arms|signature|locator|location[_ ]map|_map|map_|blank|symbol|commons-|wiki|stub|question|edit-clear|padlock|disambig|portal)/i;
@@ -996,7 +1125,7 @@ function passBy(b){
 async function play(p, side){
   if (!p) return;
   stopSpeech();
-  current = {...p, text:'', url:''};
+  current = {...p, text:'', url:'', at:Date.now()};
   played.add(keyOf(p)); store.set('played', [...played].slice(-3000));
   renderNow(); renderNext();
   let story;
@@ -1036,7 +1165,7 @@ let favOnly = false;
 function tick(){
   if (!running) return;
   renderNext();
-  if (paused || speaking || !pos) return;
+  if (paused || speaking || asking || !pos) return;
   if (welcomeQueue.length) { sayWelcome(welcomeQueue.shift()); return; }
   if (!fetching) { const b = passingPick(); if (b) { passBy(b); return; } }
   if (fetching || Date.now() < quietUntil) return;
@@ -1349,6 +1478,7 @@ function renderSettings(){
   $('rate').value = S.rate; $('rateVal').textContent = `(${Number(S.rate).toFixed(2)}×)`;
   $('gap').value = S.gap; $('gapVal').textContent = `(${S.gap} s)`;
   $('simPlace').value = S.sim ? S.sim.name : '';
+  if (document.activeElement !== $('claudeKey')) $('claudeKey').value = S.claudeKey || '';
 }
 
 /* ---------- events ---------- */
@@ -1388,6 +1518,7 @@ segBind('themeSeg', 'theme', applyTheme);
 segBind('styleSeg', 'style', applyTheme);
 segBind('welcomeSeg', 'welcome');
 segBind('passSeg', 'passing');
+$('claudeKey').addEventListener('change', e => { S.claudeKey = e.target.value.trim(); saveS(); });
 segBind('unitSeg', 'units', () => { renderNow(); renderNext(); renderStats(); });
 segBind('dimSeg', 'dim', poke);
 $('lang').addEventListener('change', e => { S.lang = e.target.value; saveS(); renderSources(); candidates.clear(); fetchGen++; loadVoices(); lastFetchPos = null; if (pos) fetchNearby(); });
