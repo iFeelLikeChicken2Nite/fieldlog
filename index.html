@@ -72,6 +72,11 @@ button.tag{min-height:36px}
 .now .desc{color:var(--mute)}
 .now .text{margin-top:10px;max-height:9em;overflow:auto;font-size:16px}
 .now .more{margin:10px 0 0;font-size:15px}
+.yt{display:flex;align-items:center;gap:12px;margin-top:12px;padding:8px;border-radius:12px;text-decoration:none;color:var(--ink);background:var(--j2);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--rule) 35%,transparent);min-height:56px}
+.yt img{width:112px;height:63px;object-fit:cover;border-radius:8px;flex:none}
+.yt .yi{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:10px;background:#e33;color:#fff}
+.yt b{display:block;font:700 15px/1.25 var(--ttl)}
+.yt small{color:var(--mute);font-size:13px}
 .idle h2{font-size:clamp(28px,7.5vw,36px);margin:4px 0 8px}
 .idle p{margin:0;color:var(--mute)}
 .rule2{border:0;border-top:1px solid color-mix(in srgb,var(--rule) 65%,transparent);border-bottom:1px solid color-mix(in srgb,var(--rule) 30%,transparent);height:3px;margin:16px 0}
@@ -119,7 +124,7 @@ section h3 small{font:400 13px var(--old);color:var(--mute);font-variant:small-c
 .field{display:grid;gap:6px;margin-bottom:16px}
 .field label,.field .lab{font-weight:700}
 .field .hint{font-size:14px;color:var(--mute)}
-select,input[type=text],input[type=search]{min-height:48px;border-radius:4px;border:1px solid color-mix(in srgb,var(--rule) 60%,transparent);background:var(--field);padding:0 12px;font-size:16px;width:100%}
+select,input[type=text],input[type=search],input[type=password]{min-height:48px;border-radius:4px;border:1px solid color-mix(in srgb,var(--rule) 60%,transparent);background:var(--field);padding:0 12px;font-size:16px;width:100%}
 input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}
 .seg button{min-height:46px;border-radius:4px;border:0;background:transparent;color:var(--ink);font-size:15px;line-height:1.1;padding:0 6px;font-variant:small-caps;letter-spacing:.04em;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rule) 60%,transparent)}
@@ -189,7 +194,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 [data-style=lantern] .mk{border:0;background:var(--ox);color:var(--on-ox);box-shadow:0 0 0 6px color-mix(in srgb,var(--ox) 25%,transparent),0 0 16px var(--glow)}
 [data-style=lantern] .mk-x{font-size:0;width:22px;height:22px;border-radius:50%;background:var(--red);box-shadow:0 0 0 8px color-mix(in srgb,var(--red) 25%,transparent),0 0 22px var(--red)}
 [data-style=lantern] .mk-me{background:var(--ink);box-shadow:0 0 0 4px var(--j2),0 0 14px var(--glow)}
-[data-style=lantern] select,[data-style=lantern] input[type=text],[data-style=lantern] input[type=search]{border-radius:14px}
+[data-style=lantern] select,[data-style=lantern] input[type=text],[data-style=lantern] input[type=search],[data-style=lantern] input[type=password]{border-radius:14px}
 @media (prefers-reduced-motion:reduce){.shift{transition:none}.pocket .pk{transition:none}}
 </style>
 <script>try{var t=(JSON.parse(localStorage.getItem('wt.settings')||'{}').theme)||'auto';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;document.documentElement.dataset.style=(JSON.parse(localStorage.getItem('wt.settings')||'{}').style)==='map'?'map':'lantern'}catch(e){}</script>
@@ -255,6 +260,11 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
         <div class="field" id="installBox">
           <button class="mini wide" id="installBtn">Install Roadlore on this phone</button>
           <span class="hint" id="installHint">Adds Roadlore to your home screen and app drawer so it opens full screen, like any other app.</span>
+        </div>
+        <div class="field">
+          <label class="lab" for="ytKey">YouTube key (optional)</label>
+          <input id="ytKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste a YouTube Data API key">
+          <span class="hint">Each story gets a "Search YouTube" button. With a free YouTube Data API key from Google Cloud, Roadlore shows the top video's title and thumbnail instead (about 100 lookups a day on the free tier). The key stays on this phone, and in your backups.</span>
         </div>
         <div class="field">
           <span class="lab">Backup and restore</span>
@@ -904,6 +914,31 @@ function speak(text, onDone){
 function stopSpeech(){ speakToken++; if (speaking) speechEnd = Date.now(); speaking = false; document.body.classList.remove('speaking'); slidesOff(); if (synth) synth.cancel(); }
 
 /* ---------- playback ---------- */
+/* ---------- YouTube: a search link, or the top video when the person has added a key ---------- */
+const ytCache = new Map();
+const ytQ = p => (p.title.replace(/\s*\(.*?\)/g, '') + (curCity && !p.title.includes(curCity) ? ' ' + curCity : '')).trim();
+const unent = t => { const x = document.createElement('textarea'); x.innerHTML = t; return x.value; };
+function ytHtml(p){
+  if (!p || p.src === 'shadow') return '';
+  const v = ytCache.get(p.key);
+  if (v && v.id) return `<a class="yt" href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener"><img src="${esc(v.thumb)}" alt="" referrerpolicy="no-referrer"><span><b>${esc(v.title)}</b><small>${esc(v.channel)} · YouTube</small></span></a>`;
+  return `<a class="yt" href="https://www.youtube.com/results?search_query=${encodeURIComponent(ytQ(p))}" target="_blank" rel="noopener"><span class="yi" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M7 5l8 5-8 5z" fill="currentColor"/></svg></span><span><b>Search YouTube</b><small>${esc(ytQ(p))}</small></span></a>`;
+}
+async function ytFill(p){
+  if (!S.ytKey || !p || ytCache.has(p.key) || p.src === 'shadow') return;
+  ytCache.set(p.key, null);
+  try {
+    const u = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=1&safeSearch=moderate&q=${encodeURIComponent(ytQ(p))}&key=${encodeURIComponent(S.ytKey)}`;
+    const r = await fetch(u);
+    if (!r.ok) { if (r.status === 400 || r.status === 403) toast('YouTube key was refused. Check it in Settings.'); return; }
+    const it = ((await r.json()).items || [])[0];
+    if (!it) return;
+    const sn = it.snippet || {};
+    ytCache.set(p.key, {id:it.id.videoId, title:unent(sn.title || ''), channel:unent(sn.channelTitle || ''), thumb:(sn.thumbnails && (sn.thumbnails.medium || sn.thumbnails.default) || {}).url || ''});
+    if (current && current.key === p.key) renderNow();
+  } catch (e) {}
+}
+
 /* ---------- slideshow: pictures of the place while its story plays ---------- */
 let slideTimer = null, slideToken = 0, slidesHidden = false;
 const BAD_IMG = /(logo|icon|flag|seal|coat[_ ]of[_ ]arms|signature|locator|location[_ ]map|_map|map_|blank|symbol|commons-|wiki|stub|question|edit-clear|padlock|disambig|portal)/i;
@@ -1210,7 +1245,9 @@ function renderNow(){
       <div class="titlerow"><h2>${esc(current.title)}</h2>${history.some(h => h.key === current.key) ? starBtn(current.key, !!(history.find(h => h.key === current.key) || {}).fav, current.title) : ''}</div>
       ${current.desc ? `<div class="desc">${esc(current.desc)}</div>` : ''}
       <div class="text">${current.text ? esc(current.text) : 'Opening the story…'}</div>
-      ${current.url ? `<p class="more"><a href="${esc(current.url)}" target="_blank" rel="noopener">Read the full article</a></p>` : ''}`;
+      ${current.url ? `<p class="more"><a href="${esc(current.url)}" target="_blank" rel="noopener">Read the full article</a></p>` : ''}
+      ${ytHtml(current)}`;
+    ytFill(current);
   }
   el.hidden = !current; document.querySelector('.rule2').hidden = !current;
   renderControls(); renderPass(); mapUpdate();
@@ -1335,6 +1372,7 @@ function renderSettings(){
   $('rate').value = S.rate; $('rateVal').textContent = `(${Number(S.rate).toFixed(2)}×)`;
   $('gap').value = S.gap; $('gapVal').textContent = `(${S.gap} s)`;
   $('simPlace').value = S.sim ? S.sim.name : '';
+  if (document.activeElement !== $('ytKey')) $('ytKey').value = S.ytKey || '';
 }
 
 /* ---------- events ---------- */
@@ -1374,6 +1412,7 @@ segBind('themeSeg', 'theme', applyTheme);
 segBind('styleSeg', 'style', applyTheme);
 segBind('welcomeSeg', 'welcome');
 segBind('passSeg', 'passing');
+$('ytKey').addEventListener('change', e => { S.ytKey = e.target.value.trim(); saveS(); ytCache.clear(); if (current) renderNow(); });
 segBind('unitSeg', 'units', () => { renderNow(); renderNext(); renderStats(); });
 segBind('dimSeg', 'dim', poke);
 $('lang').addEventListener('change', e => { S.lang = e.target.value; saveS(); renderSources(); candidates.clear(); fetchGen++; loadVoices(); lastFetchPos = null; if (pos) fetchNearby(); });
