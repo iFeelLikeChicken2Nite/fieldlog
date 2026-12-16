@@ -150,8 +150,18 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .tabs button{min-height:66px;font-size:17px!important;border:0;background:none;color:var(--mute);font-size:15px;font-variant:small-caps;letter-spacing:.08em}
 .tabs button[aria-selected=true]{color:var(--red);font-weight:700}
 /* pocket + toast */
-.pocket{position:fixed;inset:0;background:#000;z-index:2000;display:none;color:#8a7a5c;cursor:pointer}
-.pocket.on{display:block}
+.pocket{position:fixed;inset:0;background:#000;z-index:2000;color:#8a7a5c;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .25s ease,visibility 0s linear .25s}
+.pocket.on{opacity:1;visibility:visible;transition:opacity 9s cubic-bezier(.45,0,.2,1),visibility 0s}
+.pocket.on .pk{animation:pkin 9s ease both}
+@keyframes pkin{0%,55%{opacity:0}100%{opacity:1}}
+/* slideshow over the map while a story plays */
+.slides{position:absolute;inset:0;z-index:450;background:var(--map);opacity:0;visibility:hidden;transition:opacity .8s ease,visibility 0s linear .8s;cursor:pointer}
+.slides.on{opacity:1;visibility:visible;transition:opacity .8s ease,visibility 0s}
+.slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.6s ease;transform:scale(1.04)}
+.slides img.show{opacity:1;animation:kb 9s ease-out both}
+@keyframes kb{from{transform:scale(1.04)}to{transform:scale(1.12)}}
+.slides .cap{position:absolute;left:10px;bottom:28px;z-index:2;font-size:12px;padding:3px 9px}
+@media (prefers-reduced-motion:reduce){.slides img.show{animation:none}}
 .pocket .pk{position:absolute;left:var(--px,10%);top:var(--py,35%);max-width:80vw;transition:left 20s linear,top 20s linear}
 .pocket .pk b{display:block;font:700 26px/1.15 var(--ttl);color:#a8946a}
 .pocket .pk span{font-size:14px}
@@ -190,6 +200,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
   <div class="view" id="v-guide">
     <div class="mapbox">
       <div id="map" aria-label="Map of stories around you"></div>
+      <div class="slides" id="slides" role="button" aria-label="Pictures of this place. Tap to show the map."><span class="tag cap" id="slideCap">Photos: Wikimedia Commons · tap for map</span></div>
       <div class="mapempty" id="mapEmpty"><div><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2"><circle cx="50" cy="50" r="34" stroke-dasharray="3 5"/><path d="M50 10 L57 50 L50 90 L43 50z" fill="currentColor"/><path d="M10 50 L50 57 L90 50 L50 43z"/></svg><p class="sc">Your map appears once the tour starts</p></div></div>
       <div class="overlay">
         <span class="tag brand">Roadlore</span>
@@ -308,9 +319,9 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
       <div class="field">
         <span class="lab">Screen while touring</span>
         <div class="seg" id="dimSeg" role="group" aria-label="Pocket screen">
-          <button data-v="0">Never dim</button><button data-v="30">After 30 s</button><button data-v="10">After 10 s</button>
+          <button data-v="0">Never</button><button data-v="600">10 min</button><button data-v="300">5 min</button><button data-v="120">2 min</button>
         </div>
-        <span class="hint">Dimmed, the screen goes black except a faint title that drifts around. That saves battery and protects OLED screens. The whole app also shifts a few pixels every minute so nothing stays put. Tap to wake.</span>
+        <span class="hint">After this long without a touch, the screen slowly fades to black except a faint title that drifts around. It never dozes while a story is playing, and waits 10 seconds after one ends. That saves battery and protects OLED screens. The whole app also shifts a few pixels every minute so nothing stays put. Tap to wake.</span>
       </div>
     </section>
 
@@ -408,7 +419,7 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('wt.'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('wt.'+k, JSON.stringify(v)); }catch(e){} }
 };
-const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'30', theme:'auto', units:'auto', style:'lantern', welcome:'all', passing:'on'}, store.get('settings', {}));
+const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'120', theme:'auto', units:'auto', style:'lantern', welcome:'all', passing:'on'}, store.get('settings', {}));
 S.sources = Object.assign({wp:true, ghost:false, shadow:true, events:true}, S.sources || {});
 S.excludeWords = S.excludeWords || '';
 S.lens = Object.assign({wp: S.len || 'medium', events:'long', ghost:'medium'}, S.lens || {});
@@ -423,6 +434,7 @@ if (!S.topicLen) {
 }
 delete S.exclude;
 if (S.ghost === 'off') S.sources.ghost = false;
+if (!['0','120','300','600'].includes(String(S.dim))) S.dim = '120';
 const saveS = () => store.set('settings', S);
 let history = store.get('history', []);
 let played = new Set(store.get('played', []));
@@ -876,10 +888,10 @@ function speak(text, onDone){
   }, []).map(s => s.trim()).filter(Boolean);
   const voice = pickVoice();
   let i = 0;
-  speaking = true; document.body.classList.add('speaking');
+  speaking = true; document.body.classList.add('speaking'); wakeForSpeech();
   const next = () => {
     if (token !== speakToken) return;
-    if (i >= chunks.length) { speaking = false; document.body.classList.remove('speaking'); onDone && onDone(); return; }
+    if (i >= chunks.length) { speaking = false; speechEnd = Date.now(); document.body.classList.remove('speaking'); slidesOff(); onDone && onDone(); return; }
     const u = new SpeechSynthesisUtterance(chunks[i++]);
     if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = S.lang;
     u.rate = S.rate;
@@ -889,9 +901,45 @@ function speak(text, onDone){
   };
   next();
 }
-function stopSpeech(){ speakToken++; speaking = false; document.body.classList.remove('speaking'); if (synth) synth.cancel(); }
+function stopSpeech(){ speakToken++; if (speaking) speechEnd = Date.now(); speaking = false; document.body.classList.remove('speaking'); slidesOff(); if (synth) synth.cancel(); }
 
 /* ---------- playback ---------- */
+/* ---------- slideshow: pictures of the place while its story plays ---------- */
+let slideTimer = null, slideToken = 0, slidesHidden = false;
+const BAD_IMG = /(logo|icon|flag|seal|coat[_ ]of[_ ]arms|signature|locator|location[_ ]map|_map|map_|blank|symbol|commons-|wiki|stub|question|edit-clear|padlock|disambig|portal)/i;
+async function placeImages(p){
+  const out = [];
+  if (p.thumb) out.push(p.thumb.replace(/\/(\d+)px-/, '/900px-'));
+  if (p.src === 'shadow') return out;
+  try {
+    const lang = /^[a-z-]+:/.test(p.key) && !/^(ev|sh|wd):/.test(p.key) ? p.key.split(':')[0] : S.lang;
+    const u = new URL(`https://${lang}.wikipedia.org/w/api.php`);
+    Object.entries({action:'query', format:'json', formatversion:2, origin:'*', generator:'images', titles:p.title, gimlimit:30, redirects:1, prop:'imageinfo', iiprop:'url|mime|size', iiurlwidth:900}).forEach(([k, v]) => u.searchParams.set(k, v));
+    const j = await (await fetch(u)).json();
+    for (const pg of (j.query && j.query.pages) || []) {
+      const ii = pg.imageinfo && pg.imageinfo[0];
+      if (!ii || !/jpeg|png|webp/.test(ii.mime || '') || BAD_IMG.test(pg.title) || (ii.width || 0) < 400 || (ii.height || 0) < 250) continue;
+      const url = ii.thumburl || ii.url;
+      if (!out.some(x => x.split('/').pop().replace(/^\d+px-/, '') === url.split('/').pop().replace(/^\d+px-/, ''))) out.push(url);
+    }
+  } catch (e) {}
+  return out.slice(0, 12);
+}
+async function slidesFor(p){
+  const tok = ++slideToken; slidesHidden = false;
+  const imgs = await placeImages(p);
+  if (tok !== slideToken || !speaking || !imgs.length) return;
+  const box = $('slides');
+  box.querySelectorAll('img').forEach(x => x.remove());
+  imgs.forEach((src, i) => { const im = new Image(); im.alt = ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.src = src; im.onerror = () => im.remove(); box.insertBefore(im, $('slideCap')); });
+  let i = 0;
+  const show = () => { const list = box.querySelectorAll('img'); if (!list.length) { slidesOff(); return; } list.forEach((x, k) => x.classList.toggle('show', k === i % list.length)); i++; };
+  show(); if (!slidesHidden) box.classList.add('on');
+  clearInterval(slideTimer); slideTimer = setInterval(show, 7000);
+}
+function slidesOff(){ slideToken++; clearInterval(slideTimer); $('slides').classList.remove('on'); }
+$('slides').addEventListener('click', () => { slidesHidden = true; $('slides').classList.remove('on'); });
+
 /* ---------- passing by: "On your left is …" ----------
    While moving, a place close enough to the road to be seen gets called out as you draw level with it.
    Things that can't be seen (events, demolished buildings, approximate Shadowlands spots) are left out. */
@@ -923,7 +971,7 @@ function passingPick(){
   }
   return best;
 }
-window.__rl = {get candidates(){ return candidates; }, get heading(){ return heading; }, get pos(){ return pos; }, currentSpeed: () => currentSpeed(), passingPick: () => passingPick()}; // for testing
+window.__rl = {get candidates(){ return candidates; }, get heading(){ return heading; }, get pos(){ return pos; }, currentSpeed: () => currentSpeed(), passingPick: () => passingPick(), touchAgo: ms => { lastTouch = Date.now() - ms; }}; // for testing
 function passBy(b){
   passed.add(keyOf(b.p));
   if (b.told) {
@@ -952,6 +1000,7 @@ async function play(p, side){
   saveHistory(current);
   renderNow();
   speak(intro + current.text, () => { quietUntil = Date.now() + S.gap*1000; current && (current.done = true); renderNow(); });
+  slidesFor(p);
 }
 function saveHistory(p){
   const old = history.find(h => h.key === keyOf(p));
@@ -1395,11 +1444,16 @@ setInterval(pixelShift, 60000);
 let lastTouch = Date.now();
 function poke(){ lastTouch = Date.now(); if ($('pocket').classList.contains('on')) { $('pocket').classList.remove('on'); } }
 ['pointerdown','keydown','scroll','touchstart'].forEach(ev => window.addEventListener(ev, poke, {passive:true, capture:true}));
+let speechEnd = 0;
+function wakeForSpeech(){ $('pocket').classList.remove('on'); }
 function pocketTick(){
   const wait = +S.dim * 1000;
   const pk = $('pocket');
-  if (!running || !wait) { pk.classList.remove('on'); return; }
-  if (Date.now() - lastTouch > wait) {
+  if (!running || !wait || speaking) { pk.classList.remove('on'); return; }
+  const now = Date.now();
+  if (now - lastTouch > wait && now - speechEnd > 10000) {
+    if (pk.classList.contains('on') && now - (pk.movedAt || 0) < 20000) return;
+    pk.movedAt = now;
     $('pkT').textContent = current ? current.title : 'Roadlore';
     $('pkS').textContent = current ? (speaking ? 'Now playing. Tap to wake.' : 'Last story. Tap to wake.') : 'Listening for stories. Tap to wake.';
     if (!pk.classList.contains('on')) pk.classList.add('on');
@@ -1407,7 +1461,7 @@ function pocketTick(){
     pk.style.setProperty('--py', (8 + Math.random()*70) + '%');
   }
 }
-setInterval(pocketTick, 20000);
+setInterval(pocketTick, 1000);
 $('pocket').addEventListener('click', e => { e.stopPropagation(); poke(); });
 
 /* ---------- theme ---------- */
