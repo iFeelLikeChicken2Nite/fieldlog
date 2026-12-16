@@ -209,9 +209,8 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
           <button class="btn" id="skipBtn" disabled aria-label="Skip"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5v14l8-7zM12 5v14l8-7z"/></svg><span class="lbl sc">Skip</span></button>
         </div>
         <div class="stats sc"><span id="modeChip">auto</span><span id="nearChip">0 places nearby</span></div>
-        <div class="pass" id="passRow"></div>
         <section>
-          <h3>Up next <small>best story first</small></h3>
+          <h3>Up next</h3>
           <ul class="list" id="nextList"><li class="empty">Places near you will appear here once the tour starts.</li></ul>
         </section>
       </div>
@@ -298,6 +297,13 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
         <div class="seg" id="pickSeg" role="group" aria-label="Pickiness">
           <button data-v="high">Highlights</button><button data-v="mid">Balanced</button><button data-v="all">Everything</button>
         </div>
+      </div>
+      <div class="field">
+        <span class="lab">Point things out as you pass</span>
+        <div class="seg" id="passSeg" role="group" aria-label="Point things out as you pass">
+          <button data-v="off">Off</button><button data-v="on">On</button>
+        </div>
+        <span class="hint">When you're moving and a landmark is right beside the road, you'll hear "On your left is…". If it was already described earlier, you just get a quick reminder as it comes into view.</span>
       </div>
       <div class="field">
         <span class="lab">Screen while touring</span>
@@ -402,7 +408,7 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('wt.'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('wt.'+k, JSON.stringify(v)); }catch(e){} }
 };
-const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'30', theme:'auto', units:'auto', style:'lantern', welcome:'all'}, store.get('settings', {}));
+const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'30', theme:'auto', units:'auto', style:'lantern', welcome:'all', passing:'on'}, store.get('settings', {}));
 S.sources = Object.assign({wp:true, ghost:false, shadow:true, events:true}, S.sources || {});
 S.excludeWords = S.excludeWords || '';
 S.lens = Object.assign({wp: S.len || 'medium', events:'long', ghost:'medium'}, S.lens || {});
@@ -886,7 +892,47 @@ function speak(text, onDone){
 function stopSpeech(){ speakToken++; speaking = false; document.body.classList.remove('speaking'); if (synth) synth.cancel(); }
 
 /* ---------- playback ---------- */
-async function play(p){
+/* ---------- passing by: "On your left is …" ----------
+   While moving, a place close enough to the road to be seen gets called out as you draw level with it.
+   Things that can't be seen (events, demolished buildings, approximate Shadowlands spots) are left out. */
+const PASS = {walk:60, bike:90, drive:170};
+const UNSEEN_RE = /\b(former|demolished|defunct|destroyed|site of|buried|underground|shipwreck|disestablished|census-designated|unincorporated)\b/i;
+const PLACE_RE = /^(neighbou?rhood|suburb|city|town|village|hamlet|county|township|human settlement|census|district|ward|region|area)\b/i;
+const passed = new Set(), farTold = new Set();
+function besideSide(p){
+  const rel = ((bearing(pos, p) - heading) + 360) % 360;
+  if (rel >= 25 && rel <= 155) return 'right';
+  if (rel >= 205 && rel <= 335) return 'left';
+  return '';
+}
+function passingPick(){
+  if (S.passing === 'off' || !pos || heading == null || currentSpeed() < 1.2) return null;
+  const lim = PASS[activeMode()], min = PICK[S.pick] * 0.6;
+  let best = null;
+  for (const p of candidates.values()) {
+    const k = keyOf(p);
+    if (passed.has(k) || p.event || p.src === 'shadow' || p.src === 'events' || isAreaArticle(p) || !sourceOn(p) || excluded(p)) continue;
+    if (UNSEEN_RE.test(p.title + ' ' + (p.desc || '')) || PLACE_RE.test(p.desc || '') || / (County|Township)$/.test(p.title)) continue;
+    const d = dist(pos, p);
+    if (d > lim) continue;
+    const told = farTold.has(k);
+    if (!told && (played.has(k) || p.base < min)) continue;
+    const side = besideSide(p);
+    if (!side) continue;
+    if (!best || d < best.d) best = {p, d, side, told};
+  }
+  return best;
+}
+window.__rl = {get candidates(){ return candidates; }, get heading(){ return heading; }, get pos(){ return pos; }, currentSpeed: () => currentSpeed(), passingPick: () => passingPick()}; // for testing
+function passBy(b){
+  passed.add(keyOf(b.p));
+  if (b.told) {
+    toast(`On your ${b.side}: ${b.p.title}`, 5000);
+    speak(`On your ${b.side} now, ${b.p.title}.`, () => {});
+  } else { b.p.d = b.d; play(b.p, b.side); }
+}
+
+async function play(p, side){
   if (!p) return;
   stopSpeech();
   current = {...p, text:'', url:''};
@@ -899,7 +945,10 @@ async function play(p){
   current.url = story.url;
   const where = direction(p);
   const ev = p.event && S.sources.events ? eventWhen(p) : '';
-  const intro = `${p.unverified ? 'A reported haunting. ' : p.haunted ? 'A haunted place. ' : ''}${ev ? 'A moment in history. ' + ev + ': ' : ''}${p.title}, ${spokenDist(p.d)}${where && p.d >= 60 ? ' ' + where : ''}. `;
+  const pre = `${p.unverified ? 'A reported haunting. ' : p.haunted ? 'A haunted place. ' : ''}${ev ? 'A moment in history. ' + ev + ': ' : ''}`;
+  const intro = side ? `${pre}On your ${side} is ${p.title}. `
+    : `${pre}${p.title}, ${spokenDist(p.d)}${where && p.d >= 60 ? ' ' + where : ''}. `;
+  if (!side && !p.event && p.d > PASS[activeMode()] * 2) farTold.add(keyOf(p)); else passed.add(keyOf(p));
   saveHistory(current);
   renderNow();
   speak(intro + current.text, () => { quietUntil = Date.now() + S.gap*1000; current && (current.done = true); renderNow(); });
@@ -927,6 +976,7 @@ function tick(){
   renderNext();
   if (paused || speaking || !pos) return;
   if (welcomeQueue.length) { sayWelcome(welcomeQueue.shift()); return; }
+  if (!fetching) { const b = passingPick(); if (b) { passBy(b); return; } }
   if (fetching || Date.now() < quietUntil) return;
   const list = ranked();
   const next = list.find(p => p.inRange);
@@ -1136,6 +1186,7 @@ function renderStats(){
   const v = currentSpeed();
 }
 function renderPass(){
+  if (!$('passRow')) return;
   const last = history.slice(0, 4);
   $('passRow').innerHTML = `<span class="lab sc">Passport</span>` + (last.length ? last.map(h => { const st = stampOf(h); return `<span class="stamp${st.red ? ' red' : ''}" title="${esc(h.title)}">${esc(st.t)}</span>`; }).join('') : '<span class="count" style="margin-left:0">no stamps yet</span>') + (history.length > 4 ? `<span class="count sc">+${history.length - 4} more</span>` : '');
 }
@@ -1230,7 +1281,7 @@ function renderSettings(){
   $('topicList').innerHTML = TOPICS.map(t => segRow('data-topic', t.id, t.name, S.topicLen[t.id] || 'normal', [['skip','Skip'],['line','1 line'],['short','Short'],['normal','Normal']])).join('');
   if (document.activeElement !== $('exWords')) $('exWords').value = S.excludeWords;
   const seg = (id, val) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
-  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('themeSeg', S.theme); seg('styleSeg', S.style); seg('welcomeSeg', S.welcome); seg('unitSeg', S.units); seg('dimSeg', String(S.dim));
+  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('themeSeg', S.theme); seg('styleSeg', S.style); seg('welcomeSeg', S.welcome); seg('passSeg', S.passing); seg('unitSeg', S.units); seg('dimSeg', String(S.dim));
   $('lang').value = S.lang;
   $('rate').value = S.rate; $('rateVal').textContent = `(${Number(S.rate).toFixed(2)}×)`;
   $('gap').value = S.gap; $('gapVal').textContent = `(${S.gap} s)`;
@@ -1273,6 +1324,7 @@ segBind('pickSeg', 'pick', renderNext);
 segBind('themeSeg', 'theme', applyTheme);
 segBind('styleSeg', 'style', applyTheme);
 segBind('welcomeSeg', 'welcome');
+segBind('passSeg', 'passing');
 segBind('unitSeg', 'units', () => { renderNow(); renderNext(); renderStats(); });
 segBind('dimSeg', 'dim', poke);
 $('lang').addEventListener('change', e => { S.lang = e.target.value; saveS(); renderSources(); candidates.clear(); fetchGen++; loadVoices(); lastFetchPos = null; if (pos) fetchNearby(); });
