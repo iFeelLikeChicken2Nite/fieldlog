@@ -127,6 +127,10 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{min-height:44px;border-radius:4px;border:0;background:transparent;padding:0 12px;font-size:15px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rule) 60%,transparent)}
 .chips button[aria-pressed=true]{background:var(--ox);color:var(--on-ox);text-decoration:line-through}
+.lenrow{display:grid;gap:6px;padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--rule) 25%,transparent)}
+.lenrow:last-child{border-bottom:0}
+.lenrow .t{font:600 16px/1.2 var(--ttl)}
+.lenrow .seg button{min-height:44px;font-size:14px}
 .item.src{grid-template-columns:minmax(0,1fr) auto}
 .item.sub{margin-left:22px;padding-left:12px;border-left:2px solid color-mix(in srgb,var(--rule) 45%,transparent)}
 .item.sub.off{opacity:.5}
@@ -302,12 +306,6 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
         </div>
         <span class="hint">Dimmed, the screen goes black except a faint title that drifts around. That saves battery and protects OLED screens. The whole app also shifts a few pixels every minute so nothing stays put. Tap to wake.</span>
       </div>
-      <div class="field">
-        <span class="lab">Story length</span>
-        <div class="seg" id="lenSeg" role="group" aria-label="Story length">
-          <button data-v="short">Short</button><button data-v="medium">Medium</button><button data-v="long">Full intro</button>
-        </div>
-      </div>
     </section>
 
     <section>
@@ -321,8 +319,15 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
     </section>
 
     <section>
-      <h3>Skip these topics <small>Wikipedia landmarks</small></h3>
-      <div class="chips" id="topicList" role="group" aria-label="Topics to skip"></div>
+      <h3>Story length</h3>
+      <p class="hint" style="margin:0 0 6px">How much the guide reads for each kind of story. 1 line is just the opening sentence. Full reads the whole Wikipedia introduction.</p>
+      <ul class="list lens" id="lenList"></ul>
+    </section>
+
+    <section>
+      <h3>Topics <small>within landmarks</small></h3>
+      <p class="hint" style="margin:0 0 6px">Skip a topic, or keep its stories shorter. Normal uses the Landmarks length above.</p>
+      <ul class="list lens" id="topicList"></ul>
       <div class="field" style="margin-top:12px">
         <label for="exWords">Also skip places mentioning</label>
         <input type="text" id="exWords" placeholder="e.g. parking, mall, Confederate" autocomplete="off">
@@ -392,7 +397,18 @@ const store = {
 };
 const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'30', theme:'auto', units:'auto', style:'lantern'}, store.get('settings', {}));
 S.sources = Object.assign({wp:true, ghost:false, shadow:true, events:true}, S.sources || {});
-S.exclude = Array.isArray(S.exclude) ? S.exclude : ['religion','sports','edu','business']; S.excludeWords = S.excludeWords || '';
+S.excludeWords = S.excludeWords || '';
+S.lens = Object.assign({wp: S.len || 'medium', events:'long', ghost:'medium'}, S.lens || {});
+if (!S.topicLen) {
+  const defs = {religion:'skip', sports:'skip', edu:'skip', business:'skip', neigh:'line', transport:'short'};
+  S.topicLen = {};
+  for (const [k, v] of Object.entries(defs)) S.topicLen[k] = v;
+  if (Array.isArray(S.exclude)) { // carry over topics this phone already chose to skip
+    for (const k of Object.keys(S.topicLen)) if (S.topicLen[k] === 'skip' && !S.exclude.includes(k)) S.topicLen[k] = 'normal';
+    for (const k of S.exclude) S.topicLen[k] = 'skip';
+  }
+}
+delete S.exclude;
 if (S.ghost === 'off') S.sources.ghost = false;
 const saveS = () => store.set('settings', S);
 let history = store.get('history', []);
@@ -405,7 +421,8 @@ const MODES = {
   drive: {label:'Driving', search:10000,announce:4000, decay:2500, refetch:2000}
 };
 const PICK = {high:1.6, mid:0.8, all:0};
-const LEN = {short:320, medium:750, long:1600};
+const LEN = {line:1, short:320, medium:750, long:1600};
+const LEN_ORDER = ['line','short','medium','long'];
 const CLASS_Q = {FA:3, FL:1.6, A:2.3, GA:2.4, B:1.5, C:1.1, Start:0.8, Stub:0.45, List:0.55};
 const IMP_Q = {Top:1.6, High:1.3, Mid:1.1, Low:0.9};
 const CULTURE_RE = /museum|church|cathedral|basilica|chapel|temple|shrine|mosque|synagogue|castle|palace|ch[aâ]teau|monument|memorial|theat(re|er)|opera|gallery|art|square|piazza|plaza|platz|bridge|tower|fort|citadel|historic|ruin|abbey|monastery|convent|garden|statue|fountain|landmark|archaeolog|heritage|library|universit|cemetery|lighthouse|mansion|manor|villa|castle|cultur|architect|old town|quarter|district|neighbo|market|hall|arch|gate|wall|obelisk|column|forum|amphitheat|baths|aqueduct|pyramid|tomb|mausoleum|park|island|lake|waterfall|mountain|valley|beach|battle|stadium|concert/i;
@@ -428,7 +445,7 @@ const TOPICS = [
 function excluded(p){
   if (p.haunted && S.sources.ghost) return false;
   const text = p.title + ' ' + (p.desc || '') + ' ' + p.assess.map(a => a.project).join(' ');
-  if (TOPICS.some(t => S.exclude.includes(t.id) && t.re.test(text))) return true;
+  if (TOPICS.some(t => S.topicLen[t.id] === 'skip' && t.re.test(text))) return true;
   const low = text.toLowerCase();
   return S.excludeWords.split(',').map(w => w.trim().toLowerCase()).filter(Boolean).some(w => low.includes(w));
 }
@@ -794,10 +811,22 @@ async function fetchNearby(){
   }
 }
 const fetchStory = p => (p.src === 'shadow' ? srcOf(p) : p.haunted && S.sources.ghost ? SOURCES[1] : p.src === 'ghost' ? SOURCES[0] : srcOf(p)).story(p);
-function trimStory(t){
+// which length applies to a place: its interest, then any shorter topic setting (landmarks only)
+function lengthFor(p){
+  if (p.event && p.event.year && S.sources.events) return S.lens.events;
+  if (p.haunted && S.sources.ghost) return S.lens.ghost;
+  let len = S.lens.wp;
+  const text = p.title + ' ' + (p.desc || '') + ' ' + (p.assess || []).map(a => a.project).join(' ');
+  for (const t of TOPICS) {
+    const v = S.topicLen[t.id];
+    if (v && v !== 'normal' && v !== 'skip' && t.re.test(text) && LEN_ORDER.indexOf(v) < LEN_ORDER.indexOf(len)) len = v;
+  }
+  return len;
+}
+function trimStory(t, len){
   t = t.replace(/\s*\([^()]*\)/g, m => m.length > 40 ? '' : m) // drop long parentheticals (pronunciations, dates in other scripts)
        .replace(/\s+/g,' ').replace(/ ([,.;:])/g,'$1').trim();
-  const max = LEN[S.len];
+  const max = LEN[len || 'medium'] || 750;
   if (t.length <= max) return t;
   const sents = t.match(/[^.!?]+[.!?]+(\s|$)/g) || [t];
   let out = '';
@@ -859,7 +888,7 @@ async function play(p){
   let story;
   try { story = await fetchStory(p); } catch (e) { story = {text:'', url:''}; }
   if (!current || current.key !== p.key) return;
-  current.text = trimStory(story.text || p.desc || '');
+  current.text = trimStory(story.text || p.desc || '', lengthFor(p));
   current.url = story.url;
   const where = direction(p);
   const ev = p.event && S.sources.events ? eventWhen(p) : '';
@@ -1103,10 +1132,13 @@ function renderSources(){
 }
 function renderSettings(){
   renderSources();
-  $('topicList').innerHTML = TOPICS.map(t => `<button data-topic="${t.id}" aria-pressed="${S.exclude.includes(t.id)}">${esc(t.name)}</button>`).join('');
+  const segRow = (attr, id, name, val, opts) => `<li class="lenrow"><div class="t">${esc(name)}</div><div class="seg" role="group" aria-label="${esc(name)}">${opts.map(([v, l]) => `<button ${attr}="${id}" data-v="${v}" aria-pressed="${val === v}">${l}</button>`).join('')}</div></li>`;
+  const LOPTS = [['line','1 line'],['short','Short'],['medium','Medium'],['long','Full']];
+  $('lenList').innerHTML = [['wp','Landmarks'],['events','Historical events'],['ghost','Paranormal']].map(([id, n]) => segRow('data-len', id, n, S.lens[id], LOPTS)).join('');
+  $('topicList').innerHTML = TOPICS.map(t => segRow('data-topic', t.id, t.name, S.topicLen[t.id] || 'normal', [['skip','Skip'],['line','1 line'],['short','Short'],['normal','Normal']])).join('');
   if (document.activeElement !== $('exWords')) $('exWords').value = S.excludeWords;
   const seg = (id, val) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
-  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('lenSeg', S.len); seg('themeSeg', S.theme); seg('styleSeg', S.style); seg('unitSeg', S.units); seg('dimSeg', String(S.dim));
+  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('themeSeg', S.theme); seg('styleSeg', S.style); seg('unitSeg', S.units); seg('dimSeg', String(S.dim));
   $('lang').value = S.lang;
   $('rate').value = S.rate; $('rateVal').textContent = `(${Number(S.rate).toFixed(2)}×)`;
   $('gap').value = S.gap; $('gapVal').textContent = `(${S.gap} s)`;
@@ -1146,7 +1178,6 @@ const segBind = (id, key, after) => $(id).addEventListener('click', e => {
 });
 segBind('modeSeg', 'mode', () => { renderStats(); lastFetchPos = null; if (pos) fetchNearby(); });
 segBind('pickSeg', 'pick', renderNext);
-segBind('lenSeg', 'len');
 segBind('themeSeg', 'theme', applyTheme);
 segBind('styleSeg', 'style', applyTheme);
 segBind('unitSeg', 'units', () => { renderNow(); renderNext(); renderStats(); });
@@ -1160,9 +1191,11 @@ $('srcList').addEventListener('click', e => {
 });
 $('topicList').addEventListener('click', e => {
   const b = e.target.closest('[data-topic]'); if (!b) return;
-  const id = b.dataset.topic;
-  S.exclude = S.exclude.includes(id) ? S.exclude.filter(x => x !== id) : [...S.exclude, id];
-  saveS(); renderSettings(); renderNext();
+  S.topicLen[b.dataset.topic] = b.dataset.v; saveS(); renderSettings(); renderNext();
+});
+$('lenList').addEventListener('click', e => {
+  const b = e.target.closest('[data-len]'); if (!b) return;
+  S.lens[b.dataset.len] = b.dataset.v; saveS(); renderSettings();
 });
 $('exWords').addEventListener('input', e => { S.excludeWords = e.target.value; saveS(); renderNext(); });
 $('voice').addEventListener('change', e => { S.voice = e.target.value; saveS(); });
