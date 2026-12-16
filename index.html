@@ -20,9 +20,11 @@
  --map:#e6cf96;--j:#fdf8ec;--j2:#fffdf6;--rule:#8a5a24;--ink:#3b2410;--mute:#7a5a3a;--ox:#7e1f17;--on-ox:#f6e7c6;--red:#a3271b;--field:#fffaf0;--shadow:rgba(40,20,0,.18);
  --ttl:'Outfit',system-ui,sans-serif;--old:'Libre Caslon Text',Georgia,serif;
  --tilef:sepia(.55) saturate(.75) hue-rotate(-6deg) brightness(1.02) contrast(.92)}
-:root{--teal:#2f6f5e;--gold:#9a7a1c}
+:root{--teal:#2f6f5e;--gold:#9a7a1c;--paper:#f3ead3}
+[data-theme=dark]{--paper:#1d1a16}
 :root[data-theme=dark]{--teal:#6fc3a8;--gold:#d9a441}
-:root[data-style=lantern]{--teal:#0f8a7e;--gold:#c99a1e}
+:root[data-style=lantern]{--teal:#0f8a7e;--gold:#c99a1e;--paper:#f6f1e4}
+:root[data-style=lantern][data-theme=dark]{--paper:#17151f}
 :root[data-style=lantern][data-theme=dark]{--teal:#4fd1c0;--gold:#ff9d5c}
 :root[data-theme=dark]{color-scheme:dark;
  --map:#3b2a17;--j:#120a05;--j2:#1c120a;--rule:#c99a3e;--ink:#efdcb0;--mute:#b39a6e;--ox:#8f2a1c;--on-ox:#f6e7c6;--red:#e0563b;--field:#1c120a;--shadow:rgba(0,0,0,.5);
@@ -120,10 +122,14 @@ section h3 small{font:400 13px var(--old);color:var(--mute);font-variant:small-c
 .page{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 22px) 18px calc(env(safe-area-inset-bottom) + 96px)}
 .page>h2{font-size:36px;margin-bottom:6px}
 .page>.sub{color:var(--mute);margin:0 0 8px}
-.stampgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 2px;justify-items:center}
+.stampgrid{list-style:none;margin:0;padding:14px 8px;border-radius:6px;
+ background-color:var(--paper);background-image:radial-gradient(ellipse at 20% 10%,rgba(255,255,255,.35),transparent 60%),radial-gradient(ellipse at 90% 100%,rgba(120,80,30,.10),transparent 55%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .35 0 0 0 0 .2 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rule) 25%,transparent),inset 0 0 30px rgba(120,80,30,.12);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 2px;justify-items:center}
 .stampgrid button{background:none;border:0;padding:2px;border-radius:50%;display:block;line-height:0}
-.stampgrid button[aria-expanded=true]{background:color-mix(in srgb,var(--rule) 12%,transparent)}
-.stampgrid svg{width:100%;max-width:120px;height:auto}
+.stampgrid button[aria-expanded=true]{outline:2px dashed color-mix(in srgb,var(--rule) 60%,transparent);outline-offset:-2px}
+.stampgrid svg{width:100%;max-width:120px;height:auto;mix-blend-mode:multiply}
+[data-theme=dark] .stampgrid svg{mix-blend-mode:screen}
+[data-theme=dark] .stampgrid{background-image:radial-gradient(ellipse at 20% 10%,rgba(255,240,210,.05),transparent 60%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .8 0 0 0 0 .7 0 0 0 0 .5 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rule) 25%,transparent),inset 0 0 40px rgba(0,0,0,.5)}
 .stampgrid .fav{position:relative}
 .stampgrid .fav::after{content:'★';position:absolute;right:6%;top:4%;font-size:18px;line-height:1;color:var(--rule)}
 .sdetail{grid-column:1/-1;width:100%;padding:12px 14px;border-radius:12px;background:var(--j2);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--rule) 35%,transparent);line-height:1.4}
@@ -268,9 +274,24 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
       <p class="sub">Every story you hear gets stamped here, with a link to the full article.</p>
       <div class="tally" id="tally"></div>
       <section>
+        <h3>Milestones <small id="mileCount"></small></h3>
+        <ul class="stampgrid miles" id="mileList"></ul>
+      </section>
+      <section>
         <h3>Stamps <small id="histCount"></small></h3>
         <div class="seg" id="favSeg" role="group" aria-label="Show" style="margin-bottom:8px"><button data-v="all">All</button><button data-v="fav">Starred</button></div>
-        <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="inkf"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -0.8 1.35"/><feComposite in="SourceGraphic" operator="in"/></filter></svg>
+        <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="inkf" x="-10%" y="-10%" width="120%" height="120%">
+<feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="3" result="warp"/>
+<feDisplacementMap in="SourceGraphic" in2="warp" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="wobble"/>
+<feGaussianBlur in="wobble" stdDeviation=".35" result="bleed"/>
+<feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="3" seed="11" result="blotch"/>
+<feColorMatrix in="blotch" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.2 1.9" result="blotchA"/>
+<feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="5" result="grain"/>
+<feColorMatrix in="grain" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.4 1.5" result="grainA"/>
+<feComposite in="blotchA" in2="grainA" operator="arithmetic" k1="1" result="mask"/>
+<feComposite in="bleed" in2="mask" operator="in" result="ink"/>
+<feComponentTransfer in="ink"><feFuncA type="linear" slope=".92"/></feComponentTransfer>
+</filter></svg>
         <ul class="stampgrid" id="histList"></ul>
         <button class="mini wide" id="moreStamps" hidden style="margin-top:10px">Show more stamps</button>
         <div class="row" style="margin-top:14px">
@@ -1163,7 +1184,8 @@ async function play(p, side){
 function saveHistory(p){
   const old = history.find(h => h.key === keyOf(p));
   history = history.filter(h => h.key !== keyOf(p));
-  history.unshift({fav:!!(old && old.fav), key:keyOf(p), src:p.src, title:p.title, desc:p.desc, url:p.url, thumb:p.thumb, cls:p.cls||'', haunted:p.haunted||0, event:p.event||null, at:Date.now(), lat:p.lat, lon:p.lon, text:p.text});
+  history.unshift({fav:!!(old && old.fav), key:keyOf(p), src:p.src, title:p.title, desc:p.desc, url:p.url, thumb:p.thumb, cls:p.cls||'', haunted:p.haunted||0, event:p.event||null, at:Date.now(), lat:p.lat, lon:p.lon, text:p.text, region:curState||'', cc:curCountry||'', otd:!!(p.event && S.sources.events && onThisDay(p))});
+  noteDay();
   trimHistory();
   store.set('history', history);
   renderHistory();
@@ -1193,7 +1215,7 @@ function tick(){
 /* ---------- arrivals: "Welcome to …" ---------- */
 // Which city and neighbourhood you're in comes from OpenStreetMap (Nominatim reverse geocoding),
 // checked at most every 20 s and only after moving ~250 m, well inside its 1-request-a-second policy.
-let areaAt = 0, areaPos = null, curCity = '', curHood = '', welcomeQueue = [];
+let areaAt = 0, areaPos = null, curCity = '', curHood = '', curState = '', curCountry = '', welcomeQueue = [];
 const welcomed = new Map(), areaTitles = new Set();
 const norm = t => String(t || '').toLowerCase().replace(/\s*\(.*?\)\s*/g, '').trim();
 function isAreaArticle(p){
@@ -1207,7 +1229,7 @@ async function nomi(zoom, extra){
   const r = await fetch(u); if (!r.ok) throw new Error('Nominatim ' + r.status); return r.json();
 }
 async function checkArea(){
-  if (!running || !pos || S.welcome === 'off') return;
+  if (!running || !pos) return;
   const now = Date.now();
   if (now - areaAt < 20000 || (areaPos && dist(areaPos, pos) < 250 && now - areaAt < 300000)) return;
   areaAt = now; areaPos = {...pos};
@@ -1215,7 +1237,8 @@ async function checkArea(){
     const a = (await nomi(17)).address || {};
     const city = a.city || a.town || a.village || a.municipality || a.hamlet || '';
     const hood = a.neighbourhood || a.suburb || a.quarter || a.city_district || '';
-    if (city && city !== curCity) { curCity = city; curHood = hood; queueWelcome('city', city); }
+    curState = a.state || a.region || ''; curCountry = (a.country_code || '').toUpperCase();
+    if (city && city !== curCity) { curCity = city; curHood = hood; noteTown(city); if (S.welcome !== 'off') queueWelcome('city', city); }
     else if (hood && hood !== curHood) { curHood = hood; if (S.welcome === 'all') queueWelcome('hood', hood); }
   } catch (e) { /* offline or rate-limited: try again later */ }
 }
@@ -1290,6 +1313,7 @@ function onPos(lat, lon, acc, spd, hdg){
     if (d > 8 || dt > 20) prevFix = fix;
   } else prevFix = fix;
   if (spd != null && !isNaN(spd)) { speedHist.push(spd); if (speedHist.length > 8) speedHist.shift(); }
+  addDistance(lat, lon, acc);
   pos = {lat, lon, acc};
   setGps(true);
   mapMove();
@@ -1398,6 +1422,74 @@ function renderPass(){
   const last = history.slice(0, 4);
   $('passRow').innerHTML = `<span class="lab sc">Passport</span>` + (last.length ? last.map(h => { const st = stampOf(h); return `<span class="stamp${st.red ? ' red' : ''}" title="${esc(h.title)}">${esc(st.t)}</span>`; }).join('') : '<span class="count" style="margin-left:0">no stamps yet</span>') + (history.length > 4 ? `<span class="count sc">+${history.length - 4} more</span>` : '');
 }
+/* ---------- milestones: travel stats kept on the phone ---------- */
+const stats = Object.assign({m:0, day:{}, days:[], towns:[]}, store.get('stats', {}));
+const saveStats = () => store.set('stats', stats);
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+let distFix = null;
+function addDistance(lat, lon, acc){
+  if (!running || S.sim || (acc && acc > 60)) return;
+  const fix = {lat, lon};
+  if (distFix) { const d = dist(distFix, fix); if (d < 15) return; if (d < 3000) { stats.m += d; const k = today(); stats.day[k] = (stats.day[k] || 0) + d; const keys = Object.keys(stats.day); if (keys.length > 400) delete stats.day[keys.sort()[0]]; saveStats(); } }
+  distFix = fix;
+}
+function noteDay(){ const k = today(); if (!stats.days.includes(k)) { stats.days.push(k); stats.days = stats.days.slice(-400); saveStats(); } }
+function noteTown(name){ const k = name + '|' + curState; if (!stats.towns.includes(k)) { stats.towns.push(k); saveStats(); renderHistory(); } }
+const LOWER48 = ['Alabama','Arizona','Arkansas','California','Colorado','Connecticut','Delaware','Florida','Georgia','Idaho','Illinois','Indiana','Iowa','Kansas','Kentucky','Louisiana','Maine','Maryland','Massachusetts','Michigan','Minnesota','Mississippi','Missouri','Montana','Nebraska','Nevada','New Hampshire','New Jersey','New Mexico','New York','North Carolina','North Dakota','Ohio','Oklahoma','Oregon','Pennsylvania','Rhode Island','South Carolina','South Dakota','Tennessee','Texas','Utah','Vermont','Virginia','Washington','West Virginia','Wisconsin','Wyoming'];
+function streak(){ const set = new Set(stats.days); let best = 0, run = 0, prev = null; [...set].sort().forEach(k => { const t = Date.parse(k + 'T12:00:00'); run = prev && t - prev < 1.5 * 86400000 ? run + 1 : 1; prev = t; best = Math.max(best, run); }); return best; }
+function milestoneList(){
+  const H = history, n = f => H.filter(f).length;
+  const regions = new Set(H.filter(h => h.region).map(h => (h.cc || '') + ':' + h.region));
+  const us = new Set(H.filter(h => h.cc === 'US' && h.region).map(h => h.region));
+  const l48 = LOWER48.filter(x => us.has(x)).length, all50 = l48 + ['Alaska','Hawaii'].filter(x => us.has(x)).length;
+  const hr = h => new Date(h.at).getHours();
+  const dist1 = imperial() ? 1609.344 : 1000, du = imperial() ? 'mi' : 'km';
+  const bestDay = Math.max(0, ...Object.values(stats.day)) / dist1;
+  return [
+    {id:'explorer', name:'Explorer', icon:'flag', c:'rule', v:H.length, tiers:[30,100,500,1000], unit:'stories'},
+    {id:'landmark', name:'Landmark hunter', ring:'Landmarks', icon:'museum', c:'rule', v:n(h => !h.haunted && !(h.event && h.event.year)), tiers:[10,50,250], unit:'landmarks'},
+    {id:'historian', name:'Historian', icon:'hourglass', c:'teal', v:n(h => h.event && h.event.year), tiers:[5,25,100], unit:'events'},
+    {id:'anniv', name:'On this day', icon:'scroll', c:'teal', v:n(h => h.otd), tiers:[1], unit:'anniversary', label:() => 'AN ANNIVERSARY'},
+    {id:'para', name:'Paranormal investigator', ring:'Paranormal', icon:'ghost', c:'red', v:n(h => h.haunted), tiers:[1,10,50], unit:'hauntings', one:'haunting'},
+    {id:'miles', name:'Road miles', icon:'road', c:'gold', v:Math.floor(stats.m / dist1), tiers:[100,1000,10000], unit:du},
+    {id:'states', name:'State collector', ring:'States', icon:'state', c:'gold', v:regions.size, tiers:[3,10,25,'48','50'], unit:'states',
+      check:t => t === '48' ? l48 >= 48 : t === '50' ? all50 >= 50 : regions.size >= t, label:t => t === '48' ? 'LOWER 48' : t === '50' ? 'ALL 50 STATES' : `${t} STATES`, prog:t => t === '48' ? `${l48} of the lower 48` : t === '50' ? `${all50} of 50 states` : `${regions.size} of ${t}`},
+    {id:'towns', name:'Town hopper', ring:'Towns', icon:'house', c:'rule', v:stats.towns.length, tiers:[5,25,100], unit:'towns'},
+    {id:'gold', name:'Gold standard', icon:'star', c:'gold', v:n(h => h.cls === 'FA' || h.cls === 'GA'), tiers:[1,10,50], unit:'featured'},
+    {id:'owl', name:'Night owl', icon:'owl', c:'red', v:n(h => hr(h) < 4), tiers:[5], unit:'after midnight', label:() => '5 AFTER MIDNIGHT'},
+    {id:'early', name:'Early bird', icon:'lantern', c:'teal', v:n(h => hr(h) >= 4 && hr(h) < 6), tiers:[1], unit:'before 6 AM', label:() => 'BEFORE 6 AM'},
+    {id:'trip', name:'Road tripper', ring:'Road trip', icon:'wagon', c:'gold', v:Math.floor(bestDay), tiers:[200], unit:du + ' in a day', label:() => `200 ${du.toUpperCase()} IN A DAY`},
+    {id:'regular', name:'Regular', icon:'horseshoe', c:'teal', v:streak(), tiers:[7], unit:'days in a row', label:() => '7 DAYS IN A ROW'},
+    {id:'collector', name:'Collector', icon:'star', c:'red', v:n(h => h.fav), tiers:[10], unit:'starred', label:() => '10 STARRED'}
+  ].map(m => {
+    const ok = t => m.check ? m.check(t) : m.v >= t;
+    let k = -1; m.tiers.forEach((t, i) => { if (ok(t)) k = i; });
+    m.level = k; m.next = m.tiers[k + 1];
+    const lab = t => m.label ? m.label(t) : `${t.toLocaleString()} ${t === 1 && m.one ? m.one : m.unit}`.toUpperCase();
+    m.text = lab(m.tiers[Math.max(0, k)]);
+    m.progress = m.next == null ? 'Complete' : (m.prog ? m.prog(m.next) : `${Math.min(m.v, m.next).toLocaleString()} of ${m.next.toLocaleString()} ${m.unit}`);
+    return m;
+  });
+}
+function milestoneStamp(m, i){
+  const r = 55, fs = 10.5, rr = r - 3.2 - fs * .72, rb = r - 3.6, id = 'm' + i, on = m.level >= 0;
+  const tierDots = m.tiers.length > 1 ? m.tiers.map((t, k) => `<circle cx="${(k - (m.tiers.length - 1) / 2) * 7}" cy="24" r="2.2" fill="${k <= m.level ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1"/>`).join('') : '';
+  return `<svg viewBox="-60 -60 120 120" style="color:var(--${on ? m.c : 'mute'})" aria-hidden="true"><g transform="rotate(${(i * 37) % 13 - 6})" filter="url(#inkf)" opacity="${on ? 1 : .35}">
+<circle r="${r}" fill="none" stroke="currentColor" stroke-width="2.6"/><circle r="${r - 4.5 - fs * 1.05}" fill="none" stroke="currentColor" stroke-width="1"/>
+<path id="${id}t" d="M${-rr} 0A${rr} ${rr} 0 0 1 ${rr} 0" fill="none"/><path id="${id}b" d="M${-rb} 0A${rb} ${rb} 0 0 0 ${rb} 0" fill="none"/>
+<text font-family="Outfit,sans-serif" font-weight="800" font-size="${fs}" letter-spacing="1" fill="currentColor"><textPath href="#${id}t" startOffset="50%" text-anchor="middle">${esc((m.ring || m.name).toUpperCase())}</textPath></text>
+<text font-family="Outfit,sans-serif" font-weight="700" font-size="${m.text.length > 16 ? 8 : fs * .9}" letter-spacing=".6" fill="currentColor"><textPath href="#${id}b" startOffset="50%" text-anchor="middle">${esc(m.text)}</textPath></text>
+<path transform="translate(0 -2) scale(1.45)" d="${STAMP_ICONS[m.icon]}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>${tierDots}</g></svg>`;
+}
+let openMile = null;
+function renderMilestones(){
+  const list = milestoneList(), el = $('mileList');
+  el.innerHTML = list.map((m, i) => `<li><button type="button" data-mile="${m.id}" aria-expanded="${openMile === m.id}" aria-label="${esc(m.name)}: ${esc(m.progress)}">${milestoneStamp(m, i)}</button></li>`).join('');
+  const idx = list.findIndex(m => m.id === openMile);
+  if (idx >= 0) { const m = list[idx]; el.children[Math.min(list.length - 1, idx - (idx % 3) + 2)].insertAdjacentHTML('afterend', `<li class="sdetail"><div class="t">${esc(m.name)}</div><div class="s">${m.level >= 0 ? 'Earned: ' + esc(m.text.toLowerCase()) + '. ' : ''}${m.next == null ? 'All levels complete.' : 'Next: ' + esc(m.progress) + '.'}</div></li>`); }
+  $('mileCount').textContent = `${list.filter(m => m.level >= 0).length} of ${list.length} earned`;
+}
+
 /* ---------- passport stamps: rubber ink stamps with a picture chosen for each place ---------- */
 /* Stamp icons: simple line drawings on a 24-unit box centred at 0,0. Stroke is set by the parent. */
 const STAMP_ICONS = {
@@ -1501,6 +1593,7 @@ const STAMP_ICONS = {
   chains:'M-9 -9a3 3 0 0 1 4 0l3 3a3 3 0 0 1 0 4l-1 1a3 3 0 0 1-4 0l-3-3a3 3 0 0 1 0-4zM1 1a3 3 0 0 1 4 0l3 3a3 3 0 0 1 0 4l-1 1a3 3 0 0 1-4 0l-3-3a3 3 0 0 1 0-4zM-2 -2l4 4',
   owl:'M-7 -8l3 3h8l3-3v12q0 7-7 7t-7-7zM-3 -1a2 2 0 1 1 0 .1M3 -1a2 2 0 1 1 0 .1M-1 3l1 1 1-1',
   tombstone:'M-6 10V-4a6 6 0 0 1 12 0v14M-3 -2h6M-2 1h4M-10 10h20M-9 10q1-2 3-2M8 10q-1-2-3-2',
+  state:'M-9 -8h7l1 3h6l2 4-1 4 3 3-2 4h-6l-2-2h-4l-3-4zM-3 0h.1',
   canal:'M-11 -4h22M-11 4h22M-6 -4v8M6 -4v8M-11 0q3-2 5.5 0t5.5 0 5.5 0 5.5 0'
 };
 /* Pick the icon that fits a place, from its title, description, Wikidata types and the interest it came from. */
@@ -1605,10 +1698,12 @@ function renderHistory(){
   const idx = vis.findIndex(h => h.key === openStamp);
   if (idx >= 0) ul.children[Math.min(vis.length - 1, idx - (idx % 3) + 2)].insertAdjacentHTML('afterend', stampDetail(vis[idx]));
   $('moreStamps').hidden = shown.length <= stampLimit;
+  renderMilestones();
 }
 
 document.addEventListener('click', e => { const b = e.target.closest('[data-fav]'); if (b) { e.preventDefault(); toggleFav(b.dataset.fav); } });
 $('histList').addEventListener('click', e => { const b = e.target.closest('[data-stamp]'); if (!b) return; openStamp = openStamp === b.dataset.stamp ? null : b.dataset.stamp; renderHistory(); });
+$('mileList').addEventListener('click', e => { const b = e.target.closest('[data-mile]'); if (!b) return; openMile = openMile === b.dataset.mile ? null : b.dataset.mile; renderMilestones(); });
 $('moreStamps').addEventListener('click', () => { stampLimit += 60; renderHistory(); });
 $('favSeg').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; favOnly = b.dataset.v === 'fav'; renderHistory(); });
 
