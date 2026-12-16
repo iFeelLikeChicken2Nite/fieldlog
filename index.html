@@ -1943,7 +1943,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 renderInstall();
 
 $('backupBtn').addEventListener('click', () => {
-  const data = {app:'roadlore', version:1, saved:new Date().toISOString(), settings:S, history, played:[...played]};
+  const data = {app:'roadlore', version:1, saved:new Date().toISOString(), settings:S, history, played:[...played], stats};
   const blob = new Blob([JSON.stringify(data, null, 1)], {type:'application/json'});
   const a = document.createElement('a');
   const d = new Date(), pad = n => String(n).padStart(2,'0');
@@ -1957,7 +1957,7 @@ $('restoreFile').addEventListener('change', async e => {
   try {
     const data = JSON.parse(await f.text());
     if (data.app !== 'roadlore' || !Array.isArray(data.history)) throw new Error('not a Roadlore backup');
-    store.set('settings', data.settings || {}); store.set('history', data.history); store.set('played', data.played || []);
+    store.set('settings', data.settings || {}); store.set('history', data.history); store.set('played', data.played || []); if (data.stats) store.set('stats', data.stats);
     toast(`Restored ${data.history.length} stories. Reloading…`);
     setTimeout(() => location.reload(), 1200);
   } catch (err) { toast("That file isn't a Roadlore backup."); }
