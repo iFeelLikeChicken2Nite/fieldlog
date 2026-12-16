@@ -20,6 +20,10 @@
  --map:#e6cf96;--j:#fdf8ec;--j2:#fffdf6;--rule:#8a5a24;--ink:#3b2410;--mute:#7a5a3a;--ox:#7e1f17;--on-ox:#f6e7c6;--red:#a3271b;--field:#fffaf0;--shadow:rgba(40,20,0,.18);
  --ttl:'Outfit',system-ui,sans-serif;--old:'Libre Caslon Text',Georgia,serif;
  --tilef:sepia(.55) saturate(.75) hue-rotate(-6deg) brightness(1.02) contrast(.92)}
+:root{--teal:#2f6f5e;--gold:#9a7a1c}
+:root[data-theme=dark]{--teal:#6fc3a8;--gold:#d9a441}
+:root[data-style=lantern]{--teal:#0f8a7e;--gold:#c99a1e}
+:root[data-style=lantern][data-theme=dark]{--teal:#4fd1c0;--gold:#ff9d5c}
 :root[data-theme=dark]{color-scheme:dark;
  --map:#3b2a17;--j:#120a05;--j2:#1c120a;--rule:#c99a3e;--ink:#efdcb0;--mute:#b39a6e;--ox:#8f2a1c;--on-ox:#f6e7c6;--red:#e0563b;--field:#1c120a;--shadow:rgba(0,0,0,.5);
  --tilef:invert(1) hue-rotate(180deg) sepia(.6) saturate(.7) brightness(.72) contrast(.95)}
@@ -116,6 +120,16 @@ section h3 small{font:400 13px var(--old);color:var(--mute);font-variant:small-c
 .page{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 22px) 18px calc(env(safe-area-inset-bottom) + 96px)}
 .page>h2{font-size:36px;margin-bottom:6px}
 .page>.sub{color:var(--mute);margin:0 0 8px}
+.stampgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 2px;justify-items:center}
+.stampgrid button{background:none;border:0;padding:2px;border-radius:50%;display:block;line-height:0}
+.stampgrid button[aria-expanded=true]{background:color-mix(in srgb,var(--rule) 12%,transparent)}
+.stampgrid svg{width:100%;max-width:120px;height:auto}
+.stampgrid .fav{position:relative}
+.stampgrid .fav::after{content:'★';position:absolute;right:6%;top:4%;font-size:18px;line-height:1;color:var(--rule)}
+.sdetail{grid-column:1/-1;width:100%;padding:12px 14px;border-radius:12px;background:var(--j2);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--rule) 35%,transparent);line-height:1.4}
+.sdetail .t{font:700 18px/1.2 var(--ttl)}
+.sdetail .s{color:var(--mute);font-size:14px;margin:2px 0 8px}
+.sdetail .rr{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .tally{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0 4px}
 .tally div{text-align:center;padding:12px 4px 10px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--rule),inset 0 0 0 3px var(--j),inset 0 0 0 4px color-mix(in srgb,var(--rule) 45%,transparent)}
 .tally b{display:block;font:700 28px/1 var(--ttl)}
@@ -256,7 +270,9 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
       <section>
         <h3>Stamps <small id="histCount"></small></h3>
         <div class="seg" id="favSeg" role="group" aria-label="Show" style="margin-bottom:8px"><button data-v="all">All</button><button data-v="fav">Starred</button></div>
-        <ul class="list" id="histList"></ul>
+        <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="inkf"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -0.8 1.35"/><feComposite in="SourceGraphic" operator="in"/></filter></svg>
+        <ul class="stampgrid" id="histList"></ul>
+        <button class="mini wide" id="moreStamps" hidden style="margin-top:10px">Show more stamps</button>
         <div class="row" style="margin-top:14px">
           <button class="mini" id="copyHist">Copy list</button>
           <button class="mini" id="clearHist">Clear passport</button>
@@ -1382,11 +1398,200 @@ function renderPass(){
   const last = history.slice(0, 4);
   $('passRow').innerHTML = `<span class="lab sc">Passport</span>` + (last.length ? last.map(h => { const st = stampOf(h); return `<span class="stamp${st.red ? ' red' : ''}" title="${esc(h.title)}">${esc(st.t)}</span>`; }).join('') : '<span class="count" style="margin-left:0">no stamps yet</span>') + (history.length > 4 ? `<span class="count sc">+${history.length - 4} more</span>` : '');
 }
+/* ---------- passport stamps: rubber ink stamps with a picture chosen for each place ---------- */
+/* Stamp icons: simple line drawings on a 24-unit box centred at 0,0. Stroke is set by the parent. */
+const STAMP_ICONS = {
+  museum:'M-10 8h20M-9 5h18M-8 -4v9M-3 -4v9M3 -4v9M8 -4v9M-10 -5l10-6 10 6z',
+  theatre:'M-10 -8h9v5a4.5 4.5 0 0 1-9 0zM1 -5h9v5a4.5 4.5 0 0 1-9 0zM-7.5 -3.5h.1M-3.5 -3.5h.1M-7 0q1.5 1.5 3 0M3.5 -.5h.1M7.5 -.5h.1M4 4q1.5-1.5 3 0',
+  church:'M-7 10V0l7-6 7 6v10zM0 -6v-5M-2 -9h4M-2 10V5h4v5',
+  mission:'M-10 10V-2h6v-4h8v4h6v12zM-1 -6v-4h2v4M-4 2a1 1 0 0 1 2 0v3h-2zM2 2a1 1 0 0 1 2 0v3h-2zM-1 10V6h2v4',
+  bridge:'M-11 -3h22M-11 -3q11 12 22 0M-7 -3v8M7 -3v8M0 -3v5M-11 5h22',
+  dam:'M-10 -9l4 18h12l4-18M-6 -9v18M-11 -2q2-2 4 0M7 3q2-2 4 0M7 7q2-2 4 0',
+  tunnel:'M-10 9v-7a10 10 0 0 1 20 0v7M-5 9v-6a5 5 0 0 1 10 0v6M-11 9h22',
+  lighthouse:'M-4 10l1.5-14h5L4 10zM-3 -4h6M-2 -4v-3h4v3M-5 10h10M4 -7l6-2M4 -5l6 2',
+  train:'M-8 4V-6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3V4zM-8 -1h16M-4 4l-3 6M4 4l3 6M-4 1h.1M4 1h.1',
+  mine:'M-9 9L6 -6M2 -10q8 0 9 9M-1 -9q-4 3-2 7',
+  mountain:'M-11 9L-3 -6l4 6 3-4 7 13zM-5 -2l2 1 2-2',
+  canyon:'M-11 -8v6h4v5h3v6M11 -8v4h-3v6h-4v7M-4 9q4-3 8 0',
+  volcano:'M-11 9l7-12h8l7 12zM-4 -3q4 2 8 0M-2 -6l-1-4M2 -6l1-4M0 -6v-5',
+  waterfall:'M-10 -9h20M-6 -9v14M-2 -9v18M2 -9v14M6 -9v18M-10 9h20',
+  cave:'M-11 9q1-16 11-16t11 16zM-5 9q0-8 5-8t5 8',
+  cactus:'M0 10V-9a2 2 0 0 1 4 0v19M-6 -2v2a3 3 0 0 0 3 3h3M8 -4v4a3 3 0 0 1-3 3H4M-9 10h20',
+  tree:'M0 10V2M0 2l-7 0 7-12 7 12zM-5 -3h10',
+  park:'M-6 10V5M-6 5a5 5 0 1 1 0-10a5 5 0 1 1 0 10M5 10V3M5 3a3.5 3.5 0 1 1 0-7a3.5 3.5 0 1 1 0 7M-11 10h22',
+  water:'M-11 -2q3-3 5.5 0t5.5 0 5.5 0 5.5 0M-11 4q3-3 5.5 0t5.5 0 5.5 0 5.5 0',
+  fort:'M-10 10V-6h4v3h3v-3h6v3h3v-3h4v16zM-2 10V4h4v6',
+  house:'M-9 10V0l9-8 9 8v10zM-3 10V4h6v6',
+  hotel:'M-10 8V-6M-10 2h20v6M-10 -2h20M-6 -2v-4h4v4',
+  food:'M-6 -10v8a3 3 0 0 0 6 0v-8M-3 -10v20M6 10V-10q-4 4-4 10h4',
+  drink:'M-7 -9h14l-2 19h-10zM-6.5 -4h13M10 -10l-4 6',
+  school:'M-11 -3l11-5 11 5-11 5zM-6 0v5q6 4 12 0V0M11 -3v7',
+  library:'M-9 -9h7v19h-7zM-2 -9h7v19h-7zM6 -8l5 1-3 18-5-1',
+  stadium:'M-11 0a11 5 0 0 0 22 0a11 5 0 0 0-22 0M-11 0v4a11 5 0 0 0 22 0V0M-5 0a5 2 0 0 0 10 0a5 2 0 0 0-10 0',
+  cemetery:'M-6 10V-3a6 6 0 0 1 12 0v13zM0 -5v7M-3 -2h6M-10 10h20',
+  monument:'M-3 -11l3-2 3 2v18h-6zM-6 7h12v3h-12z',
+  statue:'M0 -10a2.5 2.5 0 1 1 0 .1M-3 -5h6l-1 7h-4zM-2 2v4M2 2v4M-5 6h10v4h-10zM3 -5l4-5',
+  tower:'M-5 10V-6l5-5 5 5v16M-5 -1h10M-5 4h10M-2 -4h.1M2 -4h.1M-2 1h.1M2 1h.1M-2 7h.1M2 7h.1',
+  observatory:'M-9 10V2h18v8M-9 2a9 9 0 0 1 18 0M-2 -6l4-4M-1 10V6h2v4',
+  plane:'M-11 1l9-1 6-9h3l-3 9 6 0 2-3h2l-1 4 1 4h-2l-2-3-6 0 3 9h-3l-6-9-9-1z',
+  ship:'M-10 4h20l-3 6h-14zM-6 4v-6h12v6M0 -2v-9M0 -11l6 4H0',
+  anchor:'M0 -9a2 2 0 1 1 0 .1M0 -7v17M-5 -3h10M-9 3q1 7 9 7t9-7M-11 4l2-2 2 2M7 4l2-2 2 2',
+  battle:'M-10 -10l16 16M6 6l3 3M4 9l5-5M10 -10l-16 16M-6 6l-3 3M-4 9l-5-5',
+  cannon:'M-10 0l14-5 2 5-14 5zM-4 4a4 4 0 1 0 .1 0M-11 10h14',
+  fire:'M0 10a7 7 0 0 1-7-7c0-6 7-6 5-13 5 3 9 8 9 13a7 7 0 0 1-7 7zM0 10a3 3 0 0 1-3-3c0-3 3-3 3-6 2 2 3 4 3 6a3 3 0 0 1-3 3z',
+  storm:'M-6 2a5 5 0 0 1 1-10 6 6 0 0 1 11 1 4 4 0 0 1 0 9zM0 2l-3 5h4l-2 5',
+  tornado:'M-10 -9h20M-8 -5h15M-5 -1h10M-3 3h6M-1 7h3M0 10h1',
+  quake:'M-11 0h4l2-5 3 10 3-12 3 9 2-2h5',
+  flood:'M-8 -2V-8l8-5 8 5v6M-11 2q3-3 5.5 0t5.5 0 5.5 0 5.5 0M-11 7q3-3 5.5 0t5.5 0 5.5 0 5.5 0',
+  crime:'M0 -11l2.6 5.4 5.9.9-4.3 4.1 1 5.9L0 2.6l-5.2 2.7 1-5.9-4.3-4.1 5.9-.9zM0 2.6V10M-4 10h8',
+  outlaw:'M-11 0q0-3 4-3h14q4 0 4 3-4 3-11 3t-11-3zM-6 -3l1-6q5-2 10 0l1 6',
+  film:'M-10 -3h20v13h-20zM-10 -3l2-6h18l-2 6M-4 -9l-2 6M2 -9l-2 6M8 -9l-2 6',
+  book:'M0 -7q-5-3-10-2v17q5-1 10 2 5-3 10-2V-9q-5-1-10 2zM0 -7v17',
+  person:'M0 -10a4 4 0 1 1 0 .1M-8 10a8 8 0 0 1 16 0',
+  cradle:'M-9 0h18a9 9 0 0 1-18 0zM-7 9l-2 2M7 9l2 2M-9 0q0-8 9-8M3 -5a2 2 0 1 1 0 .1',
+  ghost:'M-7 9v-9a7 7 0 0 1 14 0v9l-3.5-2.5L0 9l-3.5-2.5zM-2.5 -1h.1M2.5 -1h.1',
+  candle:'M-3 -2h6v11h-6zM0 -2v-3M0 -12c2.5 2.5 2 4.5 0 6-2-1.5-2.5-3.5 0-6z',
+  hourglass:'M-6 -9h12M-6 9h12M-5 -9c0 6 10 6 10 9s-10 3-10 9M5 -9c0 6-10 6-10 9s10 3 10 9',
+  scroll:'M-8 -8h13a3 3 0 0 1 0 6H-5M-8 -8a3 3 0 0 0 0 6h3v10h13v-12M-2 2h7M-2 6h7',
+  flag:'M-7 11V-10M-7 -9h14l-3 5 3 5h-14',
+  spiral:'M0 0a1.5 1.5 0 0 1 3 0 3 3 0 0 1-6 0 4.5 4.5 0 0 1 9 0 6 6 0 0 1-12 0 7.5 7.5 0 0 1 15 0',
+  pueblo:'M-11 10V2h5v-5h6v-5h6v5h5v13zM-8 6h2M-1 1h2M5 -4h2M5 6h2',
+  ruins:'M-10 10V-4h4v14M-2 10V0h4v10M6 10V-8h4v18M-11 10h22M-10 -4l3-2M6 -8l4 1',
+  ghosttown:'M-9 10V0l9-8 9 8v10zM-5 3h3v3h-3zM2 3l3 2-1 1M-1 -6l2 4',
+  footprint:'M-1 10q-6 0-5-7t4-9q4 0 4 8t-3 8zM3 -9a1.5 1.5 0 1 1 0 .1M6 -7a1.2 1.2 0 1 1 0 .1M8 -4a1 1 0 1 1 0 .1',
+  eye:'M-11 0q11-11 22 0-11 11-22 0zM0 -3a3 3 0 1 1 0 6 3 3 0 0 1 0-6',
+  giant:'M-3 -11h6v4h-6zM-5 -7h10v9h-10zM-4 2v9M4 2v9M-5 -5l-4 6M5 -5l4 6M-11 11h22',
+  bulb:'M-3 6h6M-2 9h4M-3 6q0-3-2-5a6 6 0 1 1 10 0q-2 2-2 5',
+  hospital:'M-9 -9h18v18h-18zM-2 -6h4v4h4v4h-4v4h-4v-4h-4v-4h4z',
+  zoo:'M0 3a4 4 0 0 1 4 4c0 2-2 3-4 3s-4-1-4-3a4 4 0 0 1 4-4M-6 -1a2 2 0 1 1 0 .1M6 -1a2 2 0 1 1 0 .1M-2.5 -6a2 2 0 1 1 0 .1M2.5 -6a2 2 0 1 1 0 .1',
+  garden:'M0 10V0M0 0a3 3 0 1 1 0-6 3 3 0 1 1 0 6M0 5q-5 0-6-4M0 7q4 0 5-3',
+  market:'M-10 -2l2-7h16l2 7zM-10 -2a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0M-8 1v9h16V1M-3 10V5h6v5',
+  radio:'M0 -2v12M-5 10l5-12 5 12M-4 -6a6 6 0 0 1 8 0M-7 -9a10 10 0 0 1 14 0',
+  road:'M-4 10l2-20M4 10l-2-20M0 7v-2M0 1v-2M0 -5v-2',
+  star:'M0 -10l2.9 6 6.6.9-4.8 4.6 1.2 6.5L0 4.9l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z',
+  crater:'M-11 4a11 5 0 0 0 22 0a11 5 0 0 0-22 0M-6 4a6 2.5 0 0 0 12 0a6 2.5 0 0 0-12 0M4 -10l-3 6M7 -8l-2 4',
+  rock:'M-10 10l3-12 5-5 6 3 5 6 1 8zM-2 -7l1 7 6 2',
+  dinosaur:'M-10 6q2-8 8-8h5l3-4h4v3l-3 2v5l-2 6h-2l-1-4h-6l-1 4h-2l-1-4q-3 2-3 0z',
+  power:'M2 -11l-9 13h7l-2 9 9-13H0z',
+  revolver:'M-11 -6h11v3h-11zM-11 -7v1M0 -8h6l2 3-1 3-1 1 2 8h-5l-1-7h-2zM3 -4a2 2 0 1 0 .1 0M6 -8l2-3M-1 -3q0 4 3 4',
+  wanted:'M-8 -11h16v22h-16zM-5 -8h10M0 -4a2.5 2.5 0 1 1 0 .1M-4 3a4 3 0 0 1 8 0M-5 6h10M-5 8.5h6',
+  stagecoach:'M-9 -6h12v9h-12zM-11 -8h16M-6 -3h3v3h-3zM0 -3h2v3h-2zM-6 8a2.5 2.5 0 1 1 0 .1M2 8a2.5 2.5 0 1 1 0 .1M3 0l5 1 3-4M3 3h6',
+  saloon:'M-10 10V-8h20v18M-10 -8l-1 -3h22l-1 3M-6 10V1h5v9M1 10V1h5v9M-6 4h5M1 4h5M-3 -5h6',
+  skull:'M-11 -7q3 4 7 3M11 -7q-3 4-7 3M-4 -4q4-2 8 0l-1 8q-1 5-3 6-2-1-3-6zM-2 1h.1M2 1h.1M-1 8h2',
+  horseshoe:'M-6 9h-3l-1-9a10 10 0 0 1 20 0l-1 9h-3l1-9a6 6 0 0 0-12 0zM-8 -2h.1M8 -2h.1M-6 -7h.1M6 -7h.1',
+  wagon:'M-10 2V-4q0-6 10-6t10 6v6zM-10 2h20M-4 -10v12M4 -10v12M-6 7a3 3 0 1 1 0 .1M6 7a3 3 0 1 1 0 .1',
+  goldpan:'M-11 -1h22l-3 6q-8 4-16 0zM-3 2h.1M1 1h.1M3 3h.1M8 -1l3-7',
+  windmill:'M-2 10l1-12h2l1 12M0 -4l-8-6M0 -4l8-6M0 -4l-6 7M0 -4l6 7M-5 10h10',
+  bank:'M-10 10h20M-9 7h18M-8 -2v9M-3 -2v9M3 -2v9M8 -2v9M-10 -3l10-7 10 7zM0 -6a1.2 1.2 0 1 1 0 .1',
+  hat:'M-11 2q0-2 4-2h14q4 0 4 2-4 3-11 3t-11-3zM-6 0l1-7q5-2 10 0l1 7M-6 -2h12',
+  cattle:'M-11 -8q1 5 6 5M11 -8q-1 5-6 5M-5 -3h10l-1 7q-1 5-4 6-3-1-4-6zM-2 6h.1M2 6h.1',
+  coffin:'M-3 -11h6l4 6-3 16h-8l-3-16zM0 -6v8M-3 -3h6',
+  humanskull:'M0 -11a8 8 0 0 1 8 8c0 3-1 4-3 5v4h-10v-4c-2-1-3-2-3-5a8 8 0 0 1 8-8zM-3.5 -3a2 2 0 1 1 0 .1M3.5 -3a2 2 0 1 1 0 .1M0 1l-1 2h2zM-2 6v-2M0 6v-2M2 6v-2',
+  crystal:'M0 4a7 7 0 1 1 0-14 7 7 0 0 1 0 14zM-3 -6q1-2 3-2M-7 10h14l-2-5h-10z',
+  raven:'M-10 2q4-1 6-5 2-5 7-5 3 0 4 3l4 1-4 2q0 6-5 9l1 5M-1 9l-2 3M-10 2q5 3 11 1',
+  bat:'M0 -3l-2-3v4M0 -3l2-3v4M-2 -2q-4-3-9-1 2 2 1 5 3-1 4 2 2-3 6-1 0-3 0-5zM2 -2q4-3 9-1-2 2-1 5-3-1-4 2-2-3-6-1 0-3 0-5z',
+  haunted:'M-10 10V-1l6-6 6 6v11zM2 10V-4h8v14M-6 3h3v3h-3zM5 0h2v3h-2zM5 6h2v3h-2zM6 -9a3 3 0 1 0 4 4 4 4 0 0 1-4-4',
+  planchette:'M0 -10q9 0 10 8 0 6-4 10l-6 2-6-2q-4-4-4-10 1-8 10-8zM0 -3a3 3 0 1 1 0 .1M-4 10l-1 2M4 10l1 2',
+  moonstars:'M2 -10a9 9 0 1 0 8 13 7 7 0 0 1-8-13zM-7 -7l1 2 2 1-2 1-1 2-1-2-2-1 2-1zM-8 5h.1',
+  lantern:'M-5 -6h10l-1 13h-8zM-6 7h12M-3 -6v-2h6v2M0 -8v-3M-2 -11a2 2 0 0 0 4 0M0 -1q2 2 0 5-2-3 0-5',
+  web:'M0 -11v22M-11 0h22M-8 -8l16 16M8 -8l-16 16M0 -5l4 1 1 4-1 4-4 1-4-1-1-4 1-4zM0 -9l7 2 2 7-2 7-7 2-7-2-2-7 2-7z',
+  alien:'M0 -11q9 0 9 8 0 7-9 14-9-7-9-14 0-8 9-8zM-6 -2q3 0 4 4-3 0-4-4zM6 -2q-3 0-4 4 3 0 4-4zM-1 7h2',
+  ufo:'M-11 2q0-4 11-4t11 4-11 4-11-4zM-5 -2q0-6 5-6t5 6M-6 7l-2 4M6 7l2 4M0 8v3',
+  witchhat:'M-11 8q11 4 22 0M-7 7l5-14q2-5 7-4-3 1-4 4l3 14M-5 4h10',
+  chains:'M-9 -9a3 3 0 0 1 4 0l3 3a3 3 0 0 1 0 4l-1 1a3 3 0 0 1-4 0l-3-3a3 3 0 0 1 0-4zM1 1a3 3 0 0 1 4 0l3 3a3 3 0 0 1 0 4l-1 1a3 3 0 0 1-4 0l-3-3a3 3 0 0 1 0-4zM-2 -2l4 4',
+  owl:'M-7 -8l3 3h8l3-3v12q0 7-7 7t-7-7zM-3 -1a2 2 0 1 1 0 .1M3 -1a2 2 0 1 1 0 .1M-1 3l1 1 1-1',
+  tombstone:'M-6 10V-4a6 6 0 0 1 12 0v14M-3 -2h6M-2 1h4M-10 10h20M-9 10q1-2 3-2M8 10q-1-2-3-2',
+  canal:'M-11 -4h22M-11 4h22M-6 -4v8M6 -4v8M-11 0q3-2 5.5 0t5.5 0 5.5 0 5.5 0'
+};
+/* Pick the icon that fits a place, from its title, description, Wikidata types and the interest it came from. */
+const STAMP_RULES = [
+  [/shipwreck|wreck of|sank|sinking/i,'anchor'], [/tornado/i,'tornado'], [/earthquake/i,'quake'], [/flood|hurricane|tsunami|cyclone/i,'flood'],
+  [/\b(fire|blaze|wildfire|burned)\b/i,'fire'], [/storm|blizzard|lightning/i,'storm'], [/explosion|disaster|derail|collapse/i,'fire'],
+  [/train robbery|train heist/i,'train'], [/bank robbery|bank heist/i,'bank'], [/stagecoach|stage line|stage station|pony express/i,'stagecoach'], [/wanted|bounty|fugitive|manhunt/i,'wanted'],
+  [/gunfight|shootout|gunslinger|duel|shooting|revolver|colt/i,'revolver'], [/saloon/i,'saloon'], [/boot ?hill|undertaker/i,'coffin'],
+  [/heist|robbery|outlaw|bandit|gang|bootleg|rustl/i,'outlaw'], [/cowboy|rodeo|vaquero|wild west|old west|frontier/i,'hat'],
+  [/cattle|ranch|stockyard|cattle drive|chisholm/i,'cattle'], [/wagon|pioneer|emigrant trail|oregon trail|santa fe trail|mormon trail/i,'wagon'],
+  [/gold rush|prospect|placer|gold strike|silver strike|boomtown/i,'goldpan'], [/stable|livery|horse|blacksmith|cavalry/i,'horseshoe'],
+  [/windmill/i,'windmill'], [/desert skull|longhorn/i,'skull'], [/murder|crime|massacre|lynch|prison|penitentiary|jail|sheriff/i,'crime'],
+  [/battle|siege|war\b|skirmish|raid/i,'battle'], [/fort\b|fortress|presidio|castle|citadel/i,'fort'],
+  [/filmed|filming|film location|movie set/i,'film'], [/novel|setting of|book|literary/i,'book'],
+  [/buried|cemetery|graveyard|grave|tomb|mausoleum|burial/i,'cemetery'], [/birthplace|born here|childhood home/i,'cradle'],
+  [/cryptid|bigfoot|sasquatch|chupacabra|monster/i,'footprint'], [/legend|folklore|myth|lore|curse/i,'eye'],
+  [/world's largest|largest|giant|roadside attraction|novelty|oddity/i,'giant'], [/invent|originat|first made|birthplace of the/i,'bulb'],
+  [/haunt|ghost|paranormal/i,'ghost'], [/petroglyph|pictograph|rock art|spiral/i,'spiral'], [/pueblo|cliff dwelling|adobe village|kiva/i,'pueblo'],
+  [/ghost town/i,'ghosttown'], [/ruin|archaeolog|abandoned|derelict|mound/i,'ruins'],
+  [/\bdam\b/i,'dam'], [/bridge|viaduct|aqueduct/i,'bridge'], [/tunnel/i,'tunnel'], [/lighthouse/i,'lighthouse'], [/canal|lock\b/i,'canal'],
+  [/impact crater|meteor/i,'crater'], [/volcan|cinder cone|caldera|lava/i,'volcano'], [/waterfall|falls\b/i,'waterfall'], [/cave|cavern/i,'cave'],
+  [/canyon|gorge|ravine/i,'canyon'], [/fossil|dinosaur/i,'dinosaur'], [/arch\b|hoodoo|rock formation|butte|mesa|monolith|outcrop/i,'rock'],
+  [/mountain|peak|\bmount\b|hill\b|summit|range/i,'mountain'], [/lake|river|reservoir|spring|bay\b|creek|wash\b/i,'water'],
+  [/railway|railroad|station|depot|train|tram|streetcar/i,'train'], [/airport|airfield|air force|aircraft|aviation|boneyard/i,'plane'],
+  [/ship|harbor|harbour|port\b|pier|marina/i,'ship'], [/mine\b|mining|mines\b|smelter|quarry/i,'mine'], [/power (station|plant)|substation|solar|wind farm/i,'power'],
+  [/observatory|telescope|planetarium/i,'observatory'], [/radio|television|broadcast/i,'radio'],
+  [/mission|basilica|cathedral/i,'mission'], [/church|chapel|temple|synagogue|mosque|shrine/i,'church'],
+  [/theat|cinema|opera|playhouse|music venue|concert/i,'theatre'], [/museum|gallery/i,'museum'], [/library|archive/i,'library'],
+  [/university|college|school|academy/i,'school'], [/stadium|arena|ballpark|field\b|sports|speedway/i,'stadium'],
+  [/hospital|sanatorium|clinic/i,'hospital'], [/zoo|aquarium/i,'zoo'], [/botanical|garden|arboretum/i,'garden'],
+  [/hotel|inn\b|motel|lodge|resort/i,'hotel'], [/restaurant|cafe|café|diner|bakery|food/i,'food'], [/brewery|bar\b|saloon|tavern|winery|distillery/i,'drink'],
+  [/market|mall|shopping|store/i,'market'], [/statue|sculpture/i,'statue'], [/monument|memorial|obelisk/i,'monument'],
+  [/skyscraper|tower|building/i,'tower'], [/house|home|residence|mansion|homestead/i,'house'],
+  [/desert|cactus|saguaro/i,'cactus'], [/park|preserve|forest|wilderness/i,'park'], [/road|highway|route|trail/i,'road']
+];
+/* Paranormal places get a picture from the paranormal set: by keyword first, otherwise picked from the name so it stays the same. */
+const PARA_RULES = [
+  [/ufo|flying saucer|sighting/i,'ufo'], [/alien|roswell|extraterrestrial|area 51/i,'alien'], [/witch|coven/i,'witchhat'], [/asylum|sanatorium|prison|jail|penitentiary|gallows/i,'chains'],
+  [/cemetery|graveyard|grave|tomb|crypt|catacomb|boot ?hill/i,'humanskull'], [/psychic|séance|seance|spiritualis|medium/i,'crystal'], [/ouija|demon|possess/i,'planchette'],
+  [/mansion|house|manor|home/i,'haunted'], [/hotel|inn\b|lodge/i,'lantern'], [/cave|mine\b|tunnel/i,'bat'], [/woods|forest|road|bridge/i,'owl']
+];
+const PARA_SET = ['ghost','alien','humanskull','raven','bat','crystal','planchette','moonstars','lantern','web','owl','tombstone','haunted'];
+function paraIcon(p){
+  const t = [p.title, p.desc, p.types].filter(Boolean).join(' · ');
+  for (const [re, ic] of PARA_RULES) if (re.test(t)) return ic;
+  let h = 0; for (const c of String(p.title || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return PARA_SET[h % PARA_SET.length];
+}
+function stampIcon(p){
+  if (p.haunted) return paraIcon(p);
+  const t = [p.title, p.desc, p.types].filter(Boolean).join(' · ');
+  for (const [re, ic] of STAMP_RULES) if (re.test(t)) return ic;
+  if (p.haunted) return 'ghost';
+  if (p.event) return 'hourglass';
+  return 'museum';
+}
+
+let stampLimit = 60, openStamp = null;
+const STAMP_KIND = h => h.haunted ? ['PARANORMAL', 'red'] : (h.event && h.event.year) ? ['HISTORY', 'teal'] : (h.cls === 'FA' || h.cls === 'GA') ? ['FEATURED', 'gold'] : ['LANDMARK', 'rule'];
+const cleanName = t => String(t || '').replace(/\s*\(.*?\)/g, '').replace(/,.*$/, '').replace(/^The /i, '').trim();
+function nameLines(t, max){ const out = ['']; for (const x of t.split(/\s+/)) { const c = out[out.length - 1]; if (!c) out[out.length - 1] = x; else if ((c + ' ' + x).length <= max) out[out.length - 1] = c + ' ' + x; else out.push(x); } return out; }
+const stampDate = new Intl.DateTimeFormat('en-GB', {day:'numeric', month:'short', year:'numeric'});
+function inkStamp(h, i){
+  const [kind, c] = STAMP_KIND(h);
+  const icon = stampIcon({title:h.title, desc:h.desc, haunted:h.haunted, event:h.event && h.event.year});
+  const r = 55, fs = 10, rr = r - 3.2 - fs * .72, rb = r - 3.6, id = 's' + i;
+  let hsh = 0; for (const ch of h.key || h.title) hsh = (hsh * 31 + ch.charCodeAt(0)) >>> 0;
+  const rot = (hsh % 15) - 7;
+  let L = nameLines(cleanName(h.title).toUpperCase(), 11);
+  if (L.length > 3) { L = L.slice(0, 3); L[2] = L[2].replace(/\s*\S*$/, '') + '…'; }
+  const nf = L.length > 2 ? 7 : 8.4;
+  const names = L.map((t, k) => `<text y="${10 + k * (nf + 1.6) - (L.length - 1) * (nf + 1.6) / 2}" text-anchor="middle" font-family="Outfit,sans-serif" font-weight="800" font-size="${nf}" fill="currentColor">${esc(t)}</text>`).join('');
+  const date = stampDate.format(new Date(h.at)).toUpperCase();
+  return `<svg viewBox="-60 -60 120 120" style="color:var(--${c})" aria-hidden="true"><g transform="rotate(${rot})" filter="url(#inkf)">
+<circle r="${r}" fill="none" stroke="currentColor" stroke-width="2.6"/><circle r="${r - 4.5 - fs * 1.05}" fill="none" stroke="currentColor" stroke-width="1"/>
+<path id="${id}t" d="M${-rr} 0A${rr} ${rr} 0 0 1 ${rr} 0" fill="none"/><path id="${id}b" d="M${-rb} 0A${rb} ${rb} 0 0 0 ${rb} 0" fill="none"/>
+<text font-family="Outfit,sans-serif" font-weight="800" font-size="${fs}" letter-spacing="1.2" fill="currentColor"><textPath href="#${id}t" startOffset="50%" text-anchor="middle">${kind}</textPath></text>
+<text font-family="Outfit,sans-serif" font-weight="700" font-size="${fs * .95}" letter-spacing="1" fill="currentColor"><textPath href="#${id}b" startOffset="50%" text-anchor="middle">${esc(date)}</textPath></text>
+<circle cx="${-(r - 3.4 - fs * .5)}" cy="1" r="1.5" fill="currentColor"/><circle cx="${r - 3.4 - fs * .5}" cy="1" r="1.5" fill="currentColor"/>
+<path transform="translate(0 -17) scale(.85)" d="${STAMP_ICONS[icon]}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>${names}</g></svg>`;
+}
+function stampDetail(h){
+  const fmt = new Intl.DateTimeFormat(undefined, {month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit'});
+  return `<li class="sdetail"><div class="t">${esc(h.title)}</div><div class="s">Collected ${esc(fmt.format(new Date(h.at)))}${h.desc ? ' · ' + esc(h.desc) : ''}</div>
+  <div class="rr">${badge(h.cls, h.haunted, h.event)}${starBtn(h.key, !!h.fav, h.title)}${h.url ? `<a class="mini" href="${esc(h.url)}" target="_blank" rel="noopener">Read the article</a>` : ''}</div></li>`;
+}
 function renderHistory(){
   $('histCount').textContent = history.length ? `${history.length} stamped` : '';
   const n = (f) => history.filter(f).length;
   $('tally').innerHTML = [
-    [history.length, 'found'], [n(h => h.cls === 'FA' || h.cls === 'GA'), 'featured'], [n(h => h.haunted), 'haunted'], [n(h => h.event && h.event.year), 'history']
+    [history.length, 'found'], [n(h => h.cls === 'FA' || h.cls === 'GA'), 'featured'], [n(h => h.haunted), 'paranormal'], [n(h => h.event && h.event.year), 'history']
   ].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
   renderPass();
   const ul = $('histList');
@@ -1395,16 +1600,16 @@ function renderHistory(){
   $('favSeg').querySelector('[data-v=fav]').textContent = `Starred (${favs})`;
   const shown = favOnly ? history.filter(h => h.fav) : history;
   if (!shown.length) { ul.innerHTML = `<li class="empty">${favOnly ? 'Tap the star on a story to keep it here.' : 'Your first stamp arrives with your first story.'}</li>`; return; }
-  const fmt = new Intl.DateTimeFormat(undefined, {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
-  ul.innerHTML = shown.map(h => { const st = stampOf(h); return `
-    <li class="item">
-      <span class="stamp${st.red ? ' red' : ''}" aria-hidden="true">${esc(st.t)}</span>
-      <div><div class="t">${esc(h.title)}</div><div class="s">${esc(fmt.format(new Date(h.at)))}${h.desc ? ' · ' + esc(h.desc) : ''}</div></div>
-      <div class="r">${badge(h.cls, h.haunted, h.event)}<div class="rr">${starBtn(h.key, !!h.fav, h.title)}${h.url ? `<a class="mini" href="${esc(h.url)}" target="_blank" rel="noopener">Read</a>` : ''}</div></div>
-    </li>`; }).join('');
+  const vis = shown.slice(0, stampLimit);
+  ul.innerHTML = vis.map((h, i) => `<li><button type="button" data-stamp="${esc(h.key)}" aria-expanded="${openStamp === h.key}" aria-label="${esc(h.title)}" class="${h.fav ? 'fav' : ''}">${inkStamp(h, i)}</button></li>`).join('');
+  const idx = vis.findIndex(h => h.key === openStamp);
+  if (idx >= 0) ul.children[Math.min(vis.length - 1, idx - (idx % 3) + 2)].insertAdjacentHTML('afterend', stampDetail(vis[idx]));
+  $('moreStamps').hidden = shown.length <= stampLimit;
 }
 
 document.addEventListener('click', e => { const b = e.target.closest('[data-fav]'); if (b) { e.preventDefault(); toggleFav(b.dataset.fav); } });
+$('histList').addEventListener('click', e => { const b = e.target.closest('[data-stamp]'); if (!b) return; openStamp = openStamp === b.dataset.stamp ? null : b.dataset.stamp; renderHistory(); });
+$('moreStamps').addEventListener('click', () => { stampLimit += 60; renderHistory(); });
 $('favSeg').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; favOnly = b.dataset.v === 'fav'; renderHistory(); });
 
 /* ---------- map ---------- */
