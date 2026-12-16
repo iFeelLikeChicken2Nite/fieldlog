@@ -262,11 +262,6 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
           <span class="hint" id="installHint">Adds Roadlore to your home screen and app drawer so it opens full screen, like any other app.</span>
         </div>
         <div class="field">
-          <label class="lab" for="ytKey">YouTube key (optional)</label>
-          <input id="ytKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste a YouTube Data API key">
-          <span class="hint">Each story gets a "Search YouTube" button. With a free YouTube Data API key from Google Cloud, Roadlore shows the top video's title and thumbnail instead (about 100 lookups a day on the free tier). The key stays on this phone, and in your backups.</span>
-        </div>
-        <div class="field">
           <span class="lab">Backup and restore</span>
           <div class="row"><button class="mini" id="backupBtn">Back up to a file</button><button class="mini" id="restoreBtn">Restore from a file</button></div>
           <input type="file" id="restoreFile" accept="application/json,.json" hidden>
@@ -445,6 +440,7 @@ if (!S.topicLen) {
 delete S.exclude;
 if (S.ghost === 'off') S.sources.ghost = false;
 if (!['0','120','300','600'].includes(String(S.dim))) S.dim = '120';
+delete S.ytKey;
 const saveS = () => store.set('settings', S);
 let history = store.get('history', []);
 let played = new Set(store.get('played', []));
@@ -914,29 +910,11 @@ function speak(text, onDone){
 function stopSpeech(){ speakToken++; if (speaking) speechEnd = Date.now(); speaking = false; document.body.classList.remove('speaking'); slidesOff(); if (synth) synth.cancel(); }
 
 /* ---------- playback ---------- */
-/* ---------- YouTube: a search link, or the top video when the person has added a key ---------- */
-const ytCache = new Map();
+/* ---------- YouTube: a search link for the place (no key, by the person's choice) ---------- */
 const ytQ = p => (p.title.replace(/\s*\(.*?\)/g, '') + (curCity && !p.title.includes(curCity) ? ' ' + curCity : '')).trim();
-const unent = t => { const x = document.createElement('textarea'); x.innerHTML = t; return x.value; };
 function ytHtml(p){
   if (!p || p.src === 'shadow') return '';
-  const v = ytCache.get(p.key);
-  if (v && v.id) return `<a class="yt" href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener"><img src="${esc(v.thumb)}" alt="" referrerpolicy="no-referrer"><span><b>${esc(v.title)}</b><small>${esc(v.channel)} · YouTube</small></span></a>`;
   return `<a class="yt" href="https://www.youtube.com/results?search_query=${encodeURIComponent(ytQ(p))}" target="_blank" rel="noopener"><span class="yi" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M7 5l8 5-8 5z" fill="currentColor"/></svg></span><span><b>Search YouTube</b><small>${esc(ytQ(p))}</small></span></a>`;
-}
-async function ytFill(p){
-  if (!S.ytKey || !p || ytCache.has(p.key) || p.src === 'shadow') return;
-  ytCache.set(p.key, null);
-  try {
-    const u = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=1&safeSearch=moderate&q=${encodeURIComponent(ytQ(p))}&key=${encodeURIComponent(S.ytKey)}`;
-    const r = await fetch(u);
-    if (!r.ok) { if (r.status === 400 || r.status === 403) toast('YouTube key was refused. Check it in Settings.'); return; }
-    const it = ((await r.json()).items || [])[0];
-    if (!it) return;
-    const sn = it.snippet || {};
-    ytCache.set(p.key, {id:it.id.videoId, title:unent(sn.title || ''), channel:unent(sn.channelTitle || ''), thumb:(sn.thumbnails && (sn.thumbnails.medium || sn.thumbnails.default) || {}).url || ''});
-    if (current && current.key === p.key) renderNow();
-  } catch (e) {}
 }
 
 /* ---------- slideshow: pictures of the place while its story plays ---------- */
@@ -1247,7 +1225,6 @@ function renderNow(){
       <div class="text">${current.text ? esc(current.text) : 'Opening the story…'}</div>
       ${current.url ? `<p class="more"><a href="${esc(current.url)}" target="_blank" rel="noopener">Read the full article</a></p>` : ''}
       ${ytHtml(current)}`;
-    ytFill(current);
   }
   el.hidden = !current; document.querySelector('.rule2').hidden = !current;
   renderControls(); renderPass(); mapUpdate();
@@ -1372,7 +1349,6 @@ function renderSettings(){
   $('rate').value = S.rate; $('rateVal').textContent = `(${Number(S.rate).toFixed(2)}×)`;
   $('gap').value = S.gap; $('gapVal').textContent = `(${S.gap} s)`;
   $('simPlace').value = S.sim ? S.sim.name : '';
-  if (document.activeElement !== $('ytKey')) $('ytKey').value = S.ytKey || '';
 }
 
 /* ---------- events ---------- */
@@ -1412,7 +1388,6 @@ segBind('themeSeg', 'theme', applyTheme);
 segBind('styleSeg', 'style', applyTheme);
 segBind('welcomeSeg', 'welcome');
 segBind('passSeg', 'passing');
-$('ytKey').addEventListener('change', e => { S.ytKey = e.target.value.trim(); saveS(); ytCache.clear(); if (current) renderNow(); });
 segBind('unitSeg', 'units', () => { renderNow(); renderNext(); renderStats(); });
 segBind('dimSeg', 'dim', poke);
 $('lang').addEventListener('change', e => { S.lang = e.target.value; saveS(); renderSources(); candidates.clear(); fetchGen++; loadVoices(); lastFetchPos = null; if (pos) fetchNearby(); });
