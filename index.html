@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-title" content="Roadlore">
-<meta name="theme-color" content="#fdf8ec">
+<meta name="theme-color" content="#f4f3ff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
@@ -75,16 +75,19 @@ button.tag{min-height:36px}
 .idle h2{font-size:clamp(28px,7.5vw,36px);margin:4px 0 8px}
 .idle p{margin:0;color:var(--mute)}
 .rule2{border:0;border-top:1px solid color-mix(in srgb,var(--rule) 65%,transparent);border-bottom:1px solid color-mix(in srgb,var(--rule) 30%,transparent);height:3px;margin:16px 0}
-.ctrls{display:grid;grid-template-columns:minmax(0,1fr) 48px 48px 48px;gap:8px}
+.ctrls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ctrls .btn.big{grid-column:1/-1;min-height:76px;font-size:21px;flex-direction:row;gap:12px}
+.ctrls .btn{min-height:68px;display:flex;flex-direction:column;gap:2px;font-size:14px}
+.ctrls .btn .lbl{font-size:13px;line-height:1}
 .btn{min-height:52px;border-radius:4px;border:0;background:transparent;color:var(--rule);display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--rule),inset 0 0 0 3px var(--j2),inset 0 0 0 4px color-mix(in srgb,var(--rule) 45%,transparent)}
-.btn svg{width:20px;height:20px}
+.btn svg{width:28px;height:28px}
 .btn:disabled{opacity:.35;cursor:default}
 .btn.big{display:flex;gap:8px;align-items:center;justify-content:center;white-space:nowrap;padding:0 10px;background:var(--ox);color:var(--on-ox);font-size:16px;font-weight:700;font-variant:small-caps;letter-spacing:.04em;box-shadow:inset 0 0 0 3px var(--ox),inset 0 0 0 4px #d2a94e,0 2px 0 rgba(0,0,0,.3)}
-.btn.big svg{width:16px;height:16px}
+.btn.big svg{width:22px;height:22px}
 .stats{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;color:var(--mute);font-size:13px}
 .titlerow{display:flex;align-items:flex-start;gap:10px;justify-content:space-between}
-.star{flex:none;width:44px;height:44px;border:0;background:none;display:grid;place-items:center;color:var(--rule);padding:0}
-.star svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.star{flex:none;width:56px;height:56px;border:0;background:none;display:grid;place-items:center;color:var(--rule);padding:0}
+.star svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
 .star[aria-pressed=true]{color:#c08a1e}.star[aria-pressed=true] svg{fill:currentColor}
 .titlerow .star{margin-top:6px}
 .rr{display:flex;gap:4px;align-items:center}
@@ -102,7 +105,7 @@ section h3 small{font:400 13px var(--old);color:var(--mute);font-variant:small-c
 .item .t{font:600 17px/1.2 var(--ttl);overflow-wrap:anywhere}
 .item .s{font-size:13px;color:var(--mute);line-height:1.35;margin-top:2px}
 .item .r{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
-.mini{min-height:44px;min-width:44px;border-radius:4px;border:0;background:transparent;color:var(--rule);font-size:14px;font-variant:small-caps;letter-spacing:.06em;padding:0 12px;display:inline-grid;place-items:center;text-decoration:none;box-shadow:inset 0 0 0 1px var(--rule),inset 0 0 0 3px var(--j2),inset 0 0 0 4px color-mix(in srgb,var(--rule) 45%,transparent)}
+.mini{min-height:52px;min-width:56px;border-radius:4px;border:0;background:transparent;color:var(--rule);font-size:14px;font-variant:small-caps;letter-spacing:.06em;padding:0 12px;display:inline-grid;place-items:center;text-decoration:none;box-shadow:inset 0 0 0 1px var(--rule),inset 0 0 0 3px var(--j2),inset 0 0 0 4px color-mix(in srgb,var(--rule) 45%,transparent)}
 .empty{color:var(--mute);padding:10px 2px}
 /* pages (passport, settings) */
 .page{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 22px) 18px calc(env(safe-area-inset-bottom) + 96px)}
@@ -140,7 +143,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .note{font-size:15px;color:var(--mute);padding:12px 14px;margin-top:10px;border-radius:4px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rule) 45%,transparent)}
 /* tabs */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:700;background:var(--j2);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);border-top:1px solid color-mix(in srgb,var(--rule) 60%,transparent);box-shadow:0 -1px 0 3px var(--j2),0 -1px 0 4px color-mix(in srgb,var(--rule) 30%,transparent)}
-.tabs button{min-height:58px;border:0;background:none;color:var(--mute);font-size:15px;font-variant:small-caps;letter-spacing:.08em}
+.tabs button{min-height:66px;font-size:17px!important;border:0;background:none;color:var(--mute);font-size:15px;font-variant:small-caps;letter-spacing:.08em}
 .tabs button[aria-selected=true]{color:var(--red);font-weight:700}
 /* pocket + toast */
 .pocket{position:fixed;inset:0;background:#000;z-index:2000;display:none;color:#8a7a5c;cursor:pointer}
@@ -162,7 +165,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 [data-style=lantern] .stamp{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--rule) 55%,transparent)}
 [data-style=lantern] .stamp.red{box-shadow:inset 0 0 0 1.5px var(--red)}
 [data-style=lantern] .btn.big,[data-style=lantern] .seg button[aria-pressed=true],[data-style=lantern] .chips button[aria-pressed=true]{box-shadow:0 0 20px var(--glow)}
-[data-style=lantern] .btn.big{font-size:16px}
+[data-style=lantern] .btn.big{font-size:20px}
 [data-style=lantern] .note{border-radius:16px}
 [data-style=lantern] .tally div{border-radius:16px;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--rule) 35%,transparent)}
 [data-style=lantern] .sheet{border-radius:26px 26px 0 0;box-shadow:0 -8px 24px var(--shadow)}
@@ -175,7 +178,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 [data-style=lantern] select,[data-style=lantern] input[type=text],[data-style=lantern] input[type=search]{border-radius:14px}
 @media (prefers-reduced-motion:reduce){.shift{transition:none}.pocket .pk{transition:none}}
 </style>
-<script>try{var t=(JSON.parse(localStorage.getItem('wt.settings')||'{}').theme)||'auto';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;document.documentElement.dataset.style=(JSON.parse(localStorage.getItem('wt.settings')||'{}').style)==='lantern'?'lantern':'map'}catch(e){}</script>
+<script>try{var t=(JSON.parse(localStorage.getItem('wt.settings')||'{}').theme)||'auto';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;document.documentElement.dataset.style=(JSON.parse(localStorage.getItem('wt.settings')||'{}').style)==='map'?'map':'lantern'}catch(e){}</script>
 </head>
 <body>
 <div class="shift" id="shell">
@@ -197,9 +200,9 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
         <hr class="rule2">
         <div class="ctrls">
           <button class="btn big" id="startBtn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Start exploring</span></button>
-          <button class="btn" id="pauseBtn" disabled aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
-          <button class="btn" id="replayBtn" disabled aria-label="Replay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></svg></button>
-          <button class="btn" id="skipBtn" disabled aria-label="Skip"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5v14l8-7zM12 5v14l8-7z"/></svg></button>
+          <button class="btn" id="pauseBtn" disabled aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg><span class="lbl sc">Pause</span></button>
+          <button class="btn" id="replayBtn" disabled aria-label="Replay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></svg><span class="lbl sc">Replay</span></button>
+          <button class="btn" id="skipBtn" disabled aria-label="Skip"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5v14l8-7zM12 5v14l8-7z"/></svg><span class="lbl sc">Skip</span></button>
         </div>
         <div class="stats sc"><span id="modeChip">auto</span><span id="nearChip">0 places nearby</span></div>
         <div class="pass" id="passRow"></div>
@@ -256,9 +259,9 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
       <div class="field">
         <span class="lab">Style</span>
         <div class="seg" id="styleSeg" role="group" aria-label="Style">
-          <button data-v="map">Treasure map</button><button data-v="lantern">Lantern quest</button>
+          <button data-v="lantern">Lantern quest</button><button data-v="map">Treasure map</button>
         </div>
-        <span class="hint">Treasure map: parchment, ink and a field journal. Lantern quest: glowing pins and soft shapes, gold on deep indigo at night.</span>
+        <span class="hint">Lantern quest: glowing pins and soft shapes, gold on deep indigo at night. Treasure map: parchment, ink and a field journal.</span>
       </div>
       <div class="field">
         <span class="lab">Light or dark</span>
@@ -387,7 +390,7 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('wt.'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('wt.'+k, JSON.stringify(v)); }catch(e){} }
 };
-const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'30', theme:'auto', units:'auto', style:'map'}, store.get('settings', {}));
+const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'30', theme:'auto', units:'auto', style:'lantern'}, store.get('settings', {}));
 S.sources = Object.assign({wp:true, ghost:false, shadow:true, events:true}, S.sources || {});
 S.exclude = Array.isArray(S.exclude) ? S.exclude : ['religion','sports','edu','business']; S.excludeWords = S.excludeWords || '';
 if (S.ghost === 'off') S.sources.ghost = false;
@@ -956,6 +959,7 @@ function renderControls(){
   b.querySelector('svg').innerHTML = running ? '<path d="M6 6h12v12H6z"/>' : '<path d="M8 5v14l11-7z"/>';
   $('pauseBtn').disabled = !running;
   $('pauseBtn').setAttribute('aria-label', paused ? 'Resume' : 'Pause');
+  $('pauseBtn').querySelector('.lbl').textContent = paused ? 'Resume' : 'Pause';
   $('pauseBtn').querySelector('svg').innerHTML = paused ? '<path d="M8 5v14l11-7z"/>' : '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
   $('skipBtn').disabled = !running;
   $('replayBtn').disabled = !current || !current.text;
@@ -1232,9 +1236,9 @@ const darkMQ = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : 
 function applyTheme(){
   const t = S.theme === 'auto' ? (darkMQ && !darkMQ.matches ? 'light' : 'dark') : S.theme;
   document.documentElement.dataset.theme = t;
-  document.documentElement.dataset.style = S.style === 'lantern' ? 'lantern' : 'map';
+  document.documentElement.dataset.style = S.style === 'map' ? 'map' : 'lantern';
   const m = document.querySelector('meta[name=theme-color]');
-  if (m) m.content = S.style === 'lantern' ? (t === 'light' ? '#f4f3ff' : '#0b0b1a') : (t === 'light' ? '#fdf8ec' : '#120a05');
+  if (m) m.content = S.style !== 'map' ? (t === 'light' ? '#f4f3ff' : '#0b0b1a') : (t === 'light' ? '#fdf8ec' : '#120a05');
   mapRefreshColors();
 }
 if (darkMQ) (darkMQ.addEventListener ? darkMQ.addEventListener('change', applyTheme) : darkMQ.addListener(applyTheme));

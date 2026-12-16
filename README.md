@@ -24,7 +24,7 @@ You can also skip whole topics or custom keywords, set the voice, speed, story l
 A treasure-map design: a live map (OpenStreetMap, tinted like parchment) shows your trail, story pins and a red X on the next story. All controls sit in an "explorer's journal" with double-rule edges, and every story you hear stamps your **Passport**. Tap the star on any story to keep it under Starred. Light mode is parchment and ivory; dark mode is the same map by lantern light.
 
 ## Styles
-Pick a style in Settings: **Treasure map** (parchment, ink and a field journal) or **Lantern quest** (glowing pins and soft shapes, gold on deep indigo at night). Each has light and dark versions.
+Pick a style in Settings: **Lantern quest** (the default: glowing pins and soft shapes, gold on deep indigo at night) or **Treasure map** (parchment, ink and a field journal). Each has light and dark versions.
 
 ## App
 Settings → App can install Roadlore to your home screen, back up your Passport, stars and settings to a file, restore from that file, or reset everything.
