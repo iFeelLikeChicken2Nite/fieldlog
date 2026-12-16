@@ -311,6 +311,13 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
     <section>
       <h3>Interests</h3>
       <ul class="list" id="srcList"></ul>
+      <div class="field" style="margin-top:14px">
+        <span class="lab">Welcome when you arrive</span>
+        <div class="seg" id="welcomeSeg" role="group" aria-label="Welcome messages">
+          <button data-v="off">Off</button><button data-v="towns">Towns</button><button data-v="all">Towns and neighbourhoods</button>
+        </div>
+        <span class="hint">Entering a city or town gets a quick intro: population, when it was founded and a line or two about it. A neighbourhood just gets "Welcome to…", unless it's especially notable.</span>
+      </div>
     </section>
 
     <section>
@@ -395,7 +402,7 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('wt.'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('wt.'+k, JSON.stringify(v)); }catch(e){} }
 };
-const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'30', theme:'auto', units:'auto', style:'lantern'}, store.get('settings', {}));
+const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'30', theme:'auto', units:'auto', style:'lantern', welcome:'all'}, store.get('settings', {}));
 S.sources = Object.assign({wp:true, ghost:false, shadow:true, events:true}, S.sources || {});
 S.excludeWords = S.excludeWords || '';
 S.lens = Object.assign({wp: S.len || 'medium', events:'long', ghost:'medium'}, S.lens || {});
@@ -457,7 +464,7 @@ let watchId=null, tickTimer=null, wakeLock=null, quietUntil=0, speedHist=[], hea
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const toast = (m) => { const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('show'), 2600); };
+const toast = (m, ms) => { const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('show'), ms || 2600); };
 const keyOf = p => p.key;
 
 /* ---------- geo maths ---------- */
@@ -550,7 +557,7 @@ function ranked(){
   const m = MODES[activeMode()], min = PICK[S.pick];
   const out = [];
   for (const p of candidates.values()) {
-    if (played.has(keyOf(p))) continue;
+    if (played.has(keyOf(p)) || isAreaArticle(p)) continue;
     p.score = liveScore(p);
     if (p.base < min) continue;
     if (!sourceOn(p) || excluded(p)) continue;
@@ -918,11 +925,95 @@ let favOnly = false;
 function tick(){
   if (!running) return;
   renderNext();
-  if (paused || speaking || fetching || !pos) return;
-  if (Date.now() < quietUntil) return;
+  if (paused || speaking || !pos) return;
+  if (welcomeQueue.length) { sayWelcome(welcomeQueue.shift()); return; }
+  if (fetching || Date.now() < quietUntil) return;
   const list = ranked();
   const next = list.find(p => p.inRange);
   if (next) play(next);
+}
+
+/* ---------- arrivals: "Welcome to …" ---------- */
+// Which city and neighbourhood you're in comes from OpenStreetMap (Nominatim reverse geocoding),
+// checked at most every 20 s and only after moving ~250 m, well inside its 1-request-a-second policy.
+let areaAt = 0, areaPos = null, curCity = '', curHood = '', welcomeQueue = [];
+const welcomed = new Map(), areaTitles = new Set();
+const norm = t => String(t || '').toLowerCase().replace(/\s*\(.*?\)\s*/g, '').trim();
+function isAreaArticle(p){
+  const t = norm(p.title);
+  if (areaTitles.has(t)) return true;
+  return [curCity, curHood].some(n => n && (t === norm(n) || t.startsWith(norm(n) + ',')));
+}
+async function nomi(zoom, extra){
+  const u = new URL('https://nominatim.openstreetmap.org/reverse');
+  Object.entries({format:'jsonv2', lat:pos.lat.toFixed(5), lon:pos.lon.toFixed(5), zoom, addressdetails:1, 'accept-language':S.lang, ...extra}).forEach(([k, v]) => u.searchParams.set(k, v));
+  const r = await fetch(u); if (!r.ok) throw new Error('Nominatim ' + r.status); return r.json();
+}
+async function checkArea(){
+  if (!running || !pos || S.welcome === 'off') return;
+  const now = Date.now();
+  if (now - areaAt < 20000 || (areaPos && dist(areaPos, pos) < 250 && now - areaAt < 300000)) return;
+  areaAt = now; areaPos = {...pos};
+  try {
+    const a = (await nomi(17)).address || {};
+    const city = a.city || a.town || a.village || a.municipality || a.hamlet || '';
+    const hood = a.neighbourhood || a.suburb || a.quarter || a.city_district || '';
+    if (city && city !== curCity) { curCity = city; curHood = hood; queueWelcome('city', city); }
+    else if (hood && hood !== curHood) { curHood = hood; if (S.welcome === 'all') queueWelcome('hood', hood); }
+  } catch (e) { /* offline or rate-limited: try again later */ }
+}
+function wpTitleFromTag(tag){ // OSM wikipedia tag looks like "en:Tucson, Arizona"
+  const m = /^([a-z-]+):(.+)$/.exec(tag || ''); return m ? {lang:m[1], title:m[2]} : null;
+}
+async function wdFacts(qid){
+  try {
+    const u = `https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${encodeURIComponent(qid)}&props=claims&format=json&origin=*`;
+    const c = (await (await fetch(u)).json()).entities[qid].claims || {};
+    const best = (arr) => { if (!arr || !arr.length) return null; const pref = arr.filter(x => x.rank === 'preferred'); const list = pref.length ? pref : arr.filter(x => x.rank !== 'deprecated');
+      return list.sort((x, y) => ((y.qualifiers && y.qualifiers.P585 && y.qualifiers.P585[0].datavalue.value.time) || '').localeCompare((x.qualifiers && x.qualifiers.P585 && x.qualifiers.P585[0].datavalue.value.time) || ''))[0]; };
+    const pop = best(c.P1082), inc = best(c.P571);
+    const popN = pop && pop.mainsnak.datavalue ? Number(pop.mainsnak.datavalue.value.amount) : null;
+    const ym = inc && inc.mainsnak.datavalue ? /^([+-])0*(\d+)/.exec(inc.mainsnak.datavalue.value.time) : null;
+    return {pop: popN, year: ym ? (ym[1] === '-' ? -ym[2] : +ym[2]) : null};
+  } catch (e) { return {}; }
+}
+async function wpIntro(lang, title, sentences){
+  const u = new URL(`https://${lang}.wikipedia.org/w/api.php`);
+  Object.entries({action:'query', format:'json', formatversion:2, origin:'*', prop:'extracts|info|pageviews' + (lang === 'en' ? '|pageassessments' : ''), exintro:1, explaintext:1, exsentences:sentences, inprop:'url', pvipdays:30, titles:title, redirects:1}).forEach(([k, v]) => u.searchParams.set(k, v));
+  const pg = (await (await fetch(u)).json()).query.pages[0];
+  return {text:(pg.extract || '').replace(/\s*\([^()]*\)/g, m => m.length > 40 ? '' : m).replace(/\s+/g, ' ').trim(), url:pg.fullurl, length:pg.length || 0,
+    views:Object.values(pg.pageviews || {}).reduce((a, b) => a + (b || 0), 0), cls:Object.values(pg.pageassessments || {}).map(x => x.class)};
+}
+const fmtPop = n => n >= 1000 ? 'about ' + new Intl.NumberFormat('en', {maximumSignificantDigits:3}).format(n) : String(n);
+async function queueWelcome(kind, name){
+  const k = kind + ':' + name;
+  if (welcomed.has(k) && Date.now() - welcomed.get(k) < 3600000) return;
+  welcomed.set(k, Date.now());
+  let text = `Welcome to ${name}.`, sub = '', url = '';
+  try {
+    const obj = await nomi(kind === 'city' ? 10 : 15, {extratags:1});
+    const tags = obj.extratags || {}, wp = wpTitleFromTag(tags.wikipedia);
+    const sameName = norm(obj.name) === norm(name);
+    if (kind === 'city') {
+      const f = tags.wikidata ? await wdFacts(tags.wikidata) : {};
+      const pop = f.pop || (tags.population ? Number(String(tags.population).replace(/[^\d]/g, '')) : null);
+      if (pop) { text += ` Population ${fmtPop(pop)}.`; sub = 'Population ' + fmtPop(pop); }
+      if (f.year) { text += f.year < 0 ? ` Founded in ${-f.year} BC.` : ` Founded in ${f.year}.`; sub += (sub ? ' · ' : '') + 'founded ' + (f.year < 0 ? -f.year + ' BC' : f.year); }
+      if (wp && sameName) { areaTitles.add(norm(wp.title)); const w = await wpIntro(wp.lang, wp.title, 3); url = w.url; const sents = w.text.match(/[^.!?]+[.!?]+(\s|$)/g) || []; const more = sents.slice(1, 3).join('').trim(); if (more) text += ' ' + more; }
+    } else if (wp && sameName) {
+      areaTitles.add(norm(wp.title));
+      const w = await wpIntro(wp.lang, wp.title, 2); url = w.url;
+      const notable = w.cls.some(c => ['FA','GA','A','B'].includes(c)) || (w.length > 15000 && w.views > 3000);
+      if (notable && w.text) { const sents = w.text.match(/[^.!?]+[.!?]+(\s|$)/g) || []; const more = sents.slice(1, 2).join('').trim() || sents[0] || ''; if (more) text += ' ' + more.trim(); }
+    }
+  } catch (e) { /* the plain welcome still plays */ }
+  welcomeQueue = welcomeQueue.filter(w => w.kind !== kind);
+  welcomeQueue.push({kind, name, text, sub, url});
+  tick();
+}
+function sayWelcome(w){
+  toast(`Welcome to ${w.name}` + (w.sub ? ` · ${w.sub}` : ''), 6000);
+  speak(w.text, () => { quietUntil = Math.max(quietUntil, Date.now() + 1500); });
 }
 
 /* ---------- location ---------- */
@@ -945,6 +1036,7 @@ function onPos(lat, lon, acc, spd, hdg){
   pos = {lat, lon, acc};
   setGps(true);
   mapMove();
+  checkArea();
   const m = MODES[activeMode()];
   if (!lastFetchPos || dist(lastFetchPos, pos) > m.refetch || now - lastFetchAt > 180000) fetchNearby();
   renderStats();
@@ -1138,7 +1230,7 @@ function renderSettings(){
   $('topicList').innerHTML = TOPICS.map(t => segRow('data-topic', t.id, t.name, S.topicLen[t.id] || 'normal', [['skip','Skip'],['line','1 line'],['short','Short'],['normal','Normal']])).join('');
   if (document.activeElement !== $('exWords')) $('exWords').value = S.excludeWords;
   const seg = (id, val) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
-  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('themeSeg', S.theme); seg('styleSeg', S.style); seg('unitSeg', S.units); seg('dimSeg', String(S.dim));
+  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('themeSeg', S.theme); seg('styleSeg', S.style); seg('welcomeSeg', S.welcome); seg('unitSeg', S.units); seg('dimSeg', String(S.dim));
   $('lang').value = S.lang;
   $('rate').value = S.rate; $('rateVal').textContent = `(${Number(S.rate).toFixed(2)}×)`;
   $('gap').value = S.gap; $('gapVal').textContent = `(${S.gap} s)`;
@@ -1180,6 +1272,7 @@ segBind('modeSeg', 'mode', () => { renderStats(); lastFetchPos = null; if (pos) 
 segBind('pickSeg', 'pick', renderNext);
 segBind('themeSeg', 'theme', applyTheme);
 segBind('styleSeg', 'style', applyTheme);
+segBind('welcomeSeg', 'welcome');
 segBind('unitSeg', 'units', () => { renderNow(); renderNext(); renderStats(); });
 segBind('dimSeg', 'dim', poke);
 $('lang').addEventListener('change', e => { S.lang = e.target.value; saveS(); renderSources(); candidates.clear(); fetchGen++; loadVoices(); lastFetchPos = null; if (pos) fetchNearby(); });
@@ -1219,6 +1312,7 @@ async function setSim(){
     } catch (e) { $('simHint').textContent = 'Could not reach Wikipedia. Check your connection.'; return; }
   }
   candidates.clear(); fetchGen++; lastFetchPos = null; pos = null; current = null; mapReset();
+  curCity = ''; curHood = ''; areaAt = 0; areaPos = null; welcomeQueue = [];
   if (running) { stopGeo(); startGeo(); }
   renderSettings(); renderNow(); renderNext(); renderStats();
 }
