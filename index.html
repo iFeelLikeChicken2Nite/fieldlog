@@ -542,7 +542,7 @@ const TOPICS = [
 function excluded(p){
   if (p.haunted && S.sources.ghost) return false;
   const text = p.title + ' ' + (p.desc || '') + ' ' + p.assess.map(a => a.project).join(' ');
-  if (TOPICS.some(t => S.topicLen[t.id] === 'skip' && t.re.test(text))) return true;
+  if (!(p.layers && layersOf(p).length) && TOPICS.some(t => S.topicLen[t.id] === 'skip' && t.re.test(text))) return true;
   const low = text.toLowerCase();
   return S.excludeWords.split(',').map(w => w.trim().toLowerCase()).filter(Boolean).some(w => low.includes(w));
 }
@@ -627,6 +627,7 @@ function baseScore(p){
   if (DULL_RE.test(text)) cult *= 0.45;
   if (p.event && S.sources.events) cult *= onThisDay(p) ? 2.5 : 1.3;
   if (p.haunted && S.sources.ghost) cult *= p.haunted === 2 ? 1.6 : 1.15;
+  if (p.layers && layersOf(p).length) cult *= 1.3 + 0.1 * Math.min(3, layersOf(p).length - 1);
   p.parts = {q, imp, len, pop, cult};
   return q * imp * len * pop * cult;
 }
@@ -783,6 +784,11 @@ const SOURCES = [
       const s = await SOURCES[0].story(p);
       return {text: s.text, url: s.url || `https://${S.lang}.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g,'_'))}`};
     }
+  },
+  {
+    id:'layer', name:'Interest layers', available:() => true, enabled:() => anyLayerOn(),
+    nearby:(at, radius) => layersNearby(at, radius),
+    story(p){ const l = layersOf(p).map(id => LAYER_BY[id]).find(l => l.tale); return l ? themedStory(p, l.tale) : SOURCES[0].story(p); }
   }
 ];
 // For a haunted place: a short intro, then the sentences of the article that tell the ghost story.
@@ -799,8 +805,144 @@ async function ghostStory(p){
   const tale = spooky.length ? ' Locals tell a stranger story. ' + spooky.slice(0, 6).join('') : '';
   return {text: (intro + tale).trim(), url: pg.fullurl || ''};
 }
+/* ---------- interest layers ----------
+   Extra themes on top of landmarks, each with its own toggle and story length.
+   tag: words that mark a place as part of the theme (in its title, Wikipedia description or Wikidata types)
+   rel: a Wikidata relation (filmed at, buried at…); search: words to look for in nearby Wikipedia articles (English only)
+   tale: sentences worth reading aloud for the theme */
+const GEO_RE = /\b(crater|volcan\w*|caldera|cinder cone|lava|cave|caverns?|canyon|gorge|waterfall|falls\b|natural arch|natural bridge|geyser|hot springs?|butte|mesa|hoodoo|rock formation|landform|sinkhole|petrified|fossil|sand dunes?|glacier|meteorite|badlands|slot canyon|spire|monolith)/i;
+const ENG_RE = /\b(bridge|viaduct|dam\b|tunnel|lighthouse|aqueduct|canal|railway line|railroad line|rail line|railroad grade|trestle|observatory|telescope|power (station|plant)|locks?\b|levee|spillway|funicular|incline|pipeline)/i;
+const ABAND_RE = /\b(abandoned|ghost town|ruins?\b|derelict|disused|deserted|abandoned (mine|mill|smelter|factory|prison|hospital|asylum|sanatorium|school|station|hotel|motel|military|air base|fort)|disused)/i;
+const ANCIENT_RE = /\b(archaeolog\w*|petroglyphs?|pictographs?|rock art|pueblo|cliff dwellings?|mounds?\b|earthworks?|ancestral|hohokam|anasazi|mogollon|sinagua|salado|prehistoric|pre-columbian|native american|indigenous|first nations|kiva|ball ?court)/i;
+const CRIME_RE = /\b(outlaws?|robbery|robbed|robbers?|heist|murder\w*|massacre|lynch\w*|shoot-?out|gunfight|bandits?|gangs?ter|gang\b|prison|penitentiary|jail|bootlegg\w*|speakeasy|kidnapp\w*|assassinat\w*|serial killer|mobsters?|mafia|hanged|hanging|posse|wanted|manhunt|crime)/i;
+const DIS_RE = /\b(disaster|shipwrecks?|wrecked|sank|sinking|explosion|exploded|flood(ed|ing)?|tornado|hurricane|cyclone|earthquake|great fire|burned down|wildfire|blizzard|derail\w*|plane crash|air crash|collapsed?|cave-in|avalanche|landslide|dust storm|haboob|heat wave|tsunami)/i;
+const LAYERS = [
+  {id:'film', name:'Filming locations', stamp:'FILMED HERE', c:'gold', rel:'film', blurb:'Places where films and TV shows were shot. From Wikidata.'},
+  {id:'pop', name:'Pop culture settings', stamp:'POP CULTURE', c:'gold', rel:'pop', blurb:'Places where books, films and shows are set. Towns you enter mention them too. From Wikidata.'},
+  {id:'people', name:'Notable figures', stamp:'NOTABLE', c:'gold', rel:'people', blurb:'Memorials, statues and homes of famous people. From Wikidata.'},
+  {id:'rest', name:'Birthplaces and resting places', stamp:'RESTING PLACE', c:'ox', rel:'rest', tag:/\b(birthplace|boyhood home|childhood home|grave of|tomb of|mausoleum)/i, blurb:'Graves of famous people and birthplace houses. When you enter a town, hear who was born there.'},
+  {id:'folk', name:'Folklore, legends and cryptids', stamp:'LEGEND', c:'red', search:'legend OR folklore OR "urban legend" OR cryptid OR bigfoot OR sasquatch OR "lost mine" OR "lost treasure" OR monster OR llorona', tale:/legend|folklore|folk tale|cryptid|bigfoot|sasquatch|monster|creature|lost (mine|treasure|gold)|said to|is believed|myth|tale of|sighting|curse/i, blurb:'Local legends, lost mines, monsters and cryptids, from Wikipedia articles that tell them. English only.'},
+  {id:'geo', name:'Geological wonders', stamp:'GEOLOGY', c:'rule', tag:GEO_RE, blurb:'Craters, canyons, caves, volcanoes, waterfalls and strange rocks.'},
+  {id:'odd', name:'Roadside oddities and records', stamp:'ODDITY', c:'rule', search:'"roadside attraction" OR "world\'s largest" OR "world record" OR novelty OR quirky OR kitsch OR "largest of its kind"', tale:/roadside|world's (largest|tallest|oldest|smallest|longest|biggest|only)|largest|tallest|record|novelty|quirky|kitsch|giant|oddit|unusual/i, partial:'Partial: no open database of roadside attractions or world records exists, so this only finds ones with a Wikipedia article.', blurb:'Giant statues, odd attractions and record holders. English only.'},
+  {id:'crime', name:'Outlaws, heists and true crime', stamp:'OUTLAW', c:'teal', tag:CRIME_RE, search:'outlaw OR robbery OR heist OR murder OR shootout OR gunfight OR bandit OR gangster OR lynching OR bootlegger', tale:CRIME_RE, blurb:'Robberies, shootouts, old jails and famous crimes, with that part of the story read aloud.'},
+  {id:'eng', name:'Engineering feats', stamp:'ENGINEERING', c:'rule', tag:ENG_RE, blurb:'Bridges, dams, tunnels, railways, lighthouses and observatories.'},
+  {id:'aband', name:'Abandoned places', stamp:'ABANDONED', c:'mute', tag:ABAND_RE, blurb:'Ghost towns, ruins and buildings left behind.'},
+  {id:'ancient', name:'Indigenous heritage and archaeology', stamp:'ANCIENT', c:'teal', tag:ANCIENT_RE, blurb:'Archaeological sites, rock art, pueblos, mounds and Indigenous history.'},
+  {id:'food', name:'Food, drink and invention origins', stamp:'ORIGINS', c:'gold', search:'invented OR "was invented" OR originated OR "first made" OR "first served" OR "birthplace of the" OR "first brewed"', tale:/invent\w*|originat\w*|first (made|served|brewed|produced|created|sold|built)|birthplace of the|recipe|patent\w*/i, partial:'Partial: no open database of food and invention origins exists, so this only finds places whose Wikipedia article says so.', blurb:'Where a famous dish, drink or invention came from. English only.'},
+  {id:'disaster', name:'Disasters and extreme weather', stamp:'DISASTER', c:'teal', tag:DIS_RE, search:'disaster OR explosion OR flood OR tornado OR shipwreck OR earthquake OR "great fire" OR derailment OR collapse', tale:DIS_RE, blurb:'Floods, fires, wrecks, storms and explosions, with that part of the story read aloud.'},
+];
+const LAYER_BY = Object.fromEntries(LAYERS.map(l => [l.id, l]));
+for (const l of LAYERS) { if (!(l.id in S.sources)) S.sources[l.id] = false; if (!S.lens[l.id]) S.lens[l.id] = l.tale ? 'medium' : 'short'; }
+const layerOn = id => !!S.sources[id] && (!LAYER_BY[id].search || LAYER_BY[id].tag || LAYER_BY[id].rel || S.lang === 'en');
+const anyLayerOn = () => LAYERS.some(l => layerOn(l.id));
+const layersOf = p => (p.layers || []).filter(layerOn);
+// tag a place with every switched-on layer whose words match it
+function tagLayers(p){
+  const text = p.title + ' ' + (p.desc || '') + ' ' + (p.types || '');
+  for (const l of LAYERS) if (l.tag && layerOn(l.id) && l.tag.test(text) && !(l.id === 'aband' && /demolished|destroyed/i.test(text))) addLayer(p, l.id);
+}
+function addLayer(p, id, extra){
+  p.layers = p.layers || [];
+  if (!p.layers.includes(id)) p.layers.push(id);
+  if (extra) { p.lx = p.lx || {}; for (const [k, v] of Object.entries(extra)) p.lx[k] = [...new Set([...(p.lx[k] || []), ...v])]; }
+}
+const listNames = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+// what's said before the story, for the layers that found it
+function layerPrefix(p){
+  const x = p.lx || {}, out = [], on = layersOf(p);
+  if (on.includes('film') && x.films) { const f = x.films.slice(0, 3); out.push(`${listNames(f)} ${f.length > 1 ? 'were' : 'was'} filmed here.`); }
+  if (on.includes('pop') && x.set) { const f = x.set.slice(0, 3); out.push(`${listNames(f)} ${f.length > 1 ? 'are' : 'is'} set here.`); }
+  if (on.includes('people') && x.mem) out.push(`A tribute to ${listNames(x.mem.slice(0, 3))}.`);
+  if (on.includes('people') && x.lived) out.push(`${listNames(x.lived.slice(0, 3))} lived here.`);
+  if (on.includes('rest') && x.graves) out.push(`Resting place of ${listNames(x.graves.slice(0, 3))}.`);
+  return out.join(' ');
+}
+const wdq = async (q) => {
+  const r = await fetch('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), {headers:{Accept:'application/sparql-results+json'}});
+  if (!r.ok) throw new Error('Wikidata HTTP ' + r.status);
+  return (await r.json()).results.bindings;
+};
+const around = (at, km) => `SERVICE wikibase:around { ?i wdt:P625 ?coord. bd:serviceParam wikibase:center "Point(${at.lon} ${at.lat})"^^geo:wktLiteral; wikibase:radius "${km}". }
+  ?article schema:about ?i; schema:isPartOf <https://${S.lang}.wikipedia.org/>.`;
+const REL_Q = {
+  film: `?w wdt:P915 ?i; wikibase:sitelinks ?sl. FILTER(?sl > 5) ?w rdfs:label ?n. FILTER(LANG(?n) = "en")`,
+  pop: `?w wdt:P840 ?i; wikibase:sitelinks ?sl. FILTER(?sl > 5) ?w rdfs:label ?n. FILTER(LANG(?n) = "en")`,
+  people: [`?i wdt:P547 ?w. BIND("mem" AS ?k) ?w wdt:P31 wd:Q5; wikibase:sitelinks ?sl. FILTER(?sl > 8) ?w rdfs:label ?n. FILTER(LANG(?n) = "en")`,
+    `?w wdt:P551 ?i. BIND("lived" AS ?k) ?w wdt:P31 wd:Q5; wikibase:sitelinks ?sl. FILTER(?sl > 8) ?w rdfs:label ?n. FILTER(LANG(?n) = "en")`],
+  rest: `?w wdt:P119 ?i; wikibase:sitelinks ?sl. FILTER(?sl > 4) ?w rdfs:label ?n. FILTER(LANG(?n) = "en")`
+};
+const REL_KEY = {film:'films', pop:'set', rest:'graves'};
+const titleOf = b => decodeURIComponent(b.article.value.split('/wiki/')[1] || '').replace(/_/g, ' ');
+const pointOf = b => { const m = /Point\(([-\d.e]+) ([-\d.e]+)\)/.exec(b.coord.value); return m ? {lat:+m[2], lon:+m[1]} : null; };
+function layerPlace(map, b, desc){
+  const title = titleOf(b), at = pointOf(b); if (!title || !at) return null;
+  if (!map.has(title)) map.set(title, {key:'wd:' + S.lang + ':' + title, src:'layer', title, desc:desc || '', lat:at.lat, lon:at.lon, length:12000, views:500, assess:[], thumb:'', layers:[]});
+  return map.get(title);
+}
+async function layersNearby(at, radius){
+  const km = (Math.min(10000, radius * 1.5) / 1000).toFixed(1), map = new Map(), jobs = [];
+  // one query for the types of everything nearby, for the layers that go by type
+  if (LAYERS.some(l => l.tag && layerOn(l.id))) jobs.push(wdq(`SELECT ?article (SAMPLE(?coord) AS ?coord) (SAMPLE(?d) AS ?desc) (GROUP_CONCAT(DISTINCT ?tl; separator=", ") AS ?types) (SAMPLE(?ul) AS ?use) WHERE {
+  ${around(at, km)}
+  OPTIONAL { ?i schema:description ?d. FILTER(LANG(?d) = "en") }
+  OPTIONAL { ?i wdt:P31 ?t. ?t rdfs:label ?tl. FILTER(LANG(?tl) = "en") }
+  OPTIONAL { ?i wdt:P5817 ?u. ?u rdfs:label ?ul. FILTER(LANG(?ul) = "en") }
+} GROUP BY ?article LIMIT 500`).then(rows => { for (const b of rows) {
+      const types = (b.types ? b.types.value : '') + (b.use ? ', ' + b.use.value : '');
+      const probe = {title:titleOf(b), desc:b.desc ? b.desc.value : '', types};
+      tagLayers(probe);
+      if (!probe.layers) continue;
+      const p = layerPlace(map, b, probe.desc); if (!p) continue;
+      p.types = types; probe.layers.forEach(id => addLayer(p, id));
+    } }));
+  for (const l of LAYERS) if (l.rel && layerOn(l.id)) for (const pat of [].concat(REL_Q[l.rel])) jobs.push(wdq(`SELECT ?article ?coord ?n ?k ?sl WHERE {
+  ${around(at, km)}
+  ${pat}
+} ORDER BY DESC(?sl) LIMIT 150`).then(rows => { for (const b of rows) {
+      const p = layerPlace(map, b); if (!p) continue;
+      addLayer(p, l.id, {[REL_KEY[l.id] || (b.k && b.k.value) || 'mem']:[b.n.value]});
+    } }));
+  // search layers: Wikipedia articles nearby that use the theme's words
+  const kmS = Math.max(1, Math.round(Math.min(10000, radius * 1.5) / 1000));
+  for (const l of LAYERS) if (l.search && layerOn(l.id) && S.lang === 'en') jobs.push(api({
+      generator:'search', gsrsearch:`${l.search} nearcoord:${kmS}km,${at.lat},${at.lon}`, gsrlimit:20, gsrnamespace:0,
+      prop:'info|description|coordinates|pageviews|pageimages', piprop:'thumbnail', pithumbsize:400, pilimit:20, colimit:20, pvipdays:30
+    }).then(j => { for (const pg of (j.query && j.query.pages) || []) {
+      const c = pg.coordinates && pg.coordinates[0]; if (!c || pg.missing) continue;
+      if (!map.has(pg.title)) map.set(pg.title, {key:'en:' + pg.pageid, src:'layer', title:pg.title, desc:pg.description || '', lat:c.lat, lon:c.lon,
+        length:pg.length || 0, views:Object.values(pg.pageviews || {}).reduce((a, b) => a + (b || 0), 0), assess:[], thumb:pg.thumbnail && pg.thumbnail.source || '', layers:[]});
+      addLayer(map.get(pg.title), l.id);
+    } }));
+  const res = await Promise.allSettled(jobs);
+  if (jobs.length && res.every(r => r.status === 'rejected')) throw res[0].reason;
+  res.filter(r => r.status === 'rejected').forEach(r => console.warn('Roadlore layer failed', r.reason));
+  return [...map.values()];
+}
+// for a themed layer: a short intro, then the sentences of the article that tell that part of the story
+async function themedStory(p, re){
+  const s = await SOURCES[0].story(p);
+  const u = new URL(`https://${S.lang}.wikipedia.org/w/api.php`);
+  Object.entries({action:'query', format:'json', formatversion:2, origin:'*', prop:'extracts', explaintext:1, exsectionformat:'plain', titles:p.title, redirects:1}).forEach(([k, v]) => u.searchParams.set(k, v));
+  let full = '';
+  try { full = ((await (await fetch(u)).json()).query.pages[0].extract || '').replace(/\s+/g, ' '); } catch (e) {}
+  const intro = s.text.replace(/\s+/g, ' ');
+  const sents = full.match(/[^.!?]+[.!?]+(\s|$)/g) || [];
+  const hits = sents.filter(x => re.test(x) && !intro.includes(x.trim()));
+  if (!hits.length) return s;
+  return {text:(intro.split(/(?<=[.!?])\s/).slice(0, 2).join(' ') + ' ' + hits.slice(0, 6).join('')).trim(), url:s.url};
+}
+// towns: who was born there and what's set there, for the welcome
+async function townLayerLines(qid){
+  const out = [];
+  const top = async (pat) => (await wdq(`SELECT ?n WHERE { ${pat} ?w wikibase:sitelinks ?sl. ?w rdfs:label ?n. FILTER(LANG(?n) = "en") } ORDER BY DESC(?sl) LIMIT 3`)).map(b => b.n.value);
+  try { if (layerOn('rest')) { const n = await top(`?w wdt:P19 wd:${qid}; wdt:P31 wd:Q5.`); if (n.length) out.push(`Born here: ${listNames(n)}.`); } } catch (e) {}
+  try { if (layerOn('pop')) { const n = await top(`?w wdt:P840 wd:${qid}.`); if (n.length) out.push(`It's the setting of ${listNames(n)}.`); } } catch (e) {}
+  return out.join(' ');
+}
 // a place is playable if any source that found it is switched on
 function sourceOn(p){
+  if (layersOf(p).length) return true;
+  if (p.src === 'layer') return false;
   if (p.src === 'shadow') return S.sources.ghost && S.sources.shadow;
   if (p.haunted && S.sources.ghost) return true;
   if (p.src === 'ghost') return p.alsoWp ? S.sources.wp : false;
@@ -878,6 +1020,14 @@ async function fetchNearby(){
       if (r.status !== 'fulfilled') { console.warn('Roadlore source failed', r.reason); continue; }
       ok = true;
       for (const p of r.value) {
+        if (p.src === 'layer') { // themes: add to the place we already know, or keep as a new place
+          const twin = candidates.get(p.key) || [...candidates.values()].find(q => q.title === p.title);
+          if (twin) { p.layers.forEach(id => addLayer(twin, id, p.lx)); if (p.types) twin.types = p.types; twin.base = baseScore(twin); continue; }
+        } else {
+          const twin = [...candidates.values()].find(q => q.src === 'layer' && q.title === p.title);
+          if (twin) { candidates.delete(twin.key); p.layers = twin.layers; p.lx = twin.lx; p.types = twin.types; }
+        }
+        tagLayers(p);
         const had = candidates.get(p.key);
         if (had) { // same article from two sources: keep one, remember it's haunted
           if (p.haunted && !had.haunted) { had.haunted = p.haunted; had.alsoWp = had.src === 'wp'; had.src = 'ghost'; had.base = baseScore(had); }
@@ -897,6 +1047,7 @@ async function fetchNearby(){
         candidates.set(p.key, p);
       }
     }
+    if (anyLayerOn()) for (const q of candidates.values()) { const n = (q.layers || []).length; tagLayers(q); if ((q.layers || []).length !== n) q.base = baseScore(q); }
     if (!ok) throw new Error('all sources failed');
     lastFetchPos = at; lastFetchAt = Date.now();
     setGps(true);
@@ -907,11 +1058,13 @@ async function fetchNearby(){
     renderNext();
   }
 }
-const fetchStory = p => (p.src === 'shadow' ? srcOf(p) : p.haunted && S.sources.ghost ? SOURCES[1] : p.src === 'ghost' ? SOURCES[0] : srcOf(p)).story(p);
+const LAYER_SRC = () => SOURCES.find(s => s.id === 'layer');
+const fetchStory = p => (p.src === 'shadow' ? srcOf(p) : p.haunted && S.sources.ghost ? SOURCES[1] : layersOf(p).some(id => LAYER_BY[id].tale) ? LAYER_SRC() : p.src === 'ghost' || p.src === 'layer' ? SOURCES[0] : srcOf(p)).story(p);
 // which length applies to a place: its interest, then any shorter topic setting (landmarks only)
 function lengthFor(p){
   if (p.event && p.event.year && S.sources.events) return S.lens.events;
   if (p.haunted && S.sources.ghost) return S.lens.ghost;
+  if (p.layers && layersOf(p).length) return S.lens[layersOf(p)[0]] || 'short';
   let len = S.lens.wp;
   const text = p.title + ' ' + (p.desc || '') + ' ' + (p.assess || []).map(a => a.project).join(' ');
   for (const t of TOPICS) {
@@ -1172,19 +1325,20 @@ async function play(p, side){
   current.url = story.url;
   const where = direction(p);
   const ev = p.event && S.sources.events ? eventWhen(p) : '';
+  const lp = layerPrefix(p);
   const pre = `${p.unverified ? 'A reported haunting. ' : p.haunted ? 'A haunted place. ' : ''}${ev ? 'A moment in history. ' + ev + ': ' : ''}`;
   const intro = side ? `${pre}On your ${side} is ${p.title}. `
     : `${pre}${p.title}, ${spokenDist(p.d)}${where && p.d >= 60 ? ' ' + where : ''}. `;
   if (!side && !p.event && p.d > PASS[activeMode()] * 2) farTold.add(keyOf(p)); else passed.add(keyOf(p));
   saveHistory(current);
   renderNow();
-  speak(intro + current.text, () => { quietUntil = Date.now() + S.gap*1000; current && (current.done = true); renderNow(); });
+  speak(intro + (lp ? lp + ' ' : '') + current.text, () => { quietUntil = Date.now() + S.gap*1000; current && (current.done = true); renderNow(); });
   slidesFor(p);
 }
 function saveHistory(p){
   const old = history.find(h => h.key === keyOf(p));
   history = history.filter(h => h.key !== keyOf(p));
-  history.unshift({fav:!!(old && old.fav), key:keyOf(p), src:p.src, title:p.title, desc:p.desc, url:p.url, thumb:p.thumb, cls:p.cls||'', haunted:p.haunted||0, event:p.event||null, at:Date.now(), lat:p.lat, lon:p.lon, text:p.text, region:curState||'', cc:curCountry||'', otd:!!(p.event && S.sources.events && onThisDay(p))});
+  history.unshift({fav:!!(old && old.fav), key:keyOf(p), src:p.src, title:p.title, desc:p.desc, url:p.url, thumb:p.thumb, cls:p.cls||'', haunted:p.haunted||0, event:p.event||null, at:Date.now(), lat:p.lat, lon:p.lon, text:p.text, region:curState||'', cc:curCountry||'', otd:!!(p.event && S.sources.events && onThisDay(p)), layer:layersOf(p)[0] || ''});
   noteDay();
   trimHistory();
   store.set('history', history);
@@ -1280,6 +1434,7 @@ async function queueWelcome(kind, name){
       if (pop) { text += ` Population ${fmtPop(pop)}.`; sub = 'Population ' + fmtPop(pop); }
       if (f.year) { text += f.year < 0 ? ` Founded in ${-f.year} BC.` : ` Founded in ${f.year}.`; sub += (sub ? ' · ' : '') + 'founded ' + (f.year < 0 ? -f.year + ' BC' : f.year); }
       if (wp && sameName) { areaTitles.add(norm(wp.title)); const w = await wpIntro(wp.lang, wp.title, 3); url = w.url; const sents = w.text.match(/[^.!?]+[.!?]+(\s|$)/g) || []; const more = sents.slice(1, 3).join('').trim(); if (more) text += ' ' + more; }
+      if (tags.wikidata && (layerOn('rest') || layerOn('pop'))) { const extra = await townLayerLines(tags.wikidata); if (extra) text += ' ' + extra; }
     } else if (wp && sameName) {
       areaTitles.add(norm(wp.title));
       const w = await wpIntro(wp.lang, wp.title, 2); url = w.url;
@@ -1494,22 +1649,22 @@ function renderMilestones(){
 /* Stamp icons: simple line drawings on a 24-unit box centred at 0,0. Stroke is set by the parent. */
 const STAMP_ICONS = {
   museum:'M-10 8h20M-9 5h18M-8 -4v9M-3 -4v9M3 -4v9M8 -4v9M-10 -5l10-6 10 6z',
-  theatre:'M-10 -8h9v5a4.5 4.5 0 0 1-9 0zM1 -5h9v5a4.5 4.5 0 0 1-9 0zM-7.5 -3.5h.1M-3.5 -3.5h.1M-7 0q1.5 1.5 3 0M3.5 -.5h.1M7.5 -.5h.1M4 4q1.5-1.5 3 0',
+  theatre:'M-12 -11h11v8a5.5 5.5 0 0 1-11 0zM-9.5 -7.5h1.5M-5 -7.5h1.5M-9.5 -2.5q3 2.5 6 0M1 -3h11v8a5.5 5.5 0 0 1-11 0zM3.5 0l2 1M9.5 0l-2 1M4 6.5q2.5-2.5 5 0',
   church:'M-7 10V0l7-6 7 6v10zM0 -6v-5M-2 -9h4M-2 10V5h4v5',
   mission:'M-10 10V-2h6v-4h8v4h6v12zM-1 -6v-4h2v4M-4 2a1 1 0 0 1 2 0v3h-2zM2 2a1 1 0 0 1 2 0v3h-2zM-1 10V6h2v4',
-  bridge:'M-11 -3h22M-11 -3q11 12 22 0M-7 -3v8M7 -3v8M0 -3v5M-11 5h22',
-  dam:'M-10 -9l4 18h12l4-18M-6 -9v18M-11 -2q2-2 4 0M7 3q2-2 4 0M7 7q2-2 4 0',
+  bridge:'M-12 4h24M-6 4V-9M6 4V-9M-12 -3Q-9 -2 -6 -9Q0 1 6 -9Q9 -2 12 -3M-3 4V-5M0 4V-4M3 4V-5M-9 4v-4.5M9 4v-4.5M-11 8.5q2-1.5 4 0t4 0t4 0t4 0t4 0',
+  dam:'M-12 10h24M-3 10V-8h3l8 18M-4 -8h5M-12 -5q1.5-1 3 0t3 0t3 0M-12 -1q1.5-1 3 0t3 0t3 0M-12 3q1.5-1 3 0t3 0t3 0M-12 7q1.5-1 3 0t3 0t3 0M7 7.5q1.5-1 3 0t2 0M1 -4v3M2.5 0v3',
   tunnel:'M-10 9v-7a10 10 0 0 1 20 0v7M-5 9v-6a5 5 0 0 1 10 0v6M-11 9h22',
   lighthouse:'M-4 10l1.5-14h5L4 10zM-3 -4h6M-2 -4v-3h4v3M-5 10h10M4 -7l6-2M4 -5l6 2',
   train:'M-8 4V-6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3V4zM-8 -1h16M-4 4l-3 6M4 4l3 6M-4 1h.1M4 1h.1',
-  mine:'M-9 9L6 -6M2 -10q8 0 9 9M-1 -9q-4 3-2 7',
+  mine:'M-10 10L4 -4M-6 -9Q3 -10 11 -1L9 0Q3 -6 -5 -7z',
   mountain:'M-11 9L-3 -6l4 6 3-4 7 13zM-5 -2l2 1 2-2',
   canyon:'M-11 -8v6h4v5h3v6M11 -8v4h-3v6h-4v7M-4 9q4-3 8 0',
   volcano:'M-11 9l7-12h8l7 12zM-4 -3q4 2 8 0M-2 -6l-1-4M2 -6l1-4M0 -6v-5',
   waterfall:'M-10 -9h20M-6 -9v14M-2 -9v18M2 -9v14M6 -9v18M-10 9h20',
   cave:'M-11 9q1-16 11-16t11 16zM-5 9q0-8 5-8t5 8',
-  cactus:'M0 10V-9a2 2 0 0 1 4 0v19M-6 -2v2a3 3 0 0 0 3 3h3M8 -4v4a3 3 0 0 1-3 3H4M-9 10h20',
-  tree:'M0 10V2M0 2l-7 0 7-12 7 12zM-5 -3h10',
+  cactus:'M-11 10h22M-2 10V-8a2.5 2.5 0 0 1 5 0V10M-2 3h-4a3 3 0 0 1-3-3v-4a1.5 1.5 0 0 1 3 0v4h4M3 0h3a2 2 0 0 0 2-2v-5a1.5 1.5 0 0 1 3 0v5a5 5 0 0 1-5 5h-3M.5 -7v16M-2 -5h-1M-2 6h-1M3 -3h1M3 7h1M-9 -2h-1M11 -5h1',
+  tree:'M-1.5 10l.5-8M1.5 10l-.5-8M0 4l-3-3M0 3l3-3M-9 10h18M-5 1a4 4 0 0 1-2-7a5 5 0 0 1 5-5a5 5 0 0 1 8 1a4.5 4.5 0 0 1 2 8a3.5 3.5 0 0 1-4 3h-6a3.5 3.5 0 0 1-3-0z',
   park:'M-6 10V5M-6 5a5 5 0 1 1 0-10a5 5 0 1 1 0 10M5 10V3M5 3a3.5 3.5 0 1 1 0-7a3.5 3.5 0 1 1 0 7M-11 10h22',
   water:'M-11 -2q3-3 5.5 0t5.5 0 5.5 0 5.5 0M-11 4q3-3 5.5 0t5.5 0 5.5 0 5.5 0',
   fort:'M-10 10V-6h4v3h3v-3h6v3h3v-3h4v16zM-2 10V4h4v6',
@@ -1518,83 +1673,82 @@ const STAMP_ICONS = {
   food:'M-6 -10v8a3 3 0 0 0 6 0v-8M-3 -10v20M6 10V-10q-4 4-4 10h4',
   drink:'M-7 -9h14l-2 19h-10zM-6.5 -4h13M10 -10l-4 6',
   school:'M-11 -3l11-5 11 5-11 5zM-6 0v5q6 4 12 0V0M11 -3v7',
-  library:'M-9 -9h7v19h-7zM-2 -9h7v19h-7zM6 -8l5 1-3 18-5-1',
+  library:'M0 -6q-5-3-11-2v15q6-1 11 2q5-3 11-2V-8q-6-1-11 2zM0 -6v15M-8 -3q3-.5 6 1M-8 0q3-.5 6 1M-8 3q3-.5 6 1M2 -2q3-1.5 6-1M2 1q3-1.5 6-1M2 4q3-1.5 6-1',
   stadium:'M-11 0a11 5 0 0 0 22 0a11 5 0 0 0-22 0M-11 0v4a11 5 0 0 0 22 0V0M-5 0a5 2 0 0 0 10 0a5 2 0 0 0-10 0',
   cemetery:'M-6 10V-3a6 6 0 0 1 12 0v13zM0 -5v7M-3 -2h6M-10 10h20',
   monument:'M-3 -11l3-2 3 2v18h-6zM-6 7h12v3h-12z',
-  statue:'M0 -10a2.5 2.5 0 1 1 0 .1M-3 -5h6l-1 7h-4zM-2 2v4M2 2v4M-5 6h10v4h-10zM3 -5l4-5',
+  statue:'M-7 11h14M-5.5 11V6h11v5M-6.5 6h13M-2 -9a2 2 0 1 0 4 0a2 2 0 1 0-4 0M-2.5 6l.5-13h4l.5 13M2 -5l3-5M4 -12l2 0 -1 2zM-2 -3l-2 3',
   tower:'M-5 10V-6l5-5 5 5v16M-5 -1h10M-5 4h10M-2 -4h.1M2 -4h.1M-2 1h.1M2 1h.1M-2 7h.1M2 7h.1',
   observatory:'M-9 10V2h18v8M-9 2a9 9 0 0 1 18 0M-2 -6l4-4M-1 10V6h2v4',
   plane:'M-11 1l9-1 6-9h3l-3 9 6 0 2-3h2l-1 4 1 4h-2l-2-3-6 0 3 9h-3l-6-9-9-1z',
   ship:'M-10 4h20l-3 6h-14zM-6 4v-6h12v6M0 -2v-9M0 -11l6 4H0',
-  anchor:'M0 -9a2 2 0 1 1 0 .1M0 -7v17M-5 -3h10M-9 3q1 7 9 7t9-7M-11 4l2-2 2 2M7 4l2-2 2 2',
+  anchor:'M-2 -9a2 2 0 1 0 4 0a2 2 0 1 0-4 0M0 -7v17M-5 -4h10M-9 3q1 7 9 7t9-7M-9 3l-1.5 2.5M-9 3l2.5 1M9 3l1.5 2.5M9 3l-2.5 1',
   battle:'M-10 -10l16 16M6 6l3 3M4 9l5-5M10 -10l-16 16M-6 6l-3 3M-4 9l-5-5',
-  cannon:'M-10 0l14-5 2 5-14 5zM-4 4a4 4 0 1 0 .1 0M-11 10h14',
+  cannon:'M-12 -1l15-8 3 5-15 8zM3 -9l1 -1.5 3 5-1.5 .5M-8 4a6 6 0 1 0 12 0a6 6 0 1 0-12 0M-2 -2v12M-8 4h12M-6.2 -.2l8.4 8.4M2.2 -.2l-8.4 8.4M-12 10.5h24M6 9a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M9 9a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M7.5 6.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0',
   fire:'M0 10a7 7 0 0 1-7-7c0-6 7-6 5-13 5 3 9 8 9 13a7 7 0 0 1-7 7zM0 10a3 3 0 0 1-3-3c0-3 3-3 3-6 2 2 3 4 3 6a3 3 0 0 1-3 3z',
   storm:'M-6 2a5 5 0 0 1 1-10 6 6 0 0 1 11 1 4 4 0 0 1 0 9zM0 2l-3 5h4l-2 5',
   tornado:'M-10 -9h20M-8 -5h15M-5 -1h10M-3 3h6M-1 7h3M0 10h1',
   quake:'M-11 0h4l2-5 3 10 3-12 3 9 2-2h5',
   flood:'M-8 -2V-8l8-5 8 5v6M-11 2q3-3 5.5 0t5.5 0 5.5 0 5.5 0M-11 7q3-3 5.5 0t5.5 0 5.5 0 5.5 0',
-  crime:'M0 -11l2.6 5.4 5.9.9-4.3 4.1 1 5.9L0 2.6l-5.2 2.7 1-5.9-4.3-4.1 5.9-.9zM0 2.6V10M-4 10h8',
+  crime:'M-9 -11h18v22h-18zM-4.5 -11v22M0 -11v22M4.5 -11v22M-9 -4h18M-9 4h18',
   outlaw:'M-11 0q0-3 4-3h14q4 0 4 3-4 3-11 3t-11-3zM-6 -3l1-6q5-2 10 0l1 6',
-  film:'M-10 -3h20v13h-20zM-10 -3l2-6h18l-2 6M-4 -9l-2 6M2 -9l-2 6M8 -9l-2 6',
+  film:'M-10 -1h13v9h-13zM-10 -6a3 3 0 1 0 6 0a3 3 0 1 0-6 0M-3 -6.5a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0M3 2l8-3v10l-8-3M-6 8l-3 3M-4 8l3 3',
   book:'M0 -7q-5-3-10-2v17q5-1 10 2 5-3 10-2V-9q-5-1-10 2zM0 -7v17',
-  person:'M0 -10a4 4 0 1 1 0 .1M-8 10a8 8 0 0 1 16 0',
+  person:'M-4 -6a4 4 0 1 0 8 0a4 4 0 1 0-8 0M-9 10v-2a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v2',
   cradle:'M-9 0h18a9 9 0 0 1-18 0zM-7 9l-2 2M7 9l2 2M-9 0q0-8 9-8M3 -5a2 2 0 1 1 0 .1',
   ghost:'M-7 9v-9a7 7 0 0 1 14 0v9l-3.5-2.5L0 9l-3.5-2.5zM-2.5 -1h.1M2.5 -1h.1',
   candle:'M-3 -2h6v11h-6zM0 -2v-3M0 -12c2.5 2.5 2 4.5 0 6-2-1.5-2.5-3.5 0-6z',
-  hourglass:'M-6 -9h12M-6 9h12M-5 -9c0 6 10 6 10 9s-10 3-10 9M5 -9c0 6-10 6-10 9s10 3 10 9',
-  scroll:'M-8 -8h13a3 3 0 0 1 0 6H-5M-8 -8a3 3 0 0 0 0 6h3v10h13v-12M-2 2h7M-2 6h7',
+  hourglass:'M-9 -10h18M-9 10h18M-8 -10v20M8 -10v20M-6 -10v2q0 4 5 7.2v1.6q-5 3.2-5 7.2v2M6 -10v2q0 4-5 7.2v1.6q5 3.2 5 7.2v2M-3.5 8q3.5-3 7 0zM0 1v4M-4 -6h8',
+  scroll:'M-9 -10h16a2 2 0 0 1 0 4h-16a2 2 0 0 1 0-4zM-9 6h16a2 2 0 0 1 0 4h-16a2 2 0 0 1 0-4zM-7 -6v12M7 -6v12M-4 -3h8M-4 0h8M-4 3h5',
   flag:'M-7 11V-10M-7 -9h14l-3 5 3 5h-14',
   spiral:'M0 0a1.5 1.5 0 0 1 3 0 3 3 0 0 1-6 0 4.5 4.5 0 0 1 9 0 6 6 0 0 1-12 0 7.5 7.5 0 0 1 15 0',
   pueblo:'M-11 10V2h5v-5h6v-5h6v5h5v13zM-8 6h2M-1 1h2M5 -4h2M5 6h2',
-  ruins:'M-10 10V-4h4v14M-2 10V0h4v10M6 10V-8h4v18M-11 10h22M-10 -4l3-2M6 -8l4 1',
+  ruins:'M-11 10h22M-9 10V-6M-6 10V-6M-7.5 -6v16M-11 -8h7l1 2h-9zM-1.5 10V-1l1-1 1 1.5 1-2 1 1.5V10M3 10V5l1-1 1 1.5 1-1V10M7 10v-2.5h4.5V10',
   ghosttown:'M-9 10V0l9-8 9 8v10zM-5 3h3v3h-3zM2 3l3 2-1 1M-1 -6l2 4',
-  footprint:'M-1 10q-6 0-5-7t4-9q4 0 4 8t-3 8zM3 -9a1.5 1.5 0 1 1 0 .1M6 -7a1.2 1.2 0 1 1 0 .1M8 -4a1 1 0 1 1 0 .1',
-  eye:'M-11 0q11-11 22 0-11 11-22 0zM0 -3a3 3 0 1 1 0 6 3 3 0 0 1 0-6',
-  giant:'M-3 -11h6v4h-6zM-5 -7h10v9h-10zM-4 2v9M4 2v9M-5 -5l-4 6M5 -5l4 6M-11 11h22',
-  bulb:'M-3 6h6M-2 9h4M-3 6q0-3-2-5a6 6 0 1 1 10 0q-2 2-2 5',
+  footprint:'M-2 11c-3 0-4-2.5-3.5-5.5s-1-5-.5-7.5S-3.5-5 0-5s4.5 2 4 5-1.5 4-1 6.5-.5 4.5-5 4.5zM-4 -9a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0M0 -9.5a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0M3 -8.3a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0-2.2 0M5 -6.5a1 1 0 1 0 2 0a1 1 0 1 0-2 0M6.2 -4.2a.8.8 0 1 0 1.6 0a.8.8 0 1 0-1.6 0',
+  eye:'M-11 10L-6 1h12l5 9zM-4.5 -1L0 -10l4.5 9zM-2.5 -3.5q2.5-2.5 5 0q-2.5 2.5-5 0zM-.5 -3.5a.5.5 0 1 0 1 0a.5.5 0 1 0-1 0M-7 4.5h14M-3 1v3.5M3 1v3.5M0 4.5v5.5M-6 4.5v5.5M6 4.5v5.5M-7 -6l-2.5-1M7 -6l2.5-1M-5 -10l-2-1.5M5 -10l2-1.5M0 -12v-0',
+  giant:'M-2.5 -9a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M-3.5 -11.5h7M-4 -6h8l-1 8h-6zM-4 -5l-3 6M4 -5l3 -4M7 -9l0-2M-2 2v8M2 2v8M-3.5 10h3M.5 10h3M-12 10.5h24M5 10v-2l1-1.5h4l1 1.5v2zM-9 10v-2.5M-9.8 6.3a.8.8 0 1 0 1.6 0a.8.8 0 1 0-1.6 0',
+  bulb:'M-3 3c0-3-3.5-4-3.5-7.5a6.5 6.5 0 0 1 13 0c0 3.5-3.5 4.5-3.5 7.5zM-3 5h6M-3 7h6M-2 9.5h4M-1.5 3v-4l1.5-2 1.5 2v4',
   hospital:'M-9 -9h18v18h-18zM-2 -6h4v4h4v4h-4v4h-4v-4h-4v-4h4z',
-  zoo:'M0 3a4 4 0 0 1 4 4c0 2-2 3-4 3s-4-1-4-3a4 4 0 0 1 4-4M-6 -1a2 2 0 1 1 0 .1M6 -1a2 2 0 1 1 0 .1M-2.5 -6a2 2 0 1 1 0 .1M2.5 -6a2 2 0 1 1 0 .1',
-  garden:'M0 10V0M0 0a3 3 0 1 1 0-6 3 3 0 1 1 0 6M0 5q-5 0-6-4M0 7q4 0 5-3',
+  zoo:'M-11 9V0Q-11 -7 -3 -7H3Q9 -7 10 -2V6q0 3 2 3M-9 9V4M-5 4v5M3 4v5M6 4v5M-11 4H7M2 -5q-3 0-3 4 0 3 3 3M6 -3h.1M7 0l2 1M-11 0l-1 3',
+  garden:'M-8 -3a1 1 0 1 0 2 0a1 1 0 1 0-2 0M-7 -6v1.5M-7 0v-1.5M-10 -3h1.5M-4 -3h-1.5M-9 -5l1 1M-5 -5l-1 1M-9 -1l1-1M-5 -1l-1-1M-7 0v10M-7 5q-3-1-4-3q3 0 4 3M-2.5 -9v3a2.5 2.5 0 0 0 5 0v-3l-1.2 1.3L0 -9l-1.3 1.3zM0 -3.5V10M0 4q3-1 4-4q-3 0-4 4M0 6q-3-1-4-3M6 1a1 1 0 1 0 2 0a1 1 0 1 0-2 0M7 -2v1.5M7 4v-1.5M4 1h1.5M10 1h-1.5M7 4v6M7 7q2-1 3-3M-11 10h22',
   market:'M-10 -2l2-7h16l2 7zM-10 -2a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0M-8 1v9h16V1M-3 10V5h6v5',
-  radio:'M0 -2v12M-5 10l5-12 5 12M-4 -6a6 6 0 0 1 8 0M-7 -9a10 10 0 0 1 14 0',
-  road:'M-4 10l2-20M4 10l-2-20M0 7v-2M0 1v-2M0 -5v-2',
+  radio:'M-4 10L0 -6l4 16M-3.2 7h6.4M-2.3 3.5h4.6M-1.4 0h2.8M-3.2 7l5.5-3.5M3.2 7L-2.3 3.5M-2.3 3.5l3.7-3.5M2.3 3.5l-3.7-3.5M0 -6v-2M-1 -9a1 1 0 1 0 2 0a1 1 0 1 0-2 0M-4 -11a6 6 0 0 0 0 6M4 -11a6 6 0 0 1 0 6M-7 -12.5a9 9 0 0 0 0 9M7 -12.5a9 9 0 0 1 0 9M-7 10h14',
+  road:'M-9 -11h18q1 5-1 8 3 4 1 9-4 4-9 5-5-1-9-5-2-5 1-9-2-3-1-8zM-9 -6.5h18M-1.5 -3q-4 0-4 5v1a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M5 -3q-4 0-4 5v1a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0',
   star:'M0 -10l2.9 6 6.6.9-4.8 4.6 1.2 6.5L0 4.9l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z',
-  crater:'M-11 4a11 5 0 0 0 22 0a11 5 0 0 0-22 0M-6 4a6 2.5 0 0 0 12 0a6 2.5 0 0 0-12 0M4 -10l-3 6M7 -8l-2 4',
-  rock:'M-10 10l3-12 5-5 6 3 5 6 1 8zM-2 -7l1 7 6 2',
-  dinosaur:'M-10 6q2-8 8-8h5l3-4h4v3l-3 2v5l-2 6h-2l-1-4h-6l-1 4h-2l-1-4q-3 2-3 0z',
+  crater:'M-12 2h3q2 0 3-2 1-1 2 1 2 6 4 6t4-6q1-2 2-1 1 2 3 2h3M-3 9q3 1 6 0M6 -9a2 2 0 1 0 4 0a2 2 0 1 0-4 0M6.5 -7.5l-6 4M7.5 -6.5l-4 4M6 -9.5l-5 2',
+  rock:'M-10 9l-1-6 4-7 6-3 7 2 4 6-1 8zM-7 -4l3 5 5 1 5-3M-4 1l-1 8M6 1l1 8M3 4l2 3M5 3l2 3M-12 9h24M-12 8a1 1 0 0 0 2 0',
+  dinosaur:'M-12 5Q-7 3 -4 -1Q0 -4 4 -2L7 -8Q8 -11 10.5 -10.5L11 -9L8.5 -8L7 -1Q8 3 6 5V9H4V6H-1V9H-3V5Q-7 6 -12 5ZM9.5 -9.5h.1',
   power:'M2 -11l-9 13h7l-2 9 9-13H0z',
-  revolver:'M-11 -6h11v3h-11zM-11 -7v1M0 -8h6l2 3-1 3-1 1 2 8h-5l-1-7h-2zM3 -4a2 2 0 1 0 .1 0M6 -8l2-3M-1 -3q0 4 3 4',
+  revolver:'M-1 -6h12v3h-12M10 -6v-1M-5 -7h5v6h-5zM-5 -5h5M-5 -3h5M-5 -6l-2-2 1-1M-5 -1l-4 9q-.5 2 1.5 2h3l3-8M-1 -1q0 4 3 4 1 0 1-2M0 0l.5 2',
   wanted:'M-8 -11h16v22h-16zM-5 -8h10M0 -4a2.5 2.5 0 1 1 0 .1M-4 3a4 3 0 0 1 8 0M-5 6h10M-5 8.5h6',
   stagecoach:'M-9 -6h12v9h-12zM-11 -8h16M-6 -3h3v3h-3zM0 -3h2v3h-2zM-6 8a2.5 2.5 0 1 1 0 .1M2 8a2.5 2.5 0 1 1 0 .1M3 0l5 1 3-4M3 3h6',
   saloon:'M-10 10V-8h20v18M-10 -8l-1 -3h22l-1 3M-6 10V1h5v9M1 10V1h5v9M-6 4h5M1 4h5M-3 -5h6',
-  skull:'M-11 -7q3 4 7 3M11 -7q-3 4-7 3M-4 -4q4-2 8 0l-1 8q-1 5-3 6-2-1-3-6zM-2 1h.1M2 1h.1M-1 8h2',
   horseshoe:'M-6 9h-3l-1-9a10 10 0 0 1 20 0l-1 9h-3l1-9a6 6 0 0 0-12 0zM-8 -2h.1M8 -2h.1M-6 -7h.1M6 -7h.1',
   wagon:'M-10 2V-4q0-6 10-6t10 6v6zM-10 2h20M-4 -10v12M4 -10v12M-6 7a3 3 0 1 1 0 .1M6 7a3 3 0 1 1 0 .1',
-  goldpan:'M-11 -1h22l-3 6q-8 4-16 0zM-3 2h.1M1 1h.1M3 3h.1M8 -1l3-7',
-  windmill:'M-2 10l1-12h2l1 12M0 -4l-8-6M0 -4l8-6M0 -4l-6 7M0 -4l6 7M-5 10h10',
+  goldpan:'M-11 -2a11 3.5 0 1 0 22 0a11 3.5 0 1 0-22 0M-11 -2l3 7q8 4 16 0l3-7M-3 -2l1-1 1 1-1 1zM2 -1l1-1 1.5 1-1 1zM5 -10v3M3.5 -8.5h3M-6 -9v2M-7 -8h2',
+  windmill:'M-4 10L-1 1h2L4 10M-3.3 7h6.6M-2.5 4h5M-3.3 7l5.8-3M3.3 7l-5.8-3M-6 -5a6 6 0 1 0 12 0a6 6 0 1 0-12 0M-2 -5a2 2 0 1 0 4 0a2 2 0 1 0-4 0M0 -7v-4M0 -3v4M-2 -5h-4M2 -5h4M-1.4 -6.4l-2.9-2.9M1.4 -6.4l2.9-2.9M-1.4 -3.6l-2.9 2.9M1.4 -3.6l2.9 2.9M6 -5h3l2-3v6l-2-3M6 10h5v-2h-5z',
   bank:'M-10 10h20M-9 7h18M-8 -2v9M-3 -2v9M3 -2v9M8 -2v9M-10 -3l10-7 10 7zM0 -6a1.2 1.2 0 1 1 0 .1',
   hat:'M-11 2q0-2 4-2h14q4 0 4 2-4 3-11 3t-11-3zM-6 0l1-7q5-2 10 0l1 7M-6 -2h12',
-  cattle:'M-11 -8q1 5 6 5M11 -8q-1 5-6 5M-5 -3h10l-1 7q-1 5-4 6-3-1-4-6zM-2 6h.1M2 6h.1',
+  cattle:'M-4 -6q-5-1-8-5q2 5 7 6M4 -6q5-1 8-5q-2 5-7 6M-4 -6h8l-1 9q-1 4-3 4t-3-4zM-4 -5l-3 2 3 1M4 -5l3 2-3 1M-2.5 -2h.1M2.5 -2h.1M-1.5 5h.1M1.5 5h.1M-2.5 3.5q2.5-1 5 0M-2 -6q2 2 4 0',
   coffin:'M-3 -11h6l4 6-3 16h-8l-3-16zM0 -6v8M-3 -3h6',
-  humanskull:'M0 -11a8 8 0 0 1 8 8c0 3-1 4-3 5v4h-10v-4c-2-1-3-2-3-5a8 8 0 0 1 8-8zM-3.5 -3a2 2 0 1 1 0 .1M3.5 -3a2 2 0 1 1 0 .1M0 1l-1 2h2zM-2 6v-2M0 6v-2M2 6v-2',
+  humanskull:'M-8 -1a8 8 0 1 1 16 0c0 3-1.5 4.5-3 5v3h-10v-3c-1.5-.5-3-2-3-5zM-5 -1a2 2 0 1 0 4 0a2 2 0 1 0-4 0M1 -1a2 2 0 1 0 4 0a2 2 0 1 0-4 0M0 2l-1 2h2zM-3 7v-3M0 7v-3M3 7v-3M-4 7v3h8v-3',
   crystal:'M0 4a7 7 0 1 1 0-14 7 7 0 0 1 0 14zM-3 -6q1-2 3-2M-7 10h14l-2-5h-10z',
-  raven:'M-10 2q4-1 6-5 2-5 7-5 3 0 4 3l4 1-4 2q0 6-5 9l1 5M-1 9l-2 3M-10 2q5 3 11 1',
-  bat:'M0 -3l-2-3v4M0 -3l2-3v4M-2 -2q-4-3-9-1 2 2 1 5 3-1 4 2 2-3 6-1 0-3 0-5zM2 -2q4-3 9-1-2 2-1 5-3-1-4 2-2-3-6-1 0-3 0-5z',
+  raven:'M12 -5L8 -6Q6 -9 3 -7Q-2 -3 -6 2L-11 5L-6 5Q-2 5 1 4Q7 2 7 -3ZM0 4v4M3 3.5v4.5M-6 8h14M6.5 -5.5h.1M-4 2q4-1 7-5',
+  bat:'M-1.5 -3.5Q-2 3 0 5 2 3 1.5 -3.5M-1.5 -3.5l-.5-3 1.5 2 .5 0 1.5-2-.5 3M-1.5 -2Q-6 -6 -12 -4q2 2 1.5 5Q-9 0 -7.5 3Q-6 1 -4 3.5Q-3 1 -1.5 2M1.5 -2Q6 -6 12 -4q-2 2-1.5 5Q9 0 7.5 3Q6 1 4 3.5Q3 1 1.5 2',
   haunted:'M-10 10V-1l6-6 6 6v11zM2 10V-4h8v14M-6 3h3v3h-3zM5 0h2v3h-2zM5 6h2v3h-2zM6 -9a3 3 0 1 0 4 4 4 4 0 0 1-4-4',
   planchette:'M0 -10q9 0 10 8 0 6-4 10l-6 2-6-2q-4-4-4-10 1-8 10-8zM0 -3a3 3 0 1 1 0 .1M-4 10l-1 2M4 10l1 2',
   moonstars:'M2 -10a9 9 0 1 0 8 13 7 7 0 0 1-8-13zM-7 -7l1 2 2 1-2 1-1 2-1-2-2-1 2-1zM-8 5h.1',
-  lantern:'M-5 -6h10l-1 13h-8zM-6 7h12M-3 -6v-2h6v2M0 -8v-3M-2 -11a2 2 0 0 0 4 0M0 -1q2 2 0 5-2-3 0-5',
+  lantern:'M-3 -9q0-3 3-3t3 3M-5 -6l2-3h6l2 3zM-4 -6q-3 5 0 11h8q3-6 0-11M0 2q-2-2 0-5 2 3 0 5zM-6 5h12v3h-12zM-4 8v2h8v-2',
   web:'M0 -11v22M-11 0h22M-8 -8l16 16M8 -8l-16 16M0 -5l4 1 1 4-1 4-4 1-4-1-1-4 1-4zM0 -9l7 2 2 7-2 7-7 2-7-2-2-7 2-7z',
   alien:'M0 -11q9 0 9 8 0 7-9 14-9-7-9-14 0-8 9-8zM-6 -2q3 0 4 4-3 0-4-4zM6 -2q-3 0-4 4 3 0 4-4zM-1 7h2',
-  ufo:'M-11 2q0-4 11-4t11 4-11 4-11-4zM-5 -2q0-6 5-6t5 6M-6 7l-2 4M6 7l2 4M0 8v3',
-  witchhat:'M-11 8q11 4 22 0M-7 7l5-14q2-5 7-4-3 1-4 4l3 14M-5 4h10',
+  ufo:'M-11 1Q-11 -3 0 -3T11 1Q11 5 0 5T-11 1zM-5 -2.5Q-5 -9 0 -9T5 -2.5M-7 1h.1M-2.5 2h.1M2.5 2h.1M7 1h.1M-4 6l-3 5M4 6l3 5M-1 7v1M1 9v1',
+  witchhat:'M-12 7q12 5 24 0q-12-3-24 0zM-6 5.5L-1 -6Q1 -10 5 -10L8 -9L5 -8.5Q3 -8 2.5 -5L6 5.5M-6.5 3q6.5 2 13 0M-1.5 2.5h3v3h-3z',
   chains:'M-11.5 5a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0M2.5 5a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0M-9 -2.5h4v3h-4zM5 -2.5h4v3h-4zM-7 -2.5V-4M7 -2.5V-4M-9.5 5h2.5M9.5 5H7M-6.8 -5a1.6 1.1 0 1 0 3.2 0a1.6 1.1 0 1 0-3.2 0M-4.2 -7.2a1.6 1.1 0 1 0 3.2 0a1.6 1.1 0 1 0-3.2 0M-1.6 -8a1.6 1.1 0 1 0 3.2 0a1.6 1.1 0 1 0-3.2 0M1.0 -7.2a1.6 1.1 0 1 0 3.2 0a1.6 1.1 0 1 0-3.2 0M3.6 -5a1.6 1.1 0 1 0 3.2 0a1.6 1.1 0 1 0-3.2 0',
-  owl:'M-7 -8l3 3h8l3-3v12q0 7-7 7t-7-7zM-3 -1a2 2 0 1 1 0 .1M3 -1a2 2 0 1 1 0 .1M-1 3l1 1 1-1',
+  owl:'M-7 -5L-8 -11l4 3q4-1.5 8 0l4-3-1 6Q8 10 0 10T-7 -5zM-6 -3a3 3 0 1 0 6 0a3 3 0 1 0-6 0M0 -3a3 3 0 1 0 6 0a3 3 0 1 0-6 0M-4 -3a1 1 0 1 0 2 0a1 1 0 1 0-2 0M2 -3a1 1 0 1 0 2 0a1 1 0 1 0-2 0M-1 0.5l1 2.5 1-2.5zM-6 -7l3 1.5M6 -7l-3 1.5M-3 5l1 1 1-1M1 7l1 1 1-1M-2 10v1.5M2 10v1.5M-10 11.5h20',
   tombstone:'M-6 10V-4a6 6 0 0 1 12 0v14M-3 -2h6M-2 1h4M-10 10h20M-9 10q1-2 3-2M8 10q-1-2-3-2',
   state:'M-9 -8h7l1 3h6l2 4-1 4 3 3-2 4h-6l-2-2h-4l-3-4zM-3 0h.1',
-  canal:'M-11 -4h22M-11 4h22M-6 -4v8M6 -4v8M-11 0q3-2 5.5 0t5.5 0 5.5 0 5.5 0'
+  canal:'M-12 -6h24M-12 6h24M-9 -6v-2M-3 -6v-2M3 -6v-2M9 -6v-2M-9 6v2M-3 6v2M3 6v2M9 6v2M-6 -2h9l3 2-3 2h-9zM-4 -2v4M-11 0q1-1 2 0M8 3q1-1 2 0M-10 3q1-1 2 0'
 };
 /* Pick the icon that fits a place, from its title, description, Wikidata types and the interest it came from. */
 const STAMP_RULES = [
@@ -1605,7 +1759,7 @@ const STAMP_RULES = [
   [/heist|robbery|outlaw|bandit|gang|bootleg|rustl/i,'outlaw'], [/cowboy|rodeo|vaquero|wild west|old west|frontier/i,'hat'],
   [/cattle|ranch|stockyard|cattle drive|chisholm/i,'cattle'], [/wagon|pioneer|emigrant trail|oregon trail|santa fe trail|mormon trail/i,'wagon'],
   [/gold rush|prospect|placer|gold strike|silver strike|boomtown/i,'goldpan'], [/stable|livery|horse|blacksmith|cavalry/i,'horseshoe'],
-  [/windmill/i,'windmill'], [/desert skull|longhorn/i,'skull'], [/murder|crime|massacre|lynch|prison|penitentiary|jail|sheriff/i,'crime'],
+  [/windmill/i,'windmill'], [/desert skull/i,'humanskull'], [/longhorn/i,'cattle'], [/murder|crime|massacre|lynch|prison|penitentiary|jail|sheriff/i,'crime'],
   [/battle|siege|war\b|skirmish|raid/i,'battle'], [/fort\b|fortress|presidio|castle|citadel/i,'fort'],
   [/filmed|filming|film location|movie set/i,'film'], [/novel|setting of|book|literary/i,'book'],
   [/buried|cemetery|graveyard|grave|tomb|mausoleum|burial/i,'cemetery'], [/birthplace|born here|childhood home/i,'cradle'],
@@ -1652,20 +1806,22 @@ function stampIcon(p){
 }
 
 let stampLimit = 60, openStamp = null;
-const STAMP_KIND = h => h.haunted ? ['PARANORMAL', 'red'] : (h.event && h.event.year) ? ['HISTORY', 'teal'] : (h.cls === 'FA' || h.cls === 'GA') ? ['FEATURED', 'gold'] : ['LANDMARK', 'rule'];
+const STAMP_KIND = h => h.haunted ? ['PARANORMAL', 'red'] : (h.event && h.event.year) ? ['HISTORY', 'teal'] : h.layer && LAYER_BY[h.layer] ? [LAYER_BY[h.layer].stamp, LAYER_BY[h.layer].c] : (h.cls === 'FA' || h.cls === 'GA') ? ['FEATURED', 'gold'] : ['LANDMARK', 'rule'];
 const cleanName = t => String(t || '').replace(/\s*\(.*?\)/g, '').replace(/,.*$/, '').replace(/^The /i, '').trim();
 function nameLines(t, max){ const out = ['']; for (const x of t.split(/\s+/)) { const c = out[out.length - 1]; if (!c) out[out.length - 1] = x; else if ((c + ' ' + x).length <= max) out[out.length - 1] = c + ' ' + x; else out.push(x); } return out; }
 const stampDate = new Intl.DateTimeFormat('en-GB', {day:'numeric', month:'short', year:'numeric'});
 function inkStamp(h, i){
   const [kind, c] = STAMP_KIND(h);
-  const icon = stampIcon({title:h.title, desc:h.desc, haunted:h.haunted, event:h.event && h.event.year});
+  const icon = ({film:'film', pop:'book', people:'statue', rest:'tombstone'})[h.layer] || stampIcon({title:h.title, desc:h.desc, haunted:h.haunted, event:h.event && h.event.year});
   const r = 55, fs = 10, rr = r - 3.2 - fs * .72, rb = r - 3.6, id = 's' + i;
   let hsh = 0; for (const ch of h.key || h.title) hsh = (hsh * 31 + ch.charCodeAt(0)) >>> 0;
   const rot = (hsh % 15) - 7;
-  let L = nameLines(cleanName(h.title).toUpperCase(), 11);
-  if (L.length > 3) { L = L.slice(0, 3); L[2] = L[2].replace(/\s*\S*$/, '') + '…'; }
-  const nf = L.length > 2 ? 7 : 8.4;
-  const names = L.map((t, k) => `<text y="${10 + k * (nf + 1.6) - (L.length - 1) * (nf + 1.6) / 2}" text-anchor="middle" font-family="Outfit,sans-serif" font-weight="800" font-size="${nf}" fill="currentColor">${esc(t)}</text>`).join('');
+  const nm = cleanName(h.title).toUpperCase();
+  let L = nameLines(nm, 10);
+  if (L.length > 3) L = nameLines(nm, 13);
+  if (L.length > 4) { L = L.slice(0, 4); L[3] = L[3].replace(/\s*\S*$/, '') + '…'; }
+  const nf = L.length > 3 ? 6.6 : L.length > 2 ? (L.some(t => t.length > 10) ? 7.2 : 8.2) : 9.8;
+  const names = L.map((t, k) => `<text y="${12.5 + k * (nf + 1.6) - (L.length - 1) * (nf + 1.6) / 2}" text-anchor="middle" font-family="Outfit,sans-serif" font-weight="800" font-size="${nf}" fill="currentColor">${esc(t)}</text>`).join('');
   const date = stampDate.format(new Date(h.at)).toUpperCase();
   return `<svg viewBox="-60 -60 120 120" style="color:var(--${c})" aria-hidden="true"><g transform="rotate(${rot})" filter="url(#inkf)">
 <circle r="${r}" fill="none" stroke="currentColor" stroke-width="2.6"/><circle r="${r - 4.5 - fs * 1.05}" fill="none" stroke="currentColor" stroke-width="1"/>
@@ -1673,7 +1829,7 @@ function inkStamp(h, i){
 <text font-family="Outfit,sans-serif" font-weight="800" font-size="${fs}" letter-spacing="1.2" fill="currentColor"><textPath href="#${id}t" startOffset="50%" text-anchor="middle">${kind}</textPath></text>
 <text font-family="Outfit,sans-serif" font-weight="700" font-size="${fs * .95}" letter-spacing="1" fill="currentColor"><textPath href="#${id}b" startOffset="50%" text-anchor="middle">${esc(date)}</textPath></text>
 <circle cx="${-(r - 3.4 - fs * .5)}" cy="1" r="1.5" fill="currentColor"/><circle cx="${r - 3.4 - fs * .5}" cy="1" r="1.5" fill="currentColor"/>
-<path transform="translate(0 -17) scale(.85)" d="${STAMP_ICONS[icon]}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>${names}</g></svg>`;
+<path transform="translate(0 -19) scale(1.02)" d="${STAMP_ICONS[icon]}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>${names}</g></svg>`;
 }
 function stampDetail(h){
   const fmt = new Intl.DateTimeFormat(undefined, {month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit'});
@@ -1755,7 +1911,8 @@ const INTERESTS = [
   {id:'events', name:'Historical events', blurb:'What happened here: battles, disasters, protests and firsts, with the year.'},
   {id:'ghost', name:'Paranormal', blurb:'Haunted places, with the ghost story read aloud. From Wikipedia (English only).', subs:[
     {id:'shadow', name:'Include Shadowlands reports', blurb:'About 11,000 reported hauntings across the US. Anonymous and unverified. Downloads about 5 MB once.'}
-  ]}
+  ]},
+  ...LAYERS.map(l => ({id:l.id, name:l.name, blurb:l.blurb + (l.partial ? ' ' + l.partial : '')}))
 ];
 function renderSources(){
   const sw = (id, name, on, dis) => `<button class="switch" role="switch" aria-checked="${on}" data-src="${id}" ${dis ? 'disabled' : ''} aria-label="${esc(name)}"><i></i></button>`;
@@ -1769,7 +1926,7 @@ function renderSettings(){
   renderSources();
   const segRow = (attr, id, name, val, opts) => `<li class="lenrow"><div class="t">${esc(name)}</div><div class="seg" role="group" aria-label="${esc(name)}">${opts.map(([v, l]) => `<button ${attr}="${id}" data-v="${v}" aria-pressed="${val === v}">${l}</button>`).join('')}</div></li>`;
   const LOPTS = [['line','1 line'],['short','Short'],['medium','Medium'],['long','Full']];
-  $('lenList').innerHTML = [['wp','Landmarks'],['events','Historical events'],['ghost','Paranormal']].map(([id, n]) => segRow('data-len', id, n, S.lens[id], LOPTS)).join('');
+  $('lenList').innerHTML = [['wp','Landmarks'],['events','Historical events'],['ghost','Paranormal'], ...LAYERS.filter(l => S.sources[l.id]).map(l => [l.id, l.name])].map(([id, n]) => segRow('data-len', id, n, S.lens[id], LOPTS)).join('');
   $('topicList').innerHTML = TOPICS.map(t => segRow('data-topic', t.id, t.name, S.topicLen[t.id] || 'normal', [['skip','Skip'],['line','1 line'],['short','Short'],['normal','Normal']])).join('');
   if (document.activeElement !== $('exWords')) $('exWords').value = S.excludeWords;
   const seg = (id, val) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
@@ -1825,7 +1982,7 @@ $('lang').addEventListener('change', e => { S.lang = e.target.value; saveS(); re
 $('srcList').addEventListener('click', e => {
   const b = e.target.closest('[data-src]'); if (!b || b.disabled) return;
   S.sources[b.dataset.src] = !S.sources[b.dataset.src]; saveS(); renderSettings();
-  if (!S.sources.wp && !S.sources.events && !S.sources.ghost) toast('All interests are off, so there is nothing to play.');
+  if (!S.sources.wp && !S.sources.events && !S.sources.ghost && !LAYERS.some(l => S.sources[l.id])) toast('All interests are off, so there is nothing to play.');
   lastFetchPos = null; if (pos) fetchNearby(); renderNext();
 });
 $('topicList').addEventListener('click', e => {
