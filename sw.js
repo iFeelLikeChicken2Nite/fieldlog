@@ -13,6 +13,7 @@ self.addEventListener('activate', e => {
 
 const isTile = u => /(^|\.)tile\.openstreetmap\.org$/.test(u.hostname);
 const isImg = u => u.hostname === 'upload.wikimedia.org' || /(^|\.)openverse\.org$/.test(u.hostname) && u.pathname.includes('/thumb') || /\.(jpe?g|png|webp)$/i.test(u.pathname) && !u.pathname.includes('/w/api.php');
+const isFont = u => u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com';
 const isApi = u => /\.wikipedia\.org$/.test(u.hostname) && u.pathname.endsWith('/api.php') || u.hostname === 'commons.wikimedia.org' || u.hostname === 'www.wikidata.org' || u.hostname === 'query.wikidata.org' || u.hostname === 'api.openverse.org';
 
 // a quick timeout so a weak signal ("one bar") falls back to the cache instead of hanging
@@ -68,5 +69,6 @@ self.addEventListener('fetch', e => {
   }
   if (isTile(u)) e.respondWith(cacheFirst(TILES, req));
   else if (isImg(u)) e.respondWith(cacheFirst(IMGS, req));
+  else if (isFont(u)) e.respondWith(cacheFirst(IMGS, req));
   else if (isApi(u)) e.respondWith(networkFirst(API, req, 8000));
 });

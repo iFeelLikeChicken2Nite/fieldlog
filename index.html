@@ -13,7 +13,7 @@
 <title>Roadlore</title>
 <meta name="description" content="Your hands-free audio guide, powered by Wikipedia. Start moving and Roadlore reads aloud the stories behind the places you pass.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Nunito:wght@500;600;700;800&family=Libre+Caslon+Text:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Outfit:wght@500;600;700;800&family=Nunito:wght@500;600;700;800&family=Libre+Caslon+Text:wght@400;700&display=swap">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <style>
 :root{color-scheme:light;
@@ -213,6 +213,17 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .pocket.fading{opacity:var(--dz,0);visibility:visible;transition:opacity 1.5s linear,visibility 0s}
 .pocket.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity 1.5s linear,visibility 0s}
 /* slideshow over the map while a story plays */
+.postcard{position:absolute;left:50%;top:60px;z-index:470;width:min(94%,460px);transform:translateX(-50%);pointer-events:auto;cursor:pointer}
+.postcard svg{display:block;width:100%;height:auto}
+.postcard.go{animation:pcDrop .9s cubic-bezier(.2,1.4,.4,1) both}
+.postcard.out{opacity:0;transition:opacity .4s ease}
+@keyframes pcDrop{from{transform:translateX(-50%) translateY(-70px) scale(.8) rotate(-8deg);opacity:0}to{transform:translateX(-50%);opacity:1}}
+@media (prefers-reduced-motion:reduce){.postcard.go{animation:none}.postcard.out{transition:none}}
+.pclist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:18px 14px}
+.pclist li{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 6px 4px}
+.pclist svg{display:block;width:100%;height:auto}
+.pclist span{font-size:14px;color:var(--mute);text-align:center}
+.pclist .empty{grid-column:1/-1;color:var(--mute)}
 .slides{position:absolute;inset:0;z-index:450;background:var(--map);opacity:0;visibility:hidden;transition:opacity .8s ease,visibility 0s linear .8s;cursor:pointer}
 .slides.on{opacity:1;visibility:visible;transition:opacity .8s ease,visibility 0s}
 .slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.6s ease;transform:scale(1.04)}
@@ -323,6 +334,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
     <div class="mapbox">
       <div id="map" aria-label="Map of stories around you"></div>
       <div class="slides" id="slides" role="button" aria-label="Pictures of this place. Tap to show the map."><div class="pics" id="slidePics"></div><div class="tags" id="slideTags"></div><span class="tag cap" id="slideCap">Photos: Wikimedia Commons · tap for map</span></div>
+      <div class="postcard" id="postcard" hidden role="button" aria-label="Postcard. Tap to put it away."></div>
       <div class="mapempty" id="mapEmpty"><div><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2"><circle cx="50" cy="50" r="34" stroke-dasharray="3 5"/><path d="M50 10 L57 50 L50 90 L43 50z" fill="currentColor"/><path d="M10 50 L50 57 L90 50 L50 43z"/></svg><p class="sc">Your map appears once the tour starts</p></div></div>
       <div class="navbar" id="navBar" hidden>
         <div class="nv-arrow" id="nvArrow" aria-hidden="true"></div>
@@ -362,6 +374,10 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
       <section>
         <h3>Milestones <small id="mileCount"></small></h3>
         <ul class="stampgrid miles" id="mileList"></ul>
+      </section>
+      <section>
+        <h3>Postcards <small id="pcCount"></small></h3>
+        <ul class="pclist" id="pcList"></ul>
       </section>
       <section>
         <h3>Stamps <small id="histCount"></small></h3>
@@ -491,6 +507,13 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
         </div>
         <span class="hint">Entering a city or town gets a quick intro: population, when it was founded and a line or two about it. A neighbourhood just gets "Welcome to…", unless it's especially notable.</span>
       </div>
+      <div class="field">
+        <span class="lab">Postcard town names</span>
+        <div class="seg" id="pcSeg" role="group" aria-label="Postcard town names">
+          <button data-v="off">Off</button><button data-v="on">On</button>
+        </div>
+        <span class="hint">Arriving in a US city of 50,000+ people, or any state capital, drops its name onto the map in big postcard letters. Each one is kept under Postcards in your Passport.</span>
+      </div>
     </section>
 
     <section>
@@ -591,7 +614,7 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('wt.'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('wt.'+k, JSON.stringify(v)); }catch(e){} }
 };
-const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'120', theme:'auto', units:'auto', style:'lantern', welcome:'all', passing:'on', stampFx:'on', navVoice:true, slides:'full', offline:'all'}, store.get('settings', {}));
+const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'120', theme:'auto', units:'auto', style:'lantern', welcome:'all', passing:'on', stampFx:'on', postcards:'on', navVoice:true, slides:'full', offline:'all'}, store.get('settings', {}));
 const stampQ = []; let slamBusy = false, slamCtx = null, slamTimer = 0;
 S.sources = Object.assign({wp:true, ghost:false, shadow:true, events:true}, S.sources || {});
 S.excludeWords = S.excludeWords || '';
@@ -1742,10 +1765,153 @@ function tick(){
   if (next) play(next);
 }
 
+/* ---------- postcard town names: big cut-out letters when you reach a major US city ---------- */
+// Drawn entirely here (no downloads), so it works with no signal. The letters are filled with a scene
+// for the region, chosen from the state; each city gets its own colours from its name.
+const US_STATES = {AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming'};
+const US_CAPITALS = 'AL Montgomery|AK Juneau|AZ Phoenix|AR Little Rock|CA Sacramento|CO Denver|CT Hartford|DE Dover|DC Washington|FL Tallahassee|GA Atlanta|HI Honolulu|ID Boise|IL Springfield|IN Indianapolis|IA Des Moines|KS Topeka|KY Frankfort|LA Baton Rouge|ME Augusta|MD Annapolis|MA Boston|MI Lansing|MN Saint Paul|MS Jackson|MO Jefferson City|MT Helena|NE Lincoln|NV Carson City|NH Concord|NJ Trenton|NM Santa Fe|NY Albany|NC Raleigh|ND Bismarck|OH Columbus|OK Oklahoma City|OR Salem|PA Harrisburg|RI Providence|SC Columbia|SD Pierre|TN Nashville|TX Austin|UT Salt Lake City|VT Montpelier|VA Richmond|WA Olympia|WV Charleston|WI Madison|WY Cheyenne'.split('|').reduce((m, x) => (m[x.slice(0, 2)] = x.slice(3), m), {});
+const PC_MIN_POP = 50000;
+const pcNorm = t => String(t || '').toLowerCase().replace(/^(city of|town of)\s+/, '').replace(/^st\.?\s/, 'saint ').replace(/[^a-z]/g, '');
+const isStateCapital = (name, st) => !!US_CAPITALS[st] && pcNorm(US_CAPITALS[st]) === pcNorm(name);
+const postcards = store.get('postcards', {}); // "name|ST" -> {name, st, pop, first, last, n}
+const PC_REGIONS = {
+  desert:'AZ NM NV UT', pnw:'WA OR AK', rockies:'CO WY MT ID', coast:'FL HI CA',
+  south:'GA SC NC AL MS LA TN AR KY', lakes:'IL MI OH WI MN IN', plains:'KS NE OK IA ND SD MO TX',
+  northeast:'NY NJ PA MA CT RI NH VT ME MD DE DC WV VA'
+};
+function pcRegion(st, lat, lon, pop){
+  if (pop >= 500000) return 'skyline';
+  if (st === 'TX' && lon < -101) return 'desert';
+  if (st === 'TX' && lat < 30.2 && lon > -97.6) return 'coast';
+  if (st === 'CA' && lon > -117.6 && lat < 35.5) return 'desert';
+  for (const [r, list] of Object.entries(PC_REGIONS)) if (list.split(' ').includes(st)) return r;
+  return 'plains';
+}
+function pcRand(seed){ let a = 0; for (const ch of String(seed)) a = Math.imul(a ^ ch.charCodeAt(0), 2654435761) >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+// each region: sky colours (a few, picked by the city's name) and the colour of the letters' 3D sides
+const PC_LOOK = {
+  skyline:{sky:[['#3d6fb0','#f6b36b'],['#2a3f7a','#f08a6b'],['#4f9bd0','#ffd9a0']], ext:'#14203a'},
+  lakes:{sky:[['#3d6fb0','#f6b36b'],['#5a8fd0','#ffe1a8'],['#2f5f99','#f3a37a']], ext:'#14203a'},
+  desert:{sky:[['#1fb5a8','#ffc27a'],['#2a8fbf','#ffb36b'],['#13a39b','#ffd59a']], ext:'#5a2210'},
+  south:{sky:[['#22183f','#d17a8e'],['#2c1f55','#e49a7a'],['#1d2747','#c58aa8']], ext:'#120c26'},
+  pnw:{sky:[['#86c3e6','#ffd3de'],['#6fb0d8','#ffe6c4'],['#9ccbe0','#f7d0d8']], ext:'#0f2f52'},
+  rockies:{sky:[['#4c8fd6','#ffe2b0'],['#3b7fc4','#f9c9a0'],['#6aa6dd','#fff0c8']], ext:'#2b1d3a'},
+  coast:{sky:[['#28b8d8','#ffe28a'],['#3fa6e0','#ffb8a0'],['#1fc2c0','#fff0a8']], ext:'#0c3d52'},
+  plains:{sky:[['#5aa7e0','#fff1b8'],['#4a90d0','#ffd38a'],['#7cb8e6','#ffe9c0']], ext:'#4a2a12'},
+  northeast:{sky:[['#3f6fa8','#f3c59a'],['#5a86b8','#fde0b8'],['#2e5a8c','#e8a98a']], ext:'#3a1414'}
+};
+function pcWindows(r, x, y, w, h, col){
+  let s = '';
+  for (let wy = y + 8; wy < y + h - 6; wy += 12) for (let wx = x + 5; wx < x + w - 5; wx += 9) if (r() < .55) s += `<rect x="${wx}" y="${wy}" width="4" height="6" fill="${col}"/>`;
+  return s;
+}
+function pcScene(kind, p, r, sky){
+  let s = `<defs><linearGradient id="${p}sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="600" height="400" fill="url(#${p}sk)"/>`;
+  const water = (c, hi) => { let t = `<rect y="300" width="600" height="100" fill="${c}"/>`; for (let k = 0; k < 8; k++) t += `<rect x="${Math.round(r() * 520)}" y="${310 + k * 11}" width="${40 + Math.round(r() * 70)}" height="3" fill="${hi}" opacity=".7"/>`; return t; };
+  const towers = (cols, win, n, minTop, maxTop) => { let t = '', x = 10 + r() * 20; for (let i = 0; i < n && x < 590; i++) { const w = 36 + r() * 26, top = minTop + r() * (maxTop - minTop); t += `<rect x="${x.toFixed(0)}" y="${top.toFixed(0)}" width="${w.toFixed(0)}" height="${(300 - top).toFixed(0)}" fill="${cols[i % cols.length]}"/>` + pcWindows(r, Math.round(x), Math.round(top), Math.round(w), Math.round(300 - top), win); x += w + 4 + r() * 10; } return t; };
+  const pines = (c, x0, x1, base, hmin, hmax) => { let t = ''; for (let x = x0; x < x1; x += 22 + r() * 10) { const h = hmin + r() * (hmax - hmin); t += `<path d="M${x.toFixed(0)} ${base} L${(x + 15).toFixed(0)} ${(base - h).toFixed(0)} L${(x + 30).toFixed(0)} ${base}Z" fill="${c}"/>`; } return t; };
+  if (kind === 'skyline' || kind === 'lakes') {
+    s += `<circle cx="${100 + r() * 120}" cy="250" r="46" fill="#ffd27a"/>`;
+    s += towers(['#22304a', '#2c3d5c', '#1b263b'], '#ffe29a', 14, kind === 'skyline' ? 70 : 150, 230);
+    s += water(kind === 'lakes' ? '#1f6f9a' : '#2a5d80', '#7fc3e0');
+  } else if (kind === 'desert') {
+    s += `<circle cx="${380 + r() * 100}" cy="185" r="70" fill="#ff8f3c"/>`;
+    s += '<path d="M0 250 L60 250 L80 205 L210 205 L235 250 L330 250 L350 220 L470 220 L490 250 L600 250 L600 400 L0 400Z" fill="#b6502e"/>';
+    s += '<path d="M0 285 L120 285 L140 255 L250 255 L270 285 L600 285 L600 400 L0 400Z" fill="#8f3a22"/><rect y="300" width="600" height="100" fill="#e3a265"/>';
+    for (const [x, w, h] of [[60, 110, 52], [190, 80, 40], [330, 130, 60], [480, 90, 44]]) {
+      s += `<rect x="${x}" y="${300 - h}" width="${w}" height="${h + 20}" rx="8" fill="#d48a52"/><rect x="${x + w * .35}" y="${300 - h * .45}" width="${w * .18}" height="${h * .45 + 20}" rx="3" fill="#5a2a14"/>`;
+      for (let v = 0; v < 4; v++) s += `<rect x="${x + 8 + v * (w - 20) / 3}" y="${300 - h + 8}" width="10" height="4" fill="#5a2a14"/>`;
+    }
+    for (const cx of [30, 290, 560]) s += `<path d="M${cx} 360 v-58 a9 9 0 0 1 18 0 v58z M${cx - 14} 335 v-18 a6 6 0 0 1 12 0 v26 h2" fill="#2f6b3a"/><path d="M${cx + 18} 330 h10 v-22 a6 6 0 0 1 12 0 v30 h-22z" fill="#2f6b3a"/>`;
+  } else if (kind === 'south') {
+    s += `<circle cx="${430 + r() * 80}" cy="110" r="38" fill="#fff1c1"/>`;
+    for (const [x, w, h] of [[250, 60, 110], [310, 50, 130], [360, 70, 100], [430, 55, 125], [485, 70, 105], [555, 60, 120]]) s += `<path d="M${x} 300 V${300 - h} l${w / 2} -22 l${w / 2} 22 V300z" fill="#3a2a55"/>` + pcWindows(r, x, 300 - h + 6, w, h - 10, '#ffcf7a');
+    s += water('#2c2f5e', '#e9a0b0');
+    s += '<path d="M120 330 C125 280 110 250 95 230 M120 300 C150 260 200 240 240 238 M110 270 C80 240 40 228 0 226" stroke="#141a17" stroke-width="16" fill="none" stroke-linecap="round"/>';
+    for (const [cx, cy, rx, ry] of [[40, 190, 90, 50], [150, 170, 110, 60], [250, 200, 80, 40], [90, 220, 70, 30]]) s += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#1a2420"/>`;
+    for (let k = 0; k < 26; k++) { const x = Math.round(r() * 300), y = 200 + Math.round(r() * 35), L = 25 + Math.round(r() * 45); s += `<path d="M${x} ${y} q4 ${(L / 3).toFixed(0)} -2 ${(L / 1.6).toFixed(0)} t2 ${(L / 3).toFixed(0)}" stroke="#8fa07c" stroke-width="2.5" fill="none" opacity=".85"/>`; }
+  } else if (kind === 'pnw') {
+    s += '<path d="M150 260 L330 90 L520 260Z" fill="#7a8aa6"/><path d="M290 128 L330 90 L372 130 L352 124 L338 138 L320 122 L305 134Z" fill="#fff"/>';
+    s += towers(['#2e4766', '#3a5677'], '#ffe6a8', 5, 170, 220).replace(/x="(\d+)"/g, (m, v) => `x="${+v + 320}"`);
+    s += water('#1d6996', '#9fd3ea');
+    s += '<path d="M380 330 h120 l-12 16 h-98z" fill="#f4f4f4"/><rect x="410" y="318" width="60" height="12" fill="#f4f4f4"/><rect x="432" y="306" width="10" height="12" fill="#2a9d8f"/>';
+    s += pines('#1f5a43', -10, 300, 310, 70, 130);
+  } else if (kind === 'rockies') {
+    s += '<path d="M-20 270 L120 120 L220 230 L330 80 L470 240 L540 170 L640 270Z" fill="#6b6f9a"/><path d="M290 125 L330 80 L372 128 L350 120 L336 134 L318 118 Z M96 146 L120 120 L146 148 L128 142 L118 152Z" fill="#fff"/>';
+    s += '<path d="M0 300 L0 255 Q150 235 300 255 T600 250 L600 300Z" fill="#3e6b4a"/>';
+    s += pines('#1f4a33', -10, 610, 300, 50, 110);
+    s += '<rect y="300" width="600" height="100" fill="#4f7d4f"/><path d="M0 360 Q200 330 330 350 T600 330" stroke="#8fd0e8" stroke-width="14" fill="none"/>';
+  } else if (kind === 'coast') {
+    s += `<circle cx="${180 + r() * 240}" cy="230" r="60" fill="#ffcf5a"/>`;
+    s += '<rect y="240" width="600" height="70" fill="#1f8fb8"/>';
+    for (let k = 0; k < 7; k++) s += `<rect x="${Math.round(r() * 520)}" y="${250 + k * 8}" width="${40 + Math.round(r() * 60)}" height="3" fill="#bfeaf5" opacity=".8"/>`;
+    s += '<path d="M0 310 Q150 290 300 305 T600 300 V400 H0Z" fill="#f2d39a"/>';
+    for (const [x, h, lean] of [[70, 170, -14], [140, 130, 10], [470, 180, 12], [540, 140, -8]]) {
+      const tx = x + lean, ty = 320 - h;
+      s += `<path d="M${x} 320 Q${x + lean * .3} ${320 - h / 2} ${tx} ${ty}" stroke="#5a3a1c" stroke-width="9" fill="none"/>`;
+      for (const a of [-160, -120, -60, -20, 30, 200]) s += `<path d="M${tx} ${ty} q${(Math.cos(a * Math.PI / 180) * 30).toFixed(0)} ${(Math.sin(a * Math.PI / 180) * 30 - 8).toFixed(0)} ${(Math.cos(a * Math.PI / 180) * 62).toFixed(0)} ${(Math.sin(a * Math.PI / 180) * 40 + 14).toFixed(0)}" stroke="#1f6b3a" stroke-width="10" fill="none" stroke-linecap="round"/>`;
+    }
+  } else if (kind === 'plains') {
+    s += `<circle cx="${380 + r() * 120}" cy="215" r="55" fill="#ffd55a"/>`;
+    s += '<path d="M0 270 Q150 255 300 265 T600 258 V310 H0Z" fill="#8bb85a"/><rect y="300" width="600" height="100" fill="#e0b84a"/>';
+    for (let k = 0; k < 9; k++) s += `<path d="M${-40 + k * 80} 400 L${150 + k * 40} 300" stroke="#c8962e" stroke-width="5"/>`;
+    s += '<path d="M90 300 V235 L130 205 L170 235 V300Z" fill="#a8322a"/><rect x="118" y="258" width="24" height="42" fill="#fff4e0"/><path d="M118 258 L142 300 M142 258 L118 300" stroke="#a8322a" stroke-width="3"/>';
+    s += '<rect x="182" y="190" width="30" height="110" fill="#c8c8c8"/><path d="M182 190 a15 15 0 0 1 30 0z" fill="#9a9a9a"/>';
+    s += '<rect x="468" y="190" width="4" height="110" fill="#5a4a3a"/><path d="M470 190 l-34 -10 m34 10 l26 -26 m-26 26 l10 34 m-10 -34 l-30 22" stroke="#5a4a3a" stroke-width="4"/>';
+  } else { // northeast
+    s += `<circle cx="${120 + r() * 80}" cy="190" r="44" fill="#ffe0a0"/>`;
+    for (const [x, w, h, c] of [[0, 70, 130, '#8c3a2a'], [72, 60, 150, '#a2492f'], [134, 70, 120, '#7a3324'], [206, 64, 160, '#953f2b'], [272, 72, 135, '#84382a']]) {
+      s += `<rect x="${x}" y="${300 - h}" width="${w}" height="${h}" fill="${c}"/><rect x="${x}" y="${300 - h}" width="${w}" height="8" fill="#3a1a14"/>`;
+      for (let wy = 300 - h + 20; wy < 285; wy += 26) for (let wx = x + 10; wx < x + w - 12; wx += 20) s += `<rect x="${wx}" y="${wy}" width="10" height="14" fill="${r() < .6 ? '#ffd890' : '#3a1a14'}"/>`;
+    }
+    s += water('#2a5a80', '#9fc8e0');
+    s += '<path d="M470 300 L478 170 L502 170 L510 300Z" fill="#f4f0e6"/><rect x="476" y="200" width="28" height="14" fill="#b22a22"/><rect x="476" y="240" width="30" height="14" fill="#b22a22"/><rect x="472" y="150" width="36" height="22" fill="#2a2a2a"/><rect x="478" y="154" width="24" height="14" fill="#ffe27a"/><path d="M468 150 L490 132 L512 150Z" fill="#b22a22"/>';
+    s += '<path d="M370 340 h80 l-10 14 h-62z" fill="#3a1a14"/><path d="M410 340 V290 L440 338Z" fill="#f4f0e6"/>';
+  }
+  return s;
+}
+let pcSeq = 0;
+function postcardSVG(pc, cls){
+  const nm = pc.name.toUpperCase(), st = (US_STATES[pc.st] || pc.st || '').toUpperCase(), r = pcRand(pc.name + pc.st);
+  const region = pcRegion(pc.st, pc.lat, pc.lon, pc.pop || 0), look = PC_LOOK[region], sky = look.sky[Math.floor(r() * look.sky.length)], ext = look.ext;
+  const p = 'pc' + (++pcSeq) + '_';
+  const fs = Math.min(132, Math.round(530 / (nm.length * .82))), y = Math.round(110 + fs * .36);
+  const txt = extra => `<text x="300" y="${y}" text-anchor="middle" font-family="'Alfa Slab One',Georgia,serif" font-size="${fs}" ${extra}>${esc(nm)}</text>`;
+  let side = ''; for (let i = 12; i > 0; i--) side += `<g transform="translate(${(i * 1.2).toFixed(1)},${(i * 1.2).toFixed(1)})">${txt(`fill="${ext}"`)}</g>`;
+  const bw = st.length * 16 + 60;
+  return `<svg class="${cls || ''}" viewBox="0 0 600 250" role="img" aria-label="${esc(pc.name)}, ${esc(US_STATES[pc.st] || pc.st || '')}" style="overflow:visible">
+<defs><clipPath id="${p}cl">${txt('')}</clipPath><filter id="${p}die" x="-10%" y="-25%" width="120%" height="150%"><feMorphology in="SourceAlpha" operator="dilate" radius="7" result="d"/><feFlood flood-color="#fffaf0"/><feComposite in2="d" operator="in" result="w"/><feGaussianBlur in="d" stdDeviation="6" result="b"/><feOffset in="b" dx="3" dy="8" result="o"/><feFlood flood-color="#000" flood-opacity=".35"/><feComposite in2="o" operator="in" result="sh"/><feMerge><feMergeNode in="sh"/><feMergeNode in="w"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#${p}die)">${side}${txt('fill="none" stroke="#fffaf0" stroke-width="7" stroke-linejoin="round"')}
+<g clip-path="url(#${p}cl)"><g transform="translate(0,-122)">${pcScene(region, p + 's', r, sky)}</g></g>${txt(`fill="none" stroke="${ext}" stroke-width="1.5"`)}
+${st ? `<g transform="translate(300,${y + 48})"><rect x="${-bw / 2}" y="-20" width="${bw}" height="38" fill="${ext}"/><text y="8" text-anchor="middle" font-family="Outfit,sans-serif" font-weight="800" font-size="20" letter-spacing="4" fill="#fffaf0">${esc(st)}</text></g>` : ''}</g></svg>`;
+}
+function savePostcard(pc){
+  const k = pc.name + '|' + pc.st, old = postcards[k], now = Date.now();
+  postcards[k] = {name:pc.name, st:pc.st, pop:pc.pop || (old && old.pop) || 0, lat:pc.lat, lon:pc.lon, first:old ? old.first : now, last:now, n:(old ? old.n : 0) + 1};
+  store.set('postcards', postcards);
+}
+function showPostcard(pc){
+  if (S.postcards === 'off') return;
+  if (!pc.demo) savePostcard(pc);
+  const el = $('postcard');
+  el.innerHTML = postcardSVG(pc);
+  el.hidden = false; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+  clearTimeout(showPostcard.t); showPostcard.t = setTimeout(hidePostcard, 9000);
+  if (typeof renderPostcards === 'function') renderPostcards();
+}
+function hidePostcard(){ const el = $('postcard'); el.classList.remove('go'); el.classList.add('out'); setTimeout(() => { el.hidden = true; el.classList.remove('out'); }, 400); }
+function renderPostcards(){
+  const list = Object.values(postcards).sort((a, b) => b.last - a.last), box = $('pcList');
+  if (!box) return;
+  $('pcCount').textContent = list.length ? `${list.length} collected` : '';
+  box.innerHTML = list.length ? list.map(pc => `<li>${postcardSVG(pc)}<span>${esc(pc.name)}, ${esc(US_STATES[pc.st] || pc.st)} · ${new Date(pc.first).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'})}</span></li>`).join('')
+    : `<li class="empty">Arrive in a US city of ${PC_MIN_POP.toLocaleString()}+ people, or any state capital, to collect its postcard.</li>`;
+}
+
 /* ---------- arrivals: "Welcome to …" ---------- */
 // Which city and neighbourhood you're in comes from OpenStreetMap (Nominatim reverse geocoding),
 // checked at most every 20 s and only after moving ~250 m, well inside its 1-request-a-second policy.
-let areaAt = 0, areaPos = null, curCity = '', curHood = '', curState = '', curCountry = '', welcomeQueue = [];
+let areaAt = 0, areaPos = null, curCity = '', curHood = '', curState = '', curStateCode = '', curCountry = '', welcomeQueue = [];
 const welcomed = new Map(), areaTitles = new Set(), toldTowns = new Set(store.get('toldTowns', []));
 const norm = t => String(t || '').toLowerCase().replace(/\s*\(.*?\)\s*/g, '').trim();
 function isAreaArticle(p){
@@ -1767,7 +1933,7 @@ async function checkArea(){
     const a = (await nomi(17)).address || {};
     const city = a.city || a.town || a.village || a.municipality || a.hamlet || '';
     const hood = a.neighbourhood || a.suburb || a.quarter || a.city_district || '';
-    curState = a.state || a.region || ''; curCountry = (a.country_code || '').toUpperCase();
+    curState = a.state || a.region || ''; curCountry = (a.country_code || '').toUpperCase(); curStateCode = /^US-([A-Z]{2})$/.test(a['ISO3166-2-lvl4'] || '') ? a['ISO3166-2-lvl4'].slice(3) : '';
     if (city && city !== curCity) { curCity = city; curHood = hood; noteTown(city); if (S.welcome !== 'off') queueWelcome('city', city); }
     else if (hood && hood !== curHood) { curHood = hood; if (S.welcome === 'all') queueWelcome('hood', hood); }
   } catch (e) { /* offline or rate-limited: try again later */ }
@@ -1801,7 +1967,9 @@ async function queueWelcome(kind, name){
   welcomed.set(k, Date.now());
   let text = `Welcome to ${name}.`, sub = '', url = '';
   const tk = k + '|' + curState;
-  if (toldTowns.has(tk)) { welcomeQueue = welcomeQueue.filter(w => w.kind !== kind); welcomeQueue.push({kind, name, text, sub, url}); tick(); return; }
+  const st = curCountry === 'US' ? curStateCode : '', at = pos ? {lat:pos.lat, lon:pos.lon} : {};
+  let pc = kind === 'city' && st && (postcards[name + '|' + st] || isStateCapital(name, st)) ? {name, st, ...at, pop:(postcards[name + '|' + st] || {}).pop || 0} : null;
+  if (toldTowns.has(tk)) { welcomeQueue = welcomeQueue.filter(w => w.kind !== kind); welcomeQueue.push({kind, name, text, sub, url, pc}); tick(); return; }
   toldTowns.add(tk); store.set('toldTowns', [...toldTowns].slice(-2000));
   try {
     const obj = await nomi(kind === 'city' ? 10 : 15, {extratags:1});
@@ -1811,6 +1979,7 @@ async function queueWelcome(kind, name){
       const f = tags.wikidata ? await wdFacts(tags.wikidata) : {};
       const pop = f.pop || (tags.population ? Number(String(tags.population).replace(/[^\d]/g, '')) : null);
       if (pop) { text += ` Population ${fmtPop(pop)}.`; sub = 'Population ' + fmtPop(pop); }
+      if (st && (pop >= PC_MIN_POP || isStateCapital(name, st))) pc = {name, st, ...at, pop:pop || 0};
       if (f.year) { text += f.year < 0 ? ` Founded in ${-f.year} BC.` : ` Founded in ${f.year}.`; sub += (sub ? ' · ' : '') + 'founded ' + (f.year < 0 ? -f.year + ' BC' : f.year); }
       if (wp && sameName) { areaTitles.add(norm(wp.title)); const w = await wpIntro(wp.lang, wp.title, 3); url = w.url; const sents = sentences(w.text) || []; const more = sents.slice(1, 3).join('').trim(); if (more) text += ' ' + more; }
       if (tags.wikidata && (layerOn('rest') || layerOn('pop'))) { const extra = await townLayerLines(tags.wikidata); if (extra) text += ' ' + extra; }
@@ -1822,10 +1991,11 @@ async function queueWelcome(kind, name){
     }
   } catch (e) { /* the plain welcome still plays */ }
   welcomeQueue = welcomeQueue.filter(w => w.kind !== kind);
-  welcomeQueue.push({kind, name, text, sub, url});
+  welcomeQueue.push({kind, name, text, sub, url, pc});
   tick();
 }
 function sayWelcome(w){
+  if (w.pc) try { showPostcard(w.pc); } catch (e) {}
   toast(`Welcome to ${w.name}` + (w.sub ? ` · ${w.sub}` : ''), 6000);
   speak(w.text, () => { quietUntil = Math.max(quietUntil, Date.now() + 1500); });
 }
@@ -2303,7 +2473,7 @@ function renderHistory(){
   $('tally').innerHTML = [
     [history.length, 'found'], [n(h => h.cls === 'FA' || h.cls === 'GA'), 'featured'], [n(h => h.haunted), 'paranormal'], [n(h => h.event && h.event.year), 'history']
   ].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
-  renderPass();
+  renderPass(); renderPostcards();
   const ul = $('histList');
   const favs = history.filter(h => h.fav).length;
   $('favSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === 'fav') === favOnly)));
@@ -2321,6 +2491,7 @@ function renderHistory(){
 document.addEventListener('click', e => { const b = e.target.closest('[data-fav]'); if (b) { e.preventDefault(); toggleFav(b.dataset.fav); } });
 $('histList').addEventListener('click', e => { const b = e.target.closest('[data-stamp]'); if (!b) return; openStamp = openStamp === b.dataset.stamp ? null : b.dataset.stamp; renderHistory(); });
 $('mileList').addEventListener('click', e => { const b = e.target.closest('[data-mile]'); if (!b) return; openMile = openMile === b.dataset.mile ? null : b.dataset.mile; renderMilestones(); });
+$('postcard').addEventListener('click', e => { e.stopPropagation(); hidePostcard(); });
 $('moreStamps').addEventListener('click', () => { stampLimit += 60; renderHistory(); });
 $('favSeg').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; favOnly = b.dataset.v === 'fav'; renderHistory(); });
 
@@ -2415,7 +2586,7 @@ function renderSettings(){
     TOPICS.map(t => { const v = S.topicLen[t.id] || 'normal'; return segRow('data-topic', t.id, t.name, v === 'normal' ? S.lens.wp : v, [['skip','Skip'], ...LOPTS], ' topic'); }).join('');
   if (document.activeElement !== $('exWords')) $('exWords').value = S.excludeWords;
   const seg = (id, val) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
-  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('themeSeg', S.theme); seg('styleSeg', S.style); seg('welcomeSeg', S.welcome); seg('passSeg', S.passing); seg('stampSeg', S.stampFx); seg('unitSeg', S.units); seg('dimSeg', String(S.dim)); seg('slidesSeg', S.slides); seg('offlineSeg', S.offline);
+  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('themeSeg', S.theme); seg('styleSeg', S.style); seg('welcomeSeg', S.welcome); seg('passSeg', S.passing); seg('stampSeg', S.stampFx); seg('pcSeg', S.postcards); seg('unitSeg', S.units); seg('dimSeg', String(S.dim)); seg('slidesSeg', S.slides); seg('offlineSeg', S.offline);
   $('lang').value = S.lang;
   $('rate').value = S.rate; $('rateVal').textContent = `(${Number(S.rate).toFixed(2)}×)`;
   $('gap').value = S.gap; $('gapVal').textContent = `(${S.gap} s)`;
@@ -2454,6 +2625,7 @@ segBind('themeSeg', 'theme', applyTheme);
 segBind('styleSeg', 'style', applyTheme);
 segBind('welcomeSeg', 'welcome');
 segBind('passSeg', 'passing');
+segBind('pcSeg', 'postcards', () => { if (S.postcards === 'on') showPostcard({name:curCountry === 'US' && curCity ? curCity : 'Santa Fe', st:curCountry === 'US' && curStateCode ? curStateCode : 'NM', lat:pos ? pos.lat : 35.69, lon:pos ? pos.lon : -105.94, pop:0, demo:true}); });
 segBind('stampSeg', 'stampFx', () => { if (S.stampFx !== 'off') { stampQ.push({demo:true}); stampFlush(true); } });
 $('claudeKey').addEventListener('change', e => { S.claudeKey = e.target.value.trim(); saveS(); });
 segBind('unitSeg', 'units', () => { renderNow(); renderNext(); renderStats(); });
@@ -2585,7 +2757,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 renderInstall();
 
 $('backupBtn').addEventListener('click', () => {
-  const data = {app:'roadlore', version:1, saved:new Date().toISOString(), settings:S, history, played:[...played], stats};
+  const data = {app:'roadlore', version:1, saved:new Date().toISOString(), settings:S, history, played:[...played], stats, postcards};
   const blob = new Blob([JSON.stringify(data, null, 1)], {type:'application/json'});
   const a = document.createElement('a');
   const d = new Date(), pad = n => String(n).padStart(2,'0');
@@ -2599,7 +2771,7 @@ $('restoreFile').addEventListener('change', async e => {
   try {
     const data = JSON.parse(await f.text());
     if (data.app !== 'roadlore' || !Array.isArray(data.history)) throw new Error('not a Roadlore backup');
-    store.set('settings', data.settings || {}); store.set('history', data.history); store.set('played', data.played || []); if (data.stats) store.set('stats', data.stats);
+    store.set('settings', data.settings || {}); store.set('history', data.history); store.set('played', data.played || []); if (data.stats) store.set('stats', data.stats); if (data.postcards) store.set('postcards', data.postcards);
     toast(`Restored ${data.history.length} stories. Reloading…`);
     setTimeout(() => location.reload(), 1200);
   } catch (err) { toast("That file isn't a Roadlore backup."); }
