@@ -1872,30 +1872,40 @@ function pcScene(kind, p, r, sky){
 }
 // Cities with their own scene (others use their region's). Keyed by pcNorm(name) + '|' + state.
 const PC_CITY = {
-  'tucson|AZ': {ext:'#4a1830', font:"'Rye',Georgia,serif", wf:.74, scene:(p, r) => {
-    let s = `<defs><linearGradient id="${p}sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2a6b"/><stop offset=".55" stop-color="#e8577a"/><stop offset="1" stop-color="#ffb86b"/></linearGradient></defs><rect width="600" height="400" fill="url(#${p}sk)"/>`;
-    s += '<circle cx="455" cy="212" r="44" fill="#ffd36b"/><circle cx="455" cy="212" r="58" fill="#ffd36b" opacity=".25"/>';
-    // Santa Catalina Mountains, two ranges
-    s += '<path d="M0 230 L40 214 L70 222 L110 196 L150 210 L190 188 L230 204 L270 182 L320 200 L360 186 L400 206 L450 192 L500 212 L550 196 L600 214 V280 H0Z" fill="#8a4f8f"/>';
-    s += '<path d="M0 250 L50 238 L90 246 L140 228 L200 244 L250 232 L300 246 L360 236 L420 250 L480 240 L540 252 L600 242 V285 H0Z" fill="#62346f"/>';
-    // Sentinel Peak with its big white A
-    s += '<path d="M88 266 Q150 214 212 266Z" fill="#7a3f4f"/><path d="M139 254 L150 226 L161 254 M143 245 H157" stroke="#fff" stroke-width="6" fill="none" stroke-linejoin="round"/>';
-    // desert floor
-    s += '<rect y="262" width="600" height="138" fill="#c9834e"/><path d="M0 272 Q150 264 300 272 T600 268 V285 H0Z" fill="#d99a5e"/>';
-    // San Xavier mission: two bell towers, dome, carved facade
-    const W = '#e2a173', D = '#4a2030';
-    s += `<rect x="252" y="232" width="98" height="44" fill="${W}"/>`;
-    s += `<ellipse cx="301" cy="226" rx="20" ry="16" fill="${W}"/><rect x="298" y="204" width="6" height="8" fill="${W}"/>`;
+  'tucson|AZ': {ext:'#5a2a12', font:"'Rye',Georgia,serif", wf:.74, scene:(p, r) => {
+    let s = `<defs><linearGradient id="${p}sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e8fe0"/><stop offset=".55" stop-color="#6cc6f2"/><stop offset="1" stop-color="#fff0b0"/></linearGradient></defs><rect width="600" height="400" fill="url(#${p}sk)"/>`;
+    // blazing sun with rays
+    s += '<g transform="translate(470,200)">' + Array.from({length:16}, (_, i) => `<path d="M0 0 L${(Math.cos(i * Math.PI / 8) * 90).toFixed(0)} ${(Math.sin(i * Math.PI / 8) * 90).toFixed(0)} L${(Math.cos(i * Math.PI / 8 + .12) * 90).toFixed(0)} ${(Math.sin(i * Math.PI / 8 + .12) * 90).toFixed(0)}Z" fill="#fff6c0" opacity=".75"/>`).join('') + '<circle r="38" fill="#fff3a0"/><circle r="30" fill="#ffd93a"/></g>';
+    // Santa Catalina Mountains in hazy daylight
+    s += '<path d="M0 232 L40 216 L70 224 L110 198 L150 212 L190 190 L230 206 L270 184 L320 202 L360 188 L400 208 L450 194 L500 214 L550 198 L600 216 V280 H0Z" fill="#a98fc4"/>';
+    s += '<path d="M0 252 L50 240 L90 248 L140 230 L200 246 L250 234 L300 248 L360 238 L420 252 L480 242 L540 254 L600 244 V285 H0Z" fill="#c9926a"/>';
+    // Sentinel Peak and its A
+    s += '<path d="M88 266 Q150 218 212 266Z" fill="#a8643f"/><path d="M139 256 L150 230 L161 256 M143 247 H157" stroke="#fff" stroke-width="6" fill="none" stroke-linejoin="round"/>';
+    // sunlit desert floor
+    s += '<rect y="262" width="600" height="138" fill="#f0bf72"/><path d="M0 270 Q150 262 300 270 T600 266 V285 H0Z" fill="#f7d08a"/>';
+    // adobe mission
+    const W = '#e9a877', Sh = '#c9845a', D = '#5a2a1a';
+    s += `<rect x="252" y="232" width="98" height="44" fill="${W}"/><ellipse cx="301" cy="226" rx="20" ry="16" fill="${W}"/><rect x="298" y="204" width="6" height="8" fill="${W}"/>`;
     s += `<path d="M276 232 V214 Q301 200 326 214 V232Z" fill="${W}"/><path d="M290 276 V256 a11 11 0 0 1 22 0 V276Z" fill="${D}"/><rect x="296" y="226" width="10" height="10" rx="5" fill="${D}"/>`;
-    for (const x of [252, 330]) s += `<rect x="${x}" y="204" width="20" height="72" fill="${W}"/><rect x="${x + 2}" y="190" width="16" height="16" fill="${W}"/><path d="M${x + 2} 190 Q${x + 10} 172 ${x + 18} 190Z" fill="${W}"/><rect x="${x + 13}" y="204" width="7" height="72" fill="#c07e52"/><rect x="${x + 6}" y="194" width="8" height="10" rx="4" fill="${D}"/><rect x="${x + 7}" y="214" width="6" height="9" rx="3" fill="${D}"/>`;
-    // saguaros (arms up), ocotillo, prickly pear
-    const sag = (x, base, h, k) => { const c = '#2f6b3a', hi = '#4f9452'; let t = `<rect x="${x - 7 * k}" y="${base - h}" width="${14 * k}" height="${h}" rx="${7 * k}" fill="${c}"/>`;
-      t += `<path d="M${x - 6 * k} ${base - h * .45} h${-14 * k} a${6 * k} ${6 * k} 0 0 1 ${-6 * k} ${-6 * k} v${-h * .22}" stroke="${c}" stroke-width="${11 * k}" fill="none" stroke-linecap="round"/>`;
-      t += `<path d="M${x + 6 * k} ${base - h * .6} h${12 * k} a${6 * k} ${6 * k} 0 0 0 ${6 * k} ${-6 * k} v${-h * .18}" stroke="${c}" stroke-width="${11 * k}" fill="none" stroke-linecap="round"/>`;
-      return t + `<rect x="${x - 1 * k}" y="${base - h + 6}" width="${2 * k}" height="${h - 10}" fill="${hi}"/>`; };
-    s += sag(70, 300, 140, 1.3) + sag(205, 285, 70, .8) + sag(395, 288, 86, .9) + sag(545, 300, 128, 1.2);
-    for (const [dx, dy] of [[-18, -64], [-8, -74], [2, -78], [12, -70], [22, -58]]) s += `<path d="M432 290 q${dx / 3} ${dy / 2} ${dx} ${dy}" stroke="#5a3a24" stroke-width="2.5" fill="none"/><circle cx="${432 + dx}" cy="${290 + dy}" r="3" fill="#ff4a3a"/>`;
-    s += '<ellipse cx="470" cy="282" rx="14" ry="10" fill="#5f8f4a"/><ellipse cx="486" cy="270" rx="11" ry="9" fill="#6fa055"/><circle cx="482" cy="262" r="3" fill="#ffd23a"/>';
+    for (const x of [252, 330]) s += `<rect x="${x}" y="204" width="20" height="72" fill="${W}"/><rect x="${x + 13}" y="204" width="7" height="72" fill="${Sh}"/><rect x="${x + 2}" y="190" width="16" height="16" fill="${W}"/><path d="M${x + 2} 190 Q${x + 10} 172 ${x + 18} 190Z" fill="${W}"/><rect x="${x + 6}" y="194" width="8" height="10" rx="4" fill="${D}"/><rect x="${x + 7}" y="214" width="6" height="9" rx="3" fill="${D}"/>`;
+    // cactus garden
+    const G = '#2f7a3a', Hi = '#5aa85a';
+    const sag = (x, base, h, k) => { let t = `<rect x="${x - 7 * k}" y="${base - h}" width="${14 * k}" height="${h}" rx="${7 * k}" fill="${G}"/>`;
+      t += `<path d="M${x - 6 * k} ${base - h * .45} h${-14 * k} a${6 * k} ${6 * k} 0 0 1 ${-6 * k} ${-6 * k} v${-h * .22}" stroke="${G}" stroke-width="${11 * k}" fill="none" stroke-linecap="round"/>`;
+      t += `<path d="M${x + 6 * k} ${base - h * .6} h${12 * k} a${6 * k} ${6 * k} 0 0 0 ${6 * k} ${-6 * k} v${-h * .18}" stroke="${G}" stroke-width="${11 * k}" fill="none" stroke-linecap="round"/>`;
+      return t + `<rect x="${x - 1 * k}" y="${base - h + 6}" width="${2 * k}" height="${h - 10}" fill="${Hi}"/><circle cx="${x}" cy="${base - h + 2}" r="${3 * k}" fill="#fff6d0"/>`; };
+    const barrel = (x, b) => `<ellipse cx="${x}" cy="${b - 10}" rx="11" ry="13" fill="${G}"/><path d="M${x - 5} ${b - 21} v20 M${x + 5} ${b - 21} v20" stroke="${Hi}" stroke-width="2"/><circle cx="${x - 4}" cy="${b - 23}" r="3" fill="#ff7a2a"/><circle cx="${x + 4}" cy="${b - 23}" r="3" fill="#ffb02a"/>`;
+    const pear = (x, b) => `<ellipse cx="${x}" cy="${b - 9}" rx="13" ry="10" fill="#5f9f4a"/><ellipse cx="${x + 14}" cy="${b - 22}" rx="10" ry="9" fill="#6fb055"/><ellipse cx="${x - 10}" cy="${b - 24}" rx="9" ry="8" fill="#6fb055"/><circle cx="${x + 18}" cy="${b - 31}" r="3.5" fill="#ff4f8a"/><circle cx="${x - 12}" cy="${b - 32}" r="3.5" fill="#ffd23a"/>`;
+    const cholla = (x, b) => `<path d="M${x} ${b} v-26 m0 10 l-10 -10 m10 2 l9 -12 m-9 0 v-8" stroke="#9fbf5a" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+    const ocotillo = (x, b) => [[-18, -60], [-8, -70], [2, -74], [12, -66], [22, -54]].map(([dx, dy]) => `<path d="M${x} ${b} q${dx / 3} ${dy / 2} ${dx} ${dy}" stroke="#6a4a2a" stroke-width="2.5" fill="none"/><circle cx="${x + dx}" cy="${b + dy}" r="3.2" fill="#ff3a2a"/>`).join('');
+    s += sag(42, 300, 150, 1.3) + sag(110, 290, 96, .95) + sag(214, 286, 74, .8) + sag(388, 288, 90, .9) + sag(520, 300, 140, 1.25) + sag(585, 292, 100, 1);
+    s += barrel(172, 286) + barrel(372, 284) + pear(236, 288) + pear(452, 286) + cholla(560, 288) + cholla(72, 286) + ocotillo(428, 288) + ocotillo(190, 284);
+    // wildlife: red-tailed hawks, a roadrunner, a jackrabbit, a javelina, quail
+    s += '<path d="M200 200 q10 -8 20 0 q10 -8 20 0" stroke="#3a2a1a" stroke-width="3" fill="none"/><path d="M360 176 q7 -6 14 0 q7 -6 14 0" stroke="#3a2a1a" stroke-width="2.5" fill="none"/>';
+    s += '<g transform="translate(330,262)"><path d="M-22 4 L-4 -2 L10 -4 L18 -10 L24 -9 L20 -4 L12 2 L-2 6Z" fill="#5a4a3a"/><path d="M14 -10 l-2 -8 l4 6 l2 -7 l1 8" fill="#3a2a1a"/><circle cx="19" cy="-8" r="1.5" fill="#fff"/><path d="M-22 4 L-38 -4 L-36 2Z" fill="#3a2a1a"/><path d="M2 6 l-3 10 m6 -10 l4 10" stroke="#3a2a1a" stroke-width="2"/></g>';
+    s += '<g transform="translate(150,268)"><ellipse cx="0" cy="0" rx="13" ry="9" fill="#b89a7a"/><circle cx="12" cy="-6" r="6" fill="#b89a7a"/><path d="M12 -10 l-3 -20 l6 18 M15 -10 l4 -19 l-1 19" stroke="#b89a7a" stroke-width="4" stroke-linecap="round"/><circle cx="15" cy="-7" r="1.3" fill="#2a1a10"/><circle cx="-12" cy="-2" r="4" fill="#fff"/></g>';
+    s += '<g transform="translate(500,274)"><ellipse cx="0" cy="-8" rx="20" ry="11" fill="#4a3a32"/><path d="M16 -14 L30 -8 L28 -2 L16 -2Z" fill="#4a3a32"/><circle cx="24" cy="-10" r="1.5" fill="#fff"/><path d="M-12 0 v8 M-4 0 v8 M6 0 v8 M12 0 v8" stroke="#4a3a32" stroke-width="3"/><path d="M-6 -18 l4 -4 l4 4" stroke="#2a1a14" stroke-width="2" fill="none"/></g>';
+    for (const [x, b] of [[262, 278], [276, 280]]) s += `<g transform="translate(${x},${b})"><ellipse cx="0" cy="-5" rx="7" ry="5" fill="#6a6a7a"/><circle cx="6" cy="-9" r="3.5" fill="#6a6a7a"/><path d="M6 -12 q2 -6 -2 -7" stroke="#2a1a1a" stroke-width="1.5" fill="none"/><circle cx="5" cy="-13" r="1.5" fill="#2a1a1a"/></g>`;
     return s;
   }}
 };
