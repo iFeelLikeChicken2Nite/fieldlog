@@ -167,6 +167,8 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .chips button[aria-pressed=true]{background:var(--ox);color:var(--on-ox);text-decoration:line-through}
 .lenrow{display:grid;gap:6px;padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--rule) 25%,transparent)}
 .lenrow:last-child{border-bottom:0}
+.lenhead{padding:14px 0 2px;font:600 13px/1.2 var(--ttl);letter-spacing:.06em;text-transform:uppercase;opacity:.75}
+.lenrow.topic .t{font-size:15px}
 .lenrow .t{font:600 16px/1.2 var(--ttl)}
 .lenrow .seg button{min-height:44px;font-size:14px}
 .item.src{grid-template-columns:minmax(0,1fr) auto}
@@ -188,10 +190,10 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .tabs button{min-height:66px;font-size:17px!important;border:0;background:none;color:var(--mute);font-size:15px;font-variant:small-caps;letter-spacing:.08em}
 .tabs button[aria-selected=true]{color:var(--red);font-weight:700}
 /* pocket + toast */
-.pocket{position:fixed;inset:0;background:#000;z-index:2000;color:#8a7a5c;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .25s ease,visibility 0s linear .25s}
-.pocket.on{opacity:1;visibility:visible;transition:opacity 9s cubic-bezier(.45,0,.2,1),visibility 0s}
-.pocket.on .pk{animation:pkin 9s ease both}
-@keyframes pkin{0%,55%{opacity:0}100%{opacity:1}}
+.pocket{position:fixed;inset:0;background:#000;z-index:2000;color:#8a7a5c;cursor:pointer;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease,visibility 0s linear .25s}
+/* dozing: opacity climbs from 0 to 1 across the whole doze delay; taps still reach the app until it's fully dark */
+.pocket.fading{opacity:var(--dz,0);visibility:visible;transition:opacity 1.5s linear,visibility 0s}
+.pocket.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity 1.5s linear,visibility 0s}
 /* slideshow over the map while a story plays */
 .slides{position:absolute;inset:0;z-index:450;background:var(--map);opacity:0;visibility:hidden;transition:opacity .8s ease,visibility 0s linear .8s;cursor:pointer}
 .slides.on{opacity:1;visibility:visible;transition:opacity .8s ease,visibility 0s}
@@ -391,7 +393,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
         <div class="seg" id="dimSeg" role="group" aria-label="Pocket screen">
           <button data-v="0">Never</button><button data-v="600">10 min</button><button data-v="300">5 min</button><button data-v="120">2 min</button>
         </div>
-        <span class="hint">After this long without a touch, the screen slowly fades to black except a faint title that drifts around. It never dozes while a story is playing, and waits 10 seconds after one ends. That saves battery and protects OLED screens. The whole app also shifts a few pixels every minute so nothing stays put. Tap to wake.</span>
+        <span class="hint">Once you stop touching the screen, it fades to black little by little over this long, leaving only a faint title that drifts around. It never dozes while a story is playing, and waits 10 seconds after one ends. That saves battery and protects OLED screens. The whole app also shifts a few pixels every minute so nothing stays put. Tap to wake.</span>
       </div>
     </section>
 
@@ -414,14 +416,8 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 
     <section>
       <h3>Story length</h3>
-      <p class="hint" style="margin:0 0 6px">How much the guide reads for each kind of story. 1 line is just the opening sentence. Full reads the whole Wikipedia introduction.</p>
+      <p class="hint" style="margin:0 0 6px">How much the guide reads for each kind of story. 1 line is just the opening sentence. Full reads the whole Wikipedia introduction. Landmark topics follow the Landmarks length until you pick one, and Skip leaves that topic out.</p>
       <ul class="list lens" id="lenList"></ul>
-    </section>
-
-    <section>
-      <h3>Topics <small>within landmarks</small></h3>
-      <p class="hint" style="margin:0 0 6px">Skip a topic, or keep its stories shorter. Normal uses the Landmarks length above.</p>
-      <ul class="list lens" id="topicList"></ul>
       <div class="field" style="margin-top:12px">
         <label for="exWords">Also skip places mentioning</label>
         <input type="text" id="exWords" placeholder="e.g. parking, mall, Confederate" autocomplete="off">
@@ -745,7 +741,7 @@ const SOURCES = [
   {
     // Shadowlands Haunted Places Index (US, ~11,000 anonymous reports), via the TidyTuesday copy.
     // No stated licence, so it's read live from that public copy and never stored in this repo.
-    id:'shadow', name:'Shadowlands haunted places', blurb:'About 11,000 reported hauntings across the US, from the Shadowlands Haunted Places Index. Anonymous, unverified reports. Downloads about 5 MB once.', available:() => true, enabled:() => S.sources.ghost && S.sources.shadow,
+    id:'shadow', name:'Shadowlands haunted places', blurb:'About 11,000 reported hauntings across the US, from the Shadowlands Haunted Places Index. Anonymous, unverified reports.', available:() => true, enabled:() => S.sources.ghost && S.sources.shadow,
     async nearby(at, radius){
       const rows = await shadowData();
       const r = Math.min(10000, radius*1.5), out = [];
@@ -811,7 +807,7 @@ async function ghostStory(p){
     .forEach(([k,v]) => u.searchParams.set(k, v));
   const j = await (await fetch(u)).json();
   const pg = j.query.pages[0], full = (pg.extract || '').replace(/\s+/g,' ');
-  const sents = full.match(/[^.!?]+[.!?]+(\s|$)/g) || [full];
+  const sents = sentences(full) || [full];
   const intro = sents.slice(0, 2).join('');
   const spooky = sents.slice(2).filter(x => /haunt|ghost|spirit|apparition|paranormal|poltergeist|spectr|phantom|seen wandering|unexplained/i.test(x));
   const tale = spooky.length ? ' Locals tell a stranger story. ' + spooky.slice(0, 6).join('') : '';
@@ -940,10 +936,10 @@ async function themedStory(p, re){
   let full = '';
   try { full = ((await (await fetch(u)).json()).query.pages[0].extract || '').replace(/\s+/g, ' '); } catch (e) {}
   const intro = s.text.replace(/\s+/g, ' ');
-  const sents = full.match(/[^.!?]+[.!?]+(\s|$)/g) || [];
+  const sents = sentences(full) || [];
   const hits = sents.filter(x => re.test(x) && !intro.includes(x.trim()));
   if (!hits.length) return s;
-  return {text:(intro.split(/(?<=[.!?])\s/).slice(0, 2).join(' ') + ' ' + hits.slice(0, 6).join('')).trim(), url:s.url};
+  return {text:(sentences(intro).slice(0, 2).join('').trim() + ' ' + hits.slice(0, 6).join('')).trim(), url:s.url};
 }
 // towns: who was born there and what's set there, for the welcome
 async function townLayerLines(qid){
@@ -993,7 +989,6 @@ function shadowData(){
     let text = null, cache = null;
     try { cache = await caches.open('roadlore-data'); const hit = await cache.match(SHADOW_URL); if (hit) text = await hit.text(); } catch (e) {}
     if (!text) {
-      toast('Downloading haunted places (about 5 MB, once)…');
       const r = await fetch(SHADOW_URL); if (!r.ok) throw new Error('Shadowlands HTTP ' + r.status);
       try { if (cache) await cache.put(SHADOW_URL, r.clone()); } catch (e) {}
       text = await r.text();
@@ -1083,13 +1078,29 @@ function lengthFor(p){
   if (p.event && p.event.year && S.sources.events) return S.lens.events;
   if (p.haunted && S.sources.ghost) return S.lens.ghost;
   if (p.layers && layersOf(p).length) return S.lens[layersOf(p)[0]] || 'short';
-  let len = S.lens.wp;
+  // a landmark topic with its own length wins over the Landmarks length (the shortest, if several match)
+  let len = null;
   const text = p.title + ' ' + (p.desc || '') + ' ' + (p.assess || []).map(a => a.project).join(' ');
   for (const t of TOPICS) {
     const v = S.topicLen[t.id];
-    if (v && v !== 'normal' && v !== 'skip' && t.re.test(text) && LEN_ORDER.indexOf(v) < LEN_ORDER.indexOf(len)) len = v;
+    if (LEN_ORDER.includes(v) && t.re.test(text) && (!len || LEN_ORDER.indexOf(v) < LEN_ORDER.indexOf(len))) len = v;
   }
-  return len;
+  return len || S.lens.wp;
+}
+// Split text into sentences without breaking at abbreviations ("U.S.", "St.", "Dr.", "Washington, D.C."),
+// which used to drop text and leave a stray "S." to be read aloud.
+const ABBR_END = /(?:^|[^A-Za-z])(?:[A-Za-z]|Mr|Mrs|Ms|Dr|St|Ste|Mt|Ft|Jr|Sr|Inc|Co|Corp|Ltd|Bros|Gen|Col|Lt|Capt|Sgt|Adm|Rev|Prof|Gov|Sen|Rep|Pres|No|vs|etc|approx|ca|Ave|Blvd|Rd|Hwy|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.$/;
+function sentences(t){
+  t = String(t || ''); const out = []; let start = 0, m;
+  const re = /[.!?]+["'”’)\]]*\s+/g;
+  while ((m = re.exec(t))) {
+    const end = m.index + m[0].length;
+    if (t[m.index] === '.' && ABBR_END.test(t.slice(Math.max(start, m.index - 12), m.index + 1))) continue;
+    if (/[a-z]/.test(t[end] || '')) continue; // "c. 1850 the…", lower case carries on the same sentence
+    out.push(t.slice(start, end)); start = end;
+  }
+  if (start < t.length && t.slice(start).trim()) out.push(t.slice(start));
+  return out;
 }
 function noParens(t){ let prev; t = String(t || ''); do { prev = t; t = t.replace(/\s*[(\[][^()\[\]]*[)\]]/g, ''); } while (t !== prev); return t.replace(/\s+([,.;:!?])/g, '$1'); }
 const sayName = t => noParens(t).trim();
@@ -1098,7 +1109,7 @@ function trimStory(t, len){
        .replace(/\s+/g,' ').replace(/ ([,.;:])/g,'$1').trim();
   const max = LEN[len || 'medium'] || 750;
   if (t.length <= max) return t;
-  const sents = t.match(/[^.!?]+[.!?]+(\s|$)/g) || [t];
+  const sents = sentences(t) || [t];
   let out = '';
   for (const s of sents) { if ((out + s).length > max && out) break; out += s; }
   return out.trim();
@@ -1127,7 +1138,7 @@ function speak(text, onDone){
   synth.cancel();
   const token = ++speakToken;
   // chunk by sentence: long utterances get cut off on some phones
-  const chunks = (text.match(/[^.!?;]+[.!?;]*\s*/g) || [text]).reduce((acc, s) => {
+  const chunks = sentences(text).flatMap(s => s.length > 220 ? s.split(/(?<=;)\s+/) : [s]).reduce((acc, s) => {
     if (acc.length && (acc[acc.length-1] + s).length < 220) acc[acc.length-1] += s; else acc.push(s);
     return acc;
   }, []).map(s => s.trim()).filter(Boolean);
@@ -1234,7 +1245,7 @@ async function wikiText(title){
 function bestSentences(text, q){
   const stem = w => w.length > 5 ? w.slice(0, 5) : w.replace(/s$/, '');
   const qw = new Set(words(q).map(stem));
-  const sents = text.match(/[^.!?]+[.!?]+(\s|$)/g) || [];
+  const sents = sentences(text) || [];
   let best = [], score = 0;
   sents.forEach((s, i) => { const sw = new Set(words(s).map(stem)); let n = 0; qw.forEach(w => { if (sw.has(w)) n++; }); if (/\b(1[0-9]{3}|20[0-9]{2})\b/.test(s) && /when|year|built|founded|opened/i.test(q)) n += .5; if (n > score) { score = n; best = [i]; } });
   return {score, text: best.length ? sents.slice(best[0], best[0] + 2).join('').trim() : ''};
@@ -1504,13 +1515,13 @@ async function queueWelcome(kind, name){
       const pop = f.pop || (tags.population ? Number(String(tags.population).replace(/[^\d]/g, '')) : null);
       if (pop) { text += ` Population ${fmtPop(pop)}.`; sub = 'Population ' + fmtPop(pop); }
       if (f.year) { text += f.year < 0 ? ` Founded in ${-f.year} BC.` : ` Founded in ${f.year}.`; sub += (sub ? ' · ' : '') + 'founded ' + (f.year < 0 ? -f.year + ' BC' : f.year); }
-      if (wp && sameName) { areaTitles.add(norm(wp.title)); const w = await wpIntro(wp.lang, wp.title, 3); url = w.url; const sents = w.text.match(/[^.!?]+[.!?]+(\s|$)/g) || []; const more = sents.slice(1, 3).join('').trim(); if (more) text += ' ' + more; }
+      if (wp && sameName) { areaTitles.add(norm(wp.title)); const w = await wpIntro(wp.lang, wp.title, 3); url = w.url; const sents = sentences(w.text) || []; const more = sents.slice(1, 3).join('').trim(); if (more) text += ' ' + more; }
       if (tags.wikidata && (layerOn('rest') || layerOn('pop'))) { const extra = await townLayerLines(tags.wikidata); if (extra) text += ' ' + extra; }
     } else if (wp && sameName) {
       areaTitles.add(norm(wp.title));
       const w = await wpIntro(wp.lang, wp.title, 2); url = w.url;
       const notable = w.cls.some(c => ['FA','GA','A','B'].includes(c)) || (w.length > 15000 && w.views > 3000);
-      if (notable && w.text) { const sents = w.text.match(/[^.!?]+[.!?]+(\s|$)/g) || []; const more = sents.slice(1, 2).join('').trim() || sents[0] || ''; if (more) text += ' ' + more.trim(); }
+      if (notable && w.text) { const sents = sentences(w.text) || []; const more = sents.slice(1, 2).join('').trim() || sents[0] || ''; if (more) text += ' ' + more.trim(); }
     }
   } catch (e) { /* the plain welcome still plays */ }
   welcomeQueue = welcomeQueue.filter(w => w.kind !== kind);
@@ -1989,7 +2000,7 @@ const INTERESTS = [
   {id:'wp', name:'Landmarks', blurb:'Notable places near you from Wikipedia, best-written and most important first.'},
   {id:'events', name:'Historical events', blurb:'What happened here: battles, disasters, protests and firsts, with the year.'},
   {id:'ghost', name:'Paranormal', blurb:'Haunted places, with the ghost story read aloud. From Wikipedia (English only).', subs:[
-    {id:'shadow', name:'Include Shadowlands reports', blurb:'About 11,000 reported hauntings across the US. Anonymous and unverified. Downloads about 5 MB once.'}
+    {id:'shadow', name:'Include Shadowlands reports', blurb:'About 11,000 reported hauntings across the US. Anonymous and unverified.'}
   ]},
   ...LAYERS.map(l => ({id:l.id, name:l.name, blurb:l.blurb + (l.partial ? ' ' + l.partial : '')}))
 ];
@@ -2003,10 +2014,12 @@ function renderSources(){
 }
 function renderSettings(){
   renderSources();
-  const segRow = (attr, id, name, val, opts) => `<li class="lenrow"><div class="t">${esc(name)}</div><div class="seg" role="group" aria-label="${esc(name)}">${opts.map(([v, l]) => `<button ${attr}="${id}" data-v="${v}" aria-pressed="${val === v}">${l}</button>`).join('')}</div></li>`;
+  const segRow = (attr, id, name, val, opts, cls = '') => `<li class="lenrow${cls}"><div class="t">${esc(name)}</div><div class="seg" role="group" aria-label="${esc(name)}">${opts.map(([v, l]) => `<button ${attr}="${id}" data-v="${v}" aria-pressed="${val === v}">${l}</button>`).join('')}</div></li>`;
   const LOPTS = [['line','1 line'],['short','Short'],['medium','Medium'],['long','Full']];
-  $('lenList').innerHTML = [['wp','Landmarks'],['events','Historical events'],['ghost','Paranormal'], ...LAYERS.filter(l => S.sources[l.id]).map(l => [l.id, l.name])].map(([id, n]) => segRow('data-len', id, n, S.lens[id], LOPTS)).join('');
-  $('topicList').innerHTML = TOPICS.map(t => segRow('data-topic', t.id, t.name, S.topicLen[t.id] || 'normal', [['skip','Skip'],['line','1 line'],['short','Short'],['normal','Normal']])).join('');
+  // one list: each interest, then each landmark topic (a topic left on "normal" shows the Landmarks length)
+  $('lenList').innerHTML = [['wp','Landmarks'],['events','Historical events'],['ghost','Paranormal'], ...LAYERS.filter(l => S.sources[l.id]).map(l => [l.id, l.name])].map(([id, n]) => segRow('data-len', id, n, S.lens[id], LOPTS)).join('') +
+    '<li class="lenhead">Landmarks by topic</li>' +
+    TOPICS.map(t => { const v = S.topicLen[t.id] || 'normal'; return segRow('data-topic', t.id, t.name, v === 'normal' ? S.lens.wp : v, [['skip','Skip'], ...LOPTS], ' topic'); }).join('');
   if (document.activeElement !== $('exWords')) $('exWords').value = S.excludeWords;
   const seg = (id, val) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
   seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('themeSeg', S.theme); seg('styleSeg', S.style); seg('welcomeSeg', S.welcome); seg('passSeg', S.passing); seg('unitSeg', S.units); seg('dimSeg', String(S.dim));
@@ -2058,11 +2071,9 @@ $('srcList').addEventListener('click', e => {
   if (!S.sources.wp && !S.sources.events && !S.sources.ghost && !LAYERS.some(l => S.sources[l.id])) toast('All interests are off, so there is nothing to play.');
   lastFetchPos = null; if (pos) fetchNearby(); renderNext();
 });
-$('topicList').addEventListener('click', e => {
-  const b = e.target.closest('[data-topic]'); if (!b) return;
-  S.topicLen[b.dataset.topic] = b.dataset.v; saveS(); renderSettings(); renderNext();
-});
 $('lenList').addEventListener('click', e => {
+  const t = e.target.closest('[data-topic]');
+  if (t) { S.topicLen[t.dataset.topic] = t.dataset.v; saveS(); renderSettings(); renderNext(); return; }
   const b = e.target.closest('[data-len]'); if (!b) return;
   S.lens[b.dataset.len] = b.dataset.v; saveS(); renderSettings();
 });
@@ -2117,22 +2128,26 @@ function pixelShift(){
 setInterval(pixelShift, 60000);
 // 2) pocket screen: true black with a dim, drifting title while the tour runs untouched
 let lastTouch = Date.now();
-function poke(){ lastTouch = Date.now(); if ($('pocket').classList.contains('on')) { $('pocket').classList.remove('on'); } }
+function poke(){ lastTouch = Date.now(); $('pocket').classList.remove('on', 'fading'); }
 ['pointerdown','keydown','scroll','touchstart'].forEach(ev => window.addEventListener(ev, poke, {passive:true, capture:true}));
 let speechEnd = 0;
-function wakeForSpeech(){ $('pocket').classList.remove('on'); }
+function wakeForSpeech(){ $('pocket').classList.remove('on', 'fading'); }
 function pocketTick(){
   if (current && current.done && !speaking && Date.now() - (current.doneAt || 0) > 180000) { current = null; renderNow(); }
   const wait = +S.dim * 1000;
   const pk = $('pocket');
-  if (!running || !wait || speaking) { pk.classList.remove('on'); return; }
+  if (!running || !wait || speaking) { pk.classList.remove('on', 'fading'); return; }
   const now = Date.now();
-  if (now - lastTouch > wait && now - speechEnd > 10000) {
-    if (pk.classList.contains('on') && now - (pk.movedAt || 0) < 20000) return;
+  // fade gradually over the whole delay since the last touch; after a story, ease back to that level over 10 s
+  const level = Math.min(1, (now - lastTouch) / wait, Math.max(0, now - speechEnd) / 10000);
+  if (level < 0.02) { pk.classList.remove('on', 'fading'); return; }
+  const full = level >= 1;
+  pk.style.setProperty('--dz', level.toFixed(3));
+  pk.classList.toggle('on', full); pk.classList.toggle('fading', !full);
+  $('pkT').textContent = current ? current.title : 'Roadlore';
+  $('pkS').textContent = current ? 'Last story. Tap to wake.' : 'Listening for stories. Tap to wake.';
+  if (now - (pk.movedAt || 0) >= 20000) { // the title drifts so it never sits on the same pixels
     pk.movedAt = now;
-    $('pkT').textContent = current ? current.title : 'Roadlore';
-    $('pkS').textContent = current ? (speaking ? 'Now playing. Tap to wake.' : 'Last story. Tap to wake.') : 'Listening for stories. Tap to wake.';
-    if (!pk.classList.contains('on')) pk.classList.add('on');
     pk.style.setProperty('--px', (5 + Math.random()*45) + '%');
     pk.style.setProperty('--py', (8 + Math.random()*70) + '%');
   }
