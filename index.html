@@ -82,6 +82,9 @@ button.tag{min-height:36px}
 .badge.red{color:var(--red);box-shadow:inset 0 0 0 1px var(--red),inset 0 0 0 3px var(--j2),inset 0 0 0 4px color-mix(in srgb,var(--red) 45%,transparent)}
 .now h2{font-size:clamp(28px,7.5vw,38px);margin:8px 0 6px}
 .now .desc{color:var(--mute)}
+.cats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.cats span{font:700 13px/1 var(--ttl);letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:99px;background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+.cats span+span{background:color-mix(in srgb,var(--rule) 14%,transparent);color:var(--rule)}
 .now .text{margin-top:10px;max-height:9em;overflow:auto;font-size:16px}
 .now .more{margin:10px 0 0;font-size:15px}
 .now .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -1728,6 +1731,20 @@ function renderControls(){
   $('replayBtn').disabled = !current || !current.text;
 }
 const CLASS_NAME = {FA:'Featured', GA:'Good article', A:'A-class', B:'B-class', C:'C-class', Start:'Start', Stub:'Stub', FL:'Featured list', List:'List'};
+// the interests and topics a story belongs to, shown above its title
+function categories(p){
+  const out = [];
+  if (p.haunted || p.src === 'shadow' || p.src === 'ghost') out.push('Paranormal');
+  if (p.src === 'events' || (p.event && p.event.year)) out.push('Historical event');
+  for (const id of layersOf(p)) out.push(LAYER_BY[id].name);
+  if (!out.length) {
+    out.push('Landmark');
+    const text = p.title + ' ' + (p.desc || '') + ' ' + (p.assess || []).map(a => a.project).join(' ');
+    const t = TOPICS.find(t => t.re.test(text));
+    if (t) out.push(t.name);
+  }
+  return [...new Set(out)];
+}
 function badge(cls, haunted, ev){
   let out = '';
   if (haunted) out += '<span class="badge red">Haunted</span> ';
@@ -1750,7 +1767,8 @@ function renderNow(){
   } else {
     const d = pos ? dist(pos, current) : current.d;
     el.innerHTML = `
-      <div class="kick sc">${badge(current.cls, current.haunted, current.event)}<span>${esc(fmtDist(d))}${d >= 60 ? ' ' + esc(direction(current)) : ''}</span></div>
+      <div class="cats">${categories(current).map(c => `<span>${esc(c)}</span>`).join('')}</div>
+      <div class="kick sc">${badge(current.cls, 0, current.event)}<span>${esc(fmtDist(d))}${d >= 60 ? ' ' + esc(direction(current)) : ''}</span></div>
       <div class="titlerow"><h2>${esc(current.title)}</h2>${history.some(h => h.key === current.key) ? starBtn(current.key, !!(history.find(h => h.key === current.key) || {}).fav, current.title) : ''}</div>
       ${current.desc ? `<div class="desc">${esc(current.desc)}</div>` : ''}
       ${showText ? `<div class="text">${current.text ? esc(current.text) : 'Opening the story…'}</div>` : ''}
