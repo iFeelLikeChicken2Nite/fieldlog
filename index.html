@@ -1267,21 +1267,21 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // save the best untold places' stories (and photos) from a list, best first, one at a time
 let prefetchQueue = [], prefetchBusy = false;
 const storySaved = new Set();
-function queuePrefetch(list, n){
+function queuePrefetch(list, n, noPhotos){
   if (S.offline === 'off') return;
   const best = list.filter(p => !played.has(keyOf(p)) && !storySaved.has(p.key) && !isAreaArticle(p) && sourceOn(p) && !excluded(p))
     .map(p => ({p, b: p.base != null ? p.base : baseScore(p)})).filter(x => x.b >= PICK[S.pick])
     .sort((a, b) => b.b - a.b).slice(0, n).map(x => x.p);
-  for (const p of best) { storySaved.add(p.key); prefetchQueue.push(p); }
+  for (const p of best) { storySaved.add(p.key); prefetchQueue.push({p, noPhotos}); }
   runPrefetch();
 }
 async function runPrefetch(){
   if (prefetchBusy) return; prefetchBusy = true;
   try {
     while (prefetchQueue.length && navigator.onLine && S.offline !== 'off') {
-      const p = prefetchQueue.shift();
+      const {p, noPhotos} = prefetchQueue.shift();
       try { await fetchStory(p); } catch (e) { storySaved.delete(p.key); }
-      if (S.offline === 'all' && S.slides !== 'off') {
+      if (S.offline === 'all' && S.slides !== 'off' && !noPhotos) {
         try { for (const x of (await placeImages(p)).slice(0, 3)) await warm(x.src); } catch (e) {}
       }
       await sleep(250);
@@ -1295,20 +1295,29 @@ function pointAhead(from, brg, m){
   const lo2 = lo + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(la), Math.cos(d) - Math.sin(la) * Math.sin(la2));
   return {lat:deg(la2), lon:deg(lo2)};
 }
+// how far around you to save for no signal (user: 30 mi when driving)
+const SAVE_RADIUS = {walk:5000, bike:16000, drive:48000};
 function aheadPoints(){
-  // a ring all the way around you (you might turn anywhere), the way you're heading first; plus the route when navigating
-  const m = MODES[activeMode()], step = m.search * 1.5, out = [];
+  // rings all the way around you (you might turn anywhere), nearest ring first and the way you're heading first;
+  // plus the route when navigating. Each point covers one search circle.
+  const m = MODES[activeMode()], max = SAVE_RADIUS[activeMode()] || m.search * 2, out = [];
   const first = heading != null && currentSpeed() > 1.5 ? heading : 0;
-  const ring = [0, 60, -60, 120, -120, 180].map(a => pointAhead(pos, (first + a + 360) % 360, step));
+  let ring = 0;
+  for (let d = m.search * 1.4; d <= max - m.search * 0.4; d += m.search * 1.4, ring++) {
+    const n = Math.max(6, Math.ceil(2 * Math.PI * d / (m.search * 1.6)));
+    const pts = [];
+    for (let k = 0; k < n; k++) { const a = k * 360 / n; pts.push({a: a > 180 ? 360 - a : a, at:{...pointAhead(pos, (first + a) % 360, d), ring}}); }
+    pts.sort((x, y) => x.a - y.a).forEach(x => out.push(x.at));
+  }
   if (nav && nav.coords && nav.coords.length > 1) {
-    let i = distToLine(pos, nav.coords, 0).i, run = 0, want = step * 2;
-    for (; i < nav.coords.length - 1 && out.length < 2; i++) {
+    let i = distToLine(pos, nav.coords, 0).i, run = 0, want = max;
+    for (; i < nav.coords.length - 1 && want < max + m.search * 4; i++) {
       const a = {lat:nav.coords[i][0], lon:nav.coords[i][1]}, b = {lat:nav.coords[i+1][0], lon:nav.coords[i+1][1]};
       run += dist(a, b);
-      if (run >= want) { out.push(b); want += step; }
+      if (run >= want) { out.push({...b, ring:9}); want += m.search * 1.4; }
     }
   }
-  return [...ring.slice(0, 1), ...out, ...ring.slice(1)];
+  return out;
 }
 let aheadDone = [];
 async function aheadFetch(force){
@@ -1317,12 +1326,12 @@ async function aheadFetch(force){
   warmTiles(pos);
   for (const at of aheadPoints()) {
     if (!force && aheadDone.some(q => dist(q, at) < m.search * 0.8)) continue;
-    aheadDone.push(at); aheadDone = aheadDone.slice(-40);
-    warmTiles(at);
+    aheadDone.push(at); aheadDone = aheadDone.slice(-150);
+    if (at.ring === 0) warmTiles(at); // map tiles only close by (OpenStreetMap limits saving map for later)
     const res = await Promise.allSettled(SOURCES.filter(s => s.enabled()).map(s => s.nearby(at, m.search)));
     const all = [];
     for (const r of res) if (r.status === 'fulfilled') { savePlaces(r.value); all.push(...r.value); }
-    queuePrefetch(all.filter(p => !isDuplicate(p)), 8);
+    queuePrefetch(all.filter(p => !isDuplicate(p)), at.ring === 0 ? 8 : 4, at.ring > 0); // farther out: stories only, to spare data
   }
 }
 let prefetchTimer = 0;
