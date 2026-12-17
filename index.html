@@ -2323,7 +2323,7 @@ function renderNavSheet(){
   $('navModeSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === navMode)));
   $('navHere').querySelector('span').textContent = nav && nav.dest.lat === t.lat && nav.dest.lon === t.lon ? 'Restart directions' : 'Directions in Roadlore';
   const gm = {drive:'driving', bike:'bicycling', walk:'walking'}[navMode], am = {drive:'d', bike:'c', walk:'w'}[navMode];
-  const om = {drive:'vehicle', bike:'bicycle', walk:'pedestrian'}[navMode], gh = NAV_PROF[navMode];
+  const om = {drive:'vehicle', bike:'bicycle', walk:'pedestrian'}[navMode];
   const from = pos ? `${pos.lat.toFixed(6)},${pos.lon.toFixed(6)}` : '';
   const apps = [
     ['Google Maps', `https://www.google.com/maps/dir/?api=1&destination=${la},${lo}&travelmode=${gm}`],
@@ -2332,14 +2332,21 @@ function renderNavSheet(){
     ['OsmAnd', `https://osmand.net/map?pin=${la},${lo}#17/${la}/${lo}`],
     ['Organic Maps', `om://route?sll=${from}&saddr=&dll=${la},${lo}&daddr=${n}&type=${om}`],
     ['Magic Earth', `magicearth://?drive_to&lat=${la}&lon=${lo}&name=${n}`],
-    ['GraphHopper', `https://graphhopper.com/maps/?${from ? 'point=' + from + '&' : ''}point=${la},${lo}&profile=${gh}`],
+    // FlockHopper (routes around Flock licence-plate cameras) has no documented destination link:
+    // copy the coordinates, then open its app (Android) or its web map, to paste them in.
+    ['FlockHopper', IS_ANDROID ? 'intent://#Intent;package=com.dontgetflocked.flockhopper;S.browser_fallback_url=' + encodeURIComponent('https://dontgetflocked.com/maps') + ';end' : 'https://dontgetflocked.com/maps', true],
     IS_ANDROID ? ['Other app on this phone', `geo:${la},${lo}?q=${la},${lo}(${n})`] : null
   ].filter(Boolean);
-  $('navApps').innerHTML = apps.map(([name, url]) => `<a class="mini" href="${esc(url)}"${/^https/.test(url) ? ' target="_blank" rel="noopener"' : ''}>${esc(name)}</a>`).join('');
+  $('navApps').innerHTML = apps.map(([name, url, copy]) => `<a class="mini" href="${esc(url)}"${/^https/.test(url) ? ' target="_blank" rel="noopener"' : ''}${copy ? ' data-copy="1"' : ''}>${esc(name)}</a>`).join('');
 }
 $('navModeSeg').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; navMode = b.dataset.v; renderNavSheet(); });
 $('navClose').addEventListener('click', () => $('navSheet').hidden = true);
 $('navSheet').addEventListener('click', e => { if (e.target === $('navSheet')) $('navSheet').hidden = true; });
+$('navApps').addEventListener('click', e => {
+  if (!e.target.closest('[data-copy]')) return;
+  const t = `${navTarget.lat.toFixed(6)}, ${navTarget.lon.toFixed(6)}`;
+  try { navigator.clipboard.writeText(t).then(() => toast('Coordinates copied. Paste them as your destination.', 6000)); } catch (x) {}
+});
 $('navCopy').addEventListener('click', async () => {
   const t = `${navTarget.lat.toFixed(6)}, ${navTarget.lon.toFixed(6)}`;
   try { await navigator.clipboard.writeText(t); toast('Copied ' + t); }
