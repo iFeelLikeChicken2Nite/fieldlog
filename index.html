@@ -1311,7 +1311,7 @@ async function runPrefetch(){
     }
   } finally { prefetchBusy = false; }
 }
-// points up the road: along the route while navigating, otherwise straight ahead in the direction you're heading
+// points around you for saving ahead
 function pointAhead(from, brg, m){
   const d = m / R, b = rad(brg), la = rad(from.lat), lo = rad(from.lon);
   const la2 = Math.asin(Math.sin(la) * Math.cos(d) + Math.cos(la) * Math.sin(d) * Math.cos(b));
@@ -1319,19 +1319,19 @@ function pointAhead(from, brg, m){
   return {lat:deg(la2), lon:deg(lo2)};
 }
 function aheadPoints(){
+  // a ring all the way around you (you might turn anywhere), the way you're heading first; plus the route when navigating
   const m = MODES[activeMode()], step = m.search * 1.5, out = [];
+  const first = heading != null && currentSpeed() > 1.5 ? heading : 0;
+  const ring = [0, 60, -60, 120, -120, 180].map(a => pointAhead(pos, (first + a + 360) % 360, step));
   if (nav && nav.coords && nav.coords.length > 1) {
-    let i = distToLine(pos, nav.coords, 0).i, run = 0, want = step;
-    for (; i < nav.coords.length - 1 && out.length < 3; i++) {
+    let i = distToLine(pos, nav.coords, 0).i, run = 0, want = step * 2;
+    for (; i < nav.coords.length - 1 && out.length < 2; i++) {
       const a = {lat:nav.coords[i][0], lon:nav.coords[i][1]}, b = {lat:nav.coords[i+1][0], lon:nav.coords[i+1][1]};
       run += dist(a, b);
       if (run >= want) { out.push(b); want += step; }
     }
-    if (out.length < 3 && nav.dest && dist(pos, nav.dest) > m.search) out.push(nav.dest);
-    return out.slice(0, 3);
   }
-  if (heading != null && currentSpeed() > 1.5) out.push(pointAhead(pos, heading, step));
-  return out;
+  return [...ring.slice(0, 1), ...out, ...ring.slice(1)];
 }
 let aheadDone = [];
 async function aheadFetch(force){
@@ -1345,7 +1345,7 @@ async function aheadFetch(force){
     const res = await Promise.allSettled(SOURCES.filter(s => s.enabled()).map(s => s.nearby(at, m.search)));
     const all = [];
     for (const r of res) if (r.status === 'fulfilled') { savePlaces(r.value); all.push(...r.value); }
-    queuePrefetch(all.filter(p => !isDuplicate(p)), 12);
+    queuePrefetch(all.filter(p => !isDuplicate(p)), 8);
   }
 }
 let prefetchTimer = 0;
