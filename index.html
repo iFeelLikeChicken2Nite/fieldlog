@@ -542,8 +542,8 @@ const TOPICS = [
 ];
 // Wikipedia landmarks only: a haunted place still plays while the Haunted source is on.
 function excluded(p){
-  // haunted places skip the topic filters (a haunted hotel or church still plays), except schools and sports
-  if (p.haunted && S.sources.ghost) return TOPICS.some(t => (t.id === 'edu' || t.id === 'sports') && S.topicLen[t.id] === 'skip' && t.re.test(p.title + ' ' + (p.desc || '')));
+  // haunted places skip the topic filters: a haunted school, hotel or church still plays (user's choice)
+  if (p.haunted && S.sources.ghost) return false;
   const text = p.title + ' ' + (p.desc || '') + ' ' + p.assess.map(a => a.project).join(' ');
   if (/^(timeline|list|outline|index) of /i.test(p.title)) return true;
   if (!(p.layers && layersOf(p).some(id => LAYER_BY[id].rel)) && TOPICS.some(t => S.topicLen[t.id] === 'skip' && t.re.test(text))) return true;
