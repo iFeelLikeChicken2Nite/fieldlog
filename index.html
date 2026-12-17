@@ -1873,18 +1873,86 @@ function pcScene(kind, p, r, sky){
 // Cities with their own scene (others use their region's). Keyed by pcNorm(name) + '|' + state.
 const PC_CITY = {
   'tucson|AZ': {ext:'#5a2a12', font:"'Ultra',Georgia,serif", cap:.72, letters:[
-    // T: a saguaro against blue sky
-    q => `<rect width="100" height="100" fill="#2f9ee8"/><rect y="78" width="100" height="22" fill="#f0bf72"/><rect x="42" y="6" width="16" height="94" rx="8" fill="#2f7a3a"/><path d="M42 52 H28 a7 7 0 0 1 -7 -7 V26 M58 40 H70 a7 7 0 0 0 7 -7 V18" stroke="#2f7a3a" stroke-width="13" fill="none" stroke-linecap="round"/><rect x="49" y="12" width="2" height="80" fill="#5aa85a"/><circle cx="50" cy="8" r="4" fill="#fff6d0"/>`,
-    // U: the adobe mission
-    q => `<rect width="100" height="100" fill="#6cc6f2"/><rect y="84" width="100" height="16" fill="#f0bf72"/><rect x="14" y="20" width="18" height="70" fill="#e9a877"/><rect x="68" y="20" width="18" height="70" fill="#e9a877"/><path d="M14 20 Q23 4 32 20Z M68 20 Q77 4 86 20Z" fill="#e9a877"/><rect x="28" y="46" width="44" height="44" fill="#e9a877"/><ellipse cx="50" cy="44" rx="14" ry="12" fill="#e9a877"/><path d="M42 90 V74 a8 8 0 0 1 16 0 V90Z" fill="#5a2a1a"/><rect x="19" y="26" width="8" height="10" rx="4" fill="#5a2a1a"/><rect x="73" y="26" width="8" height="10" rx="4" fill="#5a2a1a"/>`,
-    // C: a roadrunner
-    q => `<rect width="100" height="100" fill="#ffd86b"/><path d="M8 62 L40 50 L62 46 L74 30 L88 30 L84 40 L70 52 L50 66 L20 68Z" fill="#5a4030"/><path d="M8 62 L-6 40 L2 40 L18 58Z" fill="#3a2a1a"/><path d="M74 30 L70 14 L78 26 L80 12 L82 28Z" fill="#3a2a1a"/><path d="M86 32 L100 36 L86 38Z" fill="#3a2a1a"/><circle cx="80" cy="33" r="2.5" fill="#fff"/><path d="M44 66 L38 92 M54 62 L62 92" stroke="#3a2a1a" stroke-width="4"/>`,
-    // S: the blazing sun over the Catalinas
-    q => `<rect width="100" height="100" fill="#ffb02a"/>${Array.from({length:12}, (_, i) => `<path d="M50 52 L${(50 + Math.cos(i * Math.PI / 6) * 90).toFixed(0)} ${(52 + Math.sin(i * Math.PI / 6) * 90).toFixed(0)} L${(50 + Math.cos(i * Math.PI / 6 + .26) * 90).toFixed(0)} ${(52 + Math.sin(i * Math.PI / 6 + .26) * 90).toFixed(0)}Z" fill="#ffe14a"/>`).join('')}<circle cx="50" cy="52" r="24" fill="#fff3a0"/><path d="M0 84 L20 70 L36 78 L58 62 L78 76 L100 66 V100 H0Z" fill="#8a5aa8"/>`,
-    // O: Sentinel Peak and its white A
-    q => `<rect width="100" height="100" fill="#2f9ee8"/><path d="M-6 100 Q50 14 106 100Z" fill="#a8643f"/><path d="M36 76 L50 40 L64 76 M41 64 H59" stroke="#fff" stroke-width="9" fill="none" stroke-linejoin="round"/>`,
-    // N: blooming prickly pear
-    q => `<rect width="100" height="100" fill="#ffe9b0"/><ellipse cx="50" cy="78" rx="24" ry="20" fill="#4f9a45"/><ellipse cx="28" cy="46" rx="18" ry="16" fill="#62ad52"/><ellipse cx="70" cy="42" rx="18" ry="16" fill="#62ad52"/><ellipse cx="50" cy="20" rx="14" ry="12" fill="#4f9a45"/><circle cx="28" cy="28" r="7" fill="#ff4f8a"/><circle cx="72" cy="24" r="7" fill="#ffd23a"/><circle cx="50" cy="6" r="6" fill="#ff4f8a"/>`
+    // T: a saguaro in bloom, ribbed and shaded, with a Gila woodpecker at its nest hole
+    q => {
+      const rib = (x, y1, y2) => `<path d="M${x} ${y1} V${y2}" stroke="#1f5a2a" stroke-width="1" opacity=".55"/>`;
+      let s = `<defs><linearGradient id="${q}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e8fe0"/><stop offset="1" stop-color="#bfe6fb"/></linearGradient><linearGradient id="${q}g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4f9a4a"/><stop offset=".55" stop-color="#357f3a"/><stop offset="1" stop-color="#1f5a2a"/></linearGradient></defs>`;
+      s += `<rect width="100" height="100" fill="url(#${q}a)"/><path d="M0 74 L18 66 L34 72 L56 60 L76 70 L100 64 V82 H0Z" fill="#b39ad0"/><rect y="80" width="100" height="20" fill="#eab56a"/><path d="M0 84 H100" stroke="#d99a52" stroke-width="1.5"/>`;
+      for (const [x, y] of [[12, 90], [30, 94], [70, 92], [86, 88], [60, 97]]) s += `<ellipse cx="${x}" cy="${y}" rx="2.2" ry="1.3" fill="#b98247"/>`;
+      s += `<path d="M42 54 H30 a8 8 0 0 1 -8 -8 V28 a6 6 0 0 1 12 0 V42 H42Z" fill="url(#${q}g)"/><path d="M58 44 H68 a8 8 0 0 0 8 -8 V20 a6 6 0 0 0 -12 0 V32 H58Z" fill="url(#${q}g)"/>`;
+      s += `<rect x="40" y="8" width="20" height="86" rx="10" fill="url(#${q}g)"/>` + rib(45, 12, 92) + rib(50, 9, 93) + rib(55, 12, 92) + rib(26, 26, 44) + rib(30, 25, 50) + rib(68, 18, 38) + rib(72, 19, 40);
+      for (let y = 16; y < 90; y += 7) for (const x of [43, 48, 53, 58]) s += `<circle cx="${x}" cy="${y + (x % 2) * 3}" r=".6" fill="#fff6d0"/>`;
+      s += `<ellipse cx="50" cy="44" rx="3" ry="4" fill="#2a1a10"/><path d="M49 41 l-6 -3 l5 6Z" fill="#1a1a1a"/><circle cx="52" cy="40" r="3" fill="#c9a77a"/><circle cx="53" cy="39" r="1.2" fill="#e8402a"/>`;
+      for (const [x, y] of [[44, 8], [50, 5], [56, 8], [28, 22], [70, 14]]) s += `<circle cx="${x}" cy="${y}" r="3.2" fill="#fffbe8" stroke="#e8d9a0" stroke-width=".8"/><circle cx="${x}" cy="${y}" r="1" fill="#f2c94c"/>`;
+      return s;
+    },
+    // U: San Xavier-style adobe mission with bells, crosses, carved entry and steps
+    q => {
+      const W = '#ecb27e', Sh = '#c98757', D = '#5a2a1a';
+      let s = `<defs><linearGradient id="${q}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f9ee8"/><stop offset="1" stop-color="#cdeefc"/></linearGradient></defs><rect width="100" height="100" fill="url(#${q}a)"/>`;
+      s += `<path d="M8 18 q6 -4 12 0 q6 -4 12 0" fill="none" stroke="#fff" stroke-width="2" opacity=".8"/><rect y="86" width="100" height="14" fill="#eab56a"/>`;
+      for (const x of [10, 70]) s += `<rect x="${x}" y="24" width="20" height="66" fill="${W}"/><rect x="${x + 13}" y="24" width="7" height="66" fill="${Sh}"/><path d="M${x} 24 Q${x + 10} 8 ${x + 20} 24Z" fill="${W}"/><path d="M${x + 10} 10 V2 M${x + 7} 5 H${x + 13}" stroke="${D}" stroke-width="1.6"/><rect x="${x + 5}" y="30" width="10" height="13" rx="5" fill="${D}"/><path d="M${x + 7} 40 a3 3 0 0 1 6 0 l1 2 h-8Z" fill="#c9a03a"/><rect x="${x + 6}" y="52" width="8" height="10" rx="4" fill="${D}"/><path d="M${x} 46 H${x + 20}" stroke="${Sh}" stroke-width="2"/>`;
+      s += `<rect x="28" y="48" width="44" height="42" fill="${W}"/><path d="M28 48 Q50 30 72 48Z" fill="${W}"/><ellipse cx="50" cy="40" rx="11" ry="9" fill="${Sh}"/><path d="M50 31 V25 M47 28 H53" stroke="${D}" stroke-width="1.6"/>`;
+      s += `<rect x="38" y="52" width="24" height="38" fill="#f4d2a4"/><path d="M40 54 h20 M40 58 q10 -4 20 0 M42 64 h16" stroke="${Sh}" stroke-width="1.2" fill="none"/><path d="M43 90 V76 a7 7 0 0 1 14 0 V90Z" fill="${D}"/><circle cx="50" cy="60" r="3.5" fill="${D}"/>`;
+      s += `<path d="M36 90 H64 L66 94 H34Z" fill="#d9a06a"/><path d="M32 94 H68 L70 98 H30Z" fill="#c98757"/>`;
+      return s;
+    },
+    // C: a roadrunner mid-stride: streaked feathers, crest, blue-and-orange eye patch, long white-tipped tail
+    q => {
+      let s = `<defs><radialGradient id="${q}a" cx=".7" cy=".3" r=".9"><stop offset="0" stop-color="#fff2b0"/><stop offset="1" stop-color="#ffc24a"/></radialGradient></defs><rect width="100" height="100" fill="url(#${q}a)"/>`;
+      s += `<rect y="86" width="100" height="14" fill="#e3a65e"/><ellipse cx="52" cy="89" rx="26" ry="2.5" fill="#b3753a" opacity=".6"/>`;
+      s += `<path d="M44 58 L4 30 L8 26 L16 30 L10 22 L16 22 L48 50Z" fill="#4a3a2a"/><path d="M8 26 l3 -2 M10 22 l3 -2 M5 30 l3 -2" stroke="#fff" stroke-width="2"/>`;
+      s += `<path d="M30 60 Q36 46 56 44 L70 36 Q74 26 82 24 L88 26 Q90 32 86 36 L76 48 Q70 62 52 66 Q38 68 30 60Z" fill="#6b5236"/>`;
+      s += `<path d="M44 66 Q50 60 62 58 Q70 56 74 50 L76 54 Q72 64 58 67Z" fill="#efe4d0"/>`;
+      for (const [x, y] of [[40, 54], [46, 50], [52, 48], [58, 46], [64, 42], [44, 60], [52, 56], [60, 52], [36, 58]]) s += `<path d="M${x} ${y} l4 -2" stroke="#2a1e14" stroke-width="1.6" stroke-linecap="round"/><path d="M${x + 1} ${y + 2} l3 -1" stroke="#f0e0c0" stroke-width="1" stroke-linecap="round"/>`;
+      s += `<path d="M80 24 L76 10 L80 16 L82 6 L84 18 L88 10 L86 24Z" fill="#2a1e14"/><path d="M86 28 L100 31 L86 33Z" fill="#2a2420"/>`;
+      s += `<path d="M80 28 Q84 26 86 30 Q84 34 80 32Z" fill="#3a7fd0"/><path d="M80 32 Q78 34 76 33" stroke="#ff7a2a" stroke-width="2" fill="none"/><circle cx="83" cy="29" r="1.6" fill="#fff"/><circle cx="83.4" cy="29" r=".8" fill="#000"/>`;
+      s += `<path d="M48 66 L42 86 M58 66 L66 86" stroke="#4a3a2a" stroke-width="2.6" fill="none"/><path d="M36 86 h12 M42 86 l-4 3 M60 86 h12 M66 86 l4 3" stroke="#4a3a2a" stroke-width="2"/>`;
+      return s;
+    },
+    // S: the blazing sun over the Santa Catalinas, ridgelines and saguaro silhouettes
+    q => {
+      let s = `<defs><radialGradient id="${q}a" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#fff6b0"/><stop offset=".5" stop-color="#ffc83a"/><stop offset="1" stop-color="#ff8a2a"/></radialGradient></defs><rect width="100" height="100" fill="url(#${q}a)"/>`;
+      s += Array.from({length:16}, (_, i) => `<path d="M50 50 L${(50 + Math.cos(i * Math.PI / 8) * 90).toFixed(1)} ${(50 + Math.sin(i * Math.PI / 8) * 90).toFixed(1)} L${(50 + Math.cos(i * Math.PI / 8 + .17) * 90).toFixed(1)} ${(50 + Math.sin(i * Math.PI / 8 + .17) * 90).toFixed(1)}Z" fill="#fff3a0" opacity=".55"/>`).join('');
+      s += `<circle cx="50" cy="48" r="20" fill="#fffbe0"/><circle cx="50" cy="48" r="24" fill="none" stroke="#fff3a0" stroke-width="2" opacity=".8"/>`;
+      s += `<path d="M0 72 L10 66 L18 70 L28 58 L36 64 L46 54 L56 62 L66 56 L78 66 L88 60 L100 68 V100 H0Z" fill="#a87ac0"/><path d="M28 58 L32 66 M46 54 L50 64 M66 56 L70 64 M88 60 L90 68" stroke="#c9a0dc" stroke-width="1.2"/>`;
+      s += `<path d="M0 82 L14 76 L26 80 L40 72 L54 80 L70 74 L84 80 L100 76 V100 H0Z" fill="#7a4a92"/><rect y="90" width="100" height="10" fill="#d99a52"/>`;
+      for (const [x, h] of [[16, 16], [74, 20], [90, 12]]) s += `<path d="M${x} 92 V${92 - h} M${x} ${92 - h * .5} h-4 v-5 M${x} ${92 - h * .65} h4 v-5" stroke="#3a2a4a" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+      return s;
+    },
+    // O: Sentinel Peak, its whitewashed A, rocky slopes and the city at its foot
+    q => {
+      let s = `<defs><linearGradient id="${q}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e8fe0"/><stop offset="1" stop-color="#cdeefc"/></linearGradient><linearGradient id="${q}h" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c47a4a"/><stop offset=".6" stop-color="#a45f38"/><stop offset="1" stop-color="#7f4428"/></linearGradient></defs><rect width="100" height="100" fill="url(#${q}a)"/>`;
+      s += `<path d="M12 22 q5 -5 11 -2 q4 -5 10 0 q5 0 5 4 h-28Z M64 14 q4 -4 9 -1 q4 -4 8 1 q4 0 4 3 h-22Z" fill="#fff" opacity=".9"/>`;
+      s += `<path d="M-6 90 Q20 60 40 40 Q50 32 60 40 Q80 58 106 90Z" fill="url(#${q}h)"/>`;
+      for (const [x, y, w] of [[30, 62, 6], [70, 64, 7], [22, 76, 5], [80, 78, 6], [46, 46, 4], [58, 50, 5], [38, 78, 4], [64, 80, 5]]) s += `<ellipse cx="${x}" cy="${y}" rx="${w}" ry="${w * .5}" fill="#6e3b22" opacity=".7"/><ellipse cx="${x - 1}" cy="${y - 1}" rx="${w * .6}" ry="${w * .3}" fill="#d9925a" opacity=".6"/>`;
+      for (const [x, y] of [[26, 70], [74, 72], [16, 82], [86, 84], [52, 66]]) s += `<circle cx="${x}" cy="${y}" r="2.4" fill="#5f8a3a"/>`;
+      s += `<path d="M38 72 L50 42 L62 72 L55 72 L53 66 H47 L45 72Z M48.5 60 H51.5 L50 55Z" fill="#fffdf6" stroke="#8a5a3a" stroke-width="1"/>`;
+      s += `<rect y="88" width="100" height="12" fill="#6a5a7a"/>`;
+      for (let x = 2; x < 100; x += 6) s += `<rect x="${x}" y="${88 - (x * 7 % 9)}" width="5" height="${12 + (x * 7 % 9)}" fill="#4a4060"/><rect x="${x + 1.5}" y="${91}" width="1.4" height="1.4" fill="#ffe08a"/>`;
+      return s;
+    },
+    // N: an Engelmann prickly pear: pads growing from pads, spine clusters, magenta fruit and yellow blooms
+    q => {
+      let s = `<defs><linearGradient id="${q}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4cc"/><stop offset="1" stop-color="#ffd98a"/></linearGradient><radialGradient id="${q}p" cx=".35" cy=".35" r=".75"><stop offset="0" stop-color="#8cc46a"/><stop offset=".7" stop-color="#4f9a45"/><stop offset="1" stop-color="#2f6f34"/></radialGradient></defs>`;
+      s += `<rect width="100" height="100" fill="url(#${q}a)"/><rect y="88" width="100" height="12" fill="#e3a65e"/>`;
+      const pad = (cx, cy, rx, ry, rot) => {
+        let t = `<g transform="translate(${cx},${cy}) rotate(${rot})"><ellipse rx="${rx}" ry="${ry}" fill="url(#${q}p)" stroke="#2a5a2a" stroke-width="1"/>`;
+        for (let a = -ry * .7; a <= ry * .7; a += ry * .35) for (let b = -rx * .6; b <= rx * .6; b += rx * .4) if ((a * a) / (ry * ry) + (b * b) / (rx * rx) < .55) t += `<circle cx="${b.toFixed(1)}" cy="${a.toFixed(1)}" r=".9" fill="#f6efc8"/><path d="M${b.toFixed(1)} ${a.toFixed(1)} l1.6 -1.6 M${b.toFixed(1)} ${a.toFixed(1)} l-1.6 -1.6" stroke="#f6efc8" stroke-width=".5"/>`;
+        return t + '</g>';
+      };
+      // trunk pads at the bottom, then pads that grow out of their top edges
+      s += pad(50, 76, 15, 13, 0);
+      s += pad(33, 56, 12, 15, -28) + pad(67, 54, 12, 15, 26);
+      s += pad(50, 46, 10, 13, 4);
+      s += pad(22, 34, 9, 11, -40) + pad(78, 32, 9, 11, 36);
+      const fruit = (x, y, r) => `<ellipse cx="${x}" cy="${y}" rx="${r * .75}" ry="${r}" fill="#c2185b"/><ellipse cx="${x - r * .25}" cy="${y - r * .3}" rx="${r * .25}" ry="${r * .35}" fill="#e85a90"/><path d="M${x - 1.5} ${y - r} h3" stroke="#7a0e3a" stroke-width="1"/>`;
+      const bloom = (x, y) => Array.from({length:8}, (_, i) => `<ellipse cx="${(x + Math.cos(i * Math.PI / 4) * 3.4).toFixed(1)}" cy="${(y + Math.sin(i * Math.PI / 4) * 3.4).toFixed(1)}" rx="3" ry="1.8" transform="rotate(${i * 45} ${(x + Math.cos(i * Math.PI / 4) * 3.4).toFixed(1)} ${(y + Math.sin(i * Math.PI / 4) * 3.4).toFixed(1)})" fill="#ffd43a" stroke="#e8a81a" stroke-width=".4"/>`).join('') + `<circle cx="${x}" cy="${y}" r="2" fill="#c9861a"/>`;
+      s += fruit(46, 32, 4) + fruit(55, 33, 4) + fruit(16, 24, 3.5) + fruit(84, 22, 3.5) + fruit(28, 41, 3.2);
+      s += bloom(26, 22) + bloom(74, 20) + bloom(50, 30.5) + bloom(72, 42);
+      s += `<path d="M46 90 h8 l2 -4 h-12Z" fill="#7a5a3a"/>`;
+      return s;
+    }
   ]}
 };
 let pcSeq = 0;
