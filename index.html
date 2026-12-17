@@ -46,8 +46,13 @@ button{cursor:pointer}
 /* shell */
 .shift{transform:translate(var(--sx,0px),var(--sy,0px));transition:transform 8s ease-in-out}
 .view[hidden]{display:none}
-#v-guide{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
-.mapbox{position:relative;height:52vh;height:52dvh;min-height:280px;flex:none;background:var(--map);overflow:hidden}
+#v-guide{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+#v-guide .sheet{flex:none;display:flex;flex-direction:column;max-height:calc(66dvh + 22px);padding-bottom:calc(env(safe-area-inset-bottom) + 84px)}
+#v-guide .sheet-in{display:flex;flex-direction:column;min-height:0;width:100%}
+#nowBody{overflow:auto;min-height:0;flex:0 1 auto}
+#v-guide .ctrls,#v-guide .stats{flex:none}
+@media (max-height:720px){.now h2{font-size:24px!important;margin:4px 0!important}#v-guide .sheet{padding-top:14px}}
+.mapbox{position:relative;flex:1 1 auto;min-height:34vh;min-height:34dvh;background:var(--map);overflow:hidden}
 #map{position:absolute;inset:0;background:var(--map)}
 #map .leaflet-tile-pane{filter:var(--tilef)}
 .leaflet-container{font:inherit;background:var(--map)}
@@ -259,10 +264,6 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
           <button class="btn" id="askBtn" aria-label="Ask a question"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="lbl sc">Ask</span></button>
         </div>
         <div class="stats sc"><span id="modeChip">auto</span><span id="nearChip">0 places nearby</span></div>
-        <section>
-          <h3>Up next</h3>
-          <ul class="list" id="nextList"><li class="empty">Places near you will appear here once the tour starts.</li></ul>
-        </section>
       </div>
     </div>
   </div>
@@ -542,7 +543,8 @@ const TOPICS = [
 function excluded(p){
   if (p.haunted && S.sources.ghost) return false;
   const text = p.title + ' ' + (p.desc || '') + ' ' + p.assess.map(a => a.project).join(' ');
-  if (!(p.layers && layersOf(p).length) && TOPICS.some(t => S.topicLen[t.id] === 'skip' && t.re.test(text))) return true;
+  if (/^(timeline|list|outline|index) of /i.test(p.title)) return true;
+  if (!(p.layers && layersOf(p).some(id => LAYER_BY[id].rel)) && TOPICS.some(t => S.topicLen[t.id] === 'skip' && t.re.test(text))) return true;
   const low = text.toLowerCase();
   return S.excludeWords.split(',').map(w => w.trim().toLowerCase()).filter(Boolean).some(w => low.includes(w));
 }
@@ -748,7 +750,7 @@ const SOURCES = [
       }
       return out;
     },
-    async story(p){ return {text:'Local legend, unverified. ' + p.extra.text, url:''}; }
+    async story(p){ return {text:p.extra.text, url:''}; }
   },
   {
     // Historical events: Wikidata items with a location and a date (point in time or start time)
@@ -1073,8 +1075,10 @@ function lengthFor(p){
   }
   return len;
 }
+function noParens(t){ let prev; t = String(t || ''); do { prev = t; t = t.replace(/\s*[(\[][^()\[\]]*[)\]]/g, ''); } while (t !== prev); return t.replace(/\s+([,.;:!?])/g, '$1'); }
+const sayName = t => noParens(t).trim();
 function trimStory(t, len){
-  t = t.replace(/\s*\([^()]*\)/g, m => m.length > 40 ? '' : m) // drop long parentheticals (pronunciations, dates in other scripts)
+  t = noParens(t) // nothing in brackets is read aloud: abbreviations, pronunciations, dates in other scripts
        .replace(/\s+/g,' ').replace(/ ([,.;:])/g,'$1').trim();
   const max = LEN[len || 'medium'] || 750;
   if (t.length <= max) return t;
@@ -1350,7 +1354,7 @@ function passBy(b){
   passed.add(keyOf(b.p));
   if (b.told) {
     toast(`On your ${b.side}: ${b.p.title}`, 5000);
-    speak(`On your ${b.side} now, ${b.p.title}.`, () => {});
+    speak(`On your ${b.side} now, ${sayName(b.p.title)}.`, () => {});
   } else { b.p.d = b.d; play(b.p, b.side); }
 }
 
@@ -1369,12 +1373,12 @@ async function play(p, side){
   const ev = p.event && S.sources.events ? eventWhen(p) : '';
   const lp = layerPrefix(p);
   const pre = `${p.unverified ? 'A reported haunting. ' : p.haunted ? 'A haunted place. ' : ''}${ev ? 'A moment in history. ' + ev + ': ' : ''}`;
-  const intro = side ? `${pre}On your ${side} is ${p.title}. `
-    : `${pre}${p.title}, ${spokenDist(p.d)}${where && p.d >= 60 ? ' ' + where : ''}. `;
+  const intro = side ? `${pre}On your ${side} is ${sayName(p.title)}. `
+    : `${pre}${sayName(p.title)}, ${spokenDist(p.d)}${where && p.d >= 60 ? ' ' + where : ''}. `;
   if (!side && !p.event && p.d > PASS[activeMode()] * 2) farTold.add(keyOf(p)); else passed.add(keyOf(p));
   saveHistory(current);
   renderNow();
-  speak(intro + (lp ? lp + ' ' : '') + current.text, () => { quietUntil = Date.now() + S.gap*1000; current && (current.done = true); renderNow(); });
+  speak(intro + (lp ? lp + ' ' : '') + current.text, () => { quietUntil = Date.now() + S.gap*1000; current && (current.done = true, current.doneAt = Date.now()); renderNow(); });
   slidesFor(p);
 }
 function saveHistory(p){
@@ -1412,7 +1416,7 @@ function tick(){
 // Which city and neighbourhood you're in comes from OpenStreetMap (Nominatim reverse geocoding),
 // checked at most every 20 s and only after moving ~250 m, well inside its 1-request-a-second policy.
 let areaAt = 0, areaPos = null, curCity = '', curHood = '', curState = '', curCountry = '', welcomeQueue = [];
-const welcomed = new Map(), areaTitles = new Set();
+const welcomed = new Map(), areaTitles = new Set(), toldTowns = new Set(store.get('toldTowns', []));
 const norm = t => String(t || '').toLowerCase().replace(/\s*\(.*?\)\s*/g, '').trim();
 function isAreaArticle(p){
   const t = norm(p.title);
@@ -1457,7 +1461,7 @@ async function wpIntro(lang, title, sentences){
   const u = new URL(`https://${lang}.wikipedia.org/w/api.php`);
   Object.entries({action:'query', format:'json', formatversion:2, origin:'*', prop:'extracts|info|pageviews' + (lang === 'en' ? '|pageassessments' : ''), exintro:1, explaintext:1, exsentences:sentences, inprop:'url', pvipdays:30, titles:title, redirects:1}).forEach(([k, v]) => u.searchParams.set(k, v));
   const pg = (await (await fetch(u)).json()).query.pages[0];
-  return {text:(pg.extract || '').replace(/\s*\([^()]*\)/g, m => m.length > 40 ? '' : m).replace(/\s+/g, ' ').trim(), url:pg.fullurl, length:pg.length || 0,
+  return {text:noParens(pg.extract || '').replace(/\s+/g, ' ').trim(), url:pg.fullurl, length:pg.length || 0,
     views:Object.values(pg.pageviews || {}).reduce((a, b) => a + (b || 0), 0), cls:Object.values(pg.pageassessments || {}).map(x => x.class)};
 }
 const fmtPop = n => n >= 1000 ? 'about ' + new Intl.NumberFormat('en', {maximumSignificantDigits:3}).format(n) : String(n);
@@ -1466,6 +1470,9 @@ async function queueWelcome(kind, name){
   if (welcomed.has(k) && Date.now() - welcomed.get(k) < 3600000) return;
   welcomed.set(k, Date.now());
   let text = `Welcome to ${name}.`, sub = '', url = '';
+  const tk = k + '|' + curState;
+  if (toldTowns.has(tk)) { welcomeQueue = welcomeQueue.filter(w => w.kind !== kind); welcomeQueue.push({kind, name, text, sub, url}); tick(); return; }
+  toldTowns.add(tk); store.set('toldTowns', [...toldTowns].slice(-2000));
   try {
     const obj = await nomi(kind === 'city' ? 10 : 15, {extratags:1});
     const tags = obj.extratags || {}, wp = wpTitleFromTag(tags.wikipedia);
@@ -1599,15 +1606,6 @@ function renderNext(){
   const list = ranked();
   $('nearChip').textContent = `${candidates.size} place${candidates.size===1?'':'s'} nearby`;
   mapUpdate(list);
-  const ul = $('nextList');
-  if (!running && !candidates.size) return;
-  if (!list.length) { ul.innerHTML = `<li class="empty">${pos ? (fetching ? 'Looking around…' : 'Nothing new in range yet. Keep moving, or set “What to tell you about” to Everything.') : 'Waiting for your location…'}</li>`; return; }
-  ul.innerHTML = list.slice(0, 6).map(p => { const st = stampOf(p); return `
-    <li class="item">
-      <span class="stamp${st.red ? ' red' : ''}" aria-hidden="true">${esc(st.t)}</span>
-      <div><div class="t">${esc(p.title)}</div><div class="s">${esc(fmtDist(p.d))}${p.inRange ? '' : ', out of range'}${p.desc ? ' · ' + esc(p.desc) : ''}</div></div>
-      <div class="r">${badge(p.cls, p.haunted, p.event)}<button class="mini" data-play="${esc(keyOf(p))}" aria-label="Play ${esc(p.title)} now">Play</button></div>
-    </li>`; }).join('');
 }
 function renderStats(){
   const m = activeMode();
@@ -1935,7 +1933,7 @@ function mapUpdate(list){
     const st = stampOf(p);
     const html = `<div class="mk${p.inRange ? '' : ' dim'}" title="${esc(p.title)}">${esc(st.t)}</div>`;
     let m = placeMks.get(p.key);
-    if (!m) { m = L.marker([p.lat, p.lon], {icon:L.divIcon({className:'', html, iconSize:[26,26]})}).addTo(map); m.on('click', () => { const c = candidates.get(p.key); if (c) { if (!running) start(); paused = false; play(c); } }); placeMks.set(p.key, m); }
+    if (!m) { m = L.marker([p.lat, p.lon], {icon:L.divIcon({className:'', html, iconSize:[26,26]})}).addTo(map); m.on('click', () => { const c = candidates.get(p.key) || p; toast(`${sayName(c.title)}${c.d != null ? ' · ' + fmtDist(c.d) : ''}${c.desc ? ' · ' + c.desc : ''}`, 5000); }); placeMks.set(p.key, m); }
     else m.setIcon(L.divIcon({className:'', html, iconSize:[26,26]}));
   }
   for (const [k, m] of placeMks) if (!keep.has(k)) { map.removeLayer(m); placeMks.delete(k); }
@@ -1991,14 +1989,8 @@ $('skipBtn').addEventListener('click', () => { stopSpeech(); quietUntil = 0; cur
 $('replayBtn').addEventListener('click', () => {
   if (!current || !current.text) return;
   paused = false;
-  speak(`${current.title}. ${current.text}`, () => { quietUntil = Date.now() + S.gap*1000; });
+  speak(`${sayName(current.title)}. ${current.text}`, () => { quietUntil = Date.now() + S.gap*1000; });
   renderControls();
-});
-$('nextList').addEventListener('click', e => {
-  const b = e.target.closest('[data-play]'); if (!b) return;
-  const p = candidates.get(b.dataset.play); if (!p) return;
-  if (!running) start();
-  paused = false; play(p);
 });
 document.querySelector('.tabs').addEventListener('click', e => {
   const b = e.target.closest('[data-v]'); if (!b) return;
@@ -2091,6 +2083,7 @@ function poke(){ lastTouch = Date.now(); if ($('pocket').classList.contains('on'
 let speechEnd = 0;
 function wakeForSpeech(){ $('pocket').classList.remove('on'); }
 function pocketTick(){
+  if (current && current.done && !speaking && Date.now() - (current.doneAt || 0) > 180000) { current = null; renderNow(); }
   const wait = +S.dim * 1000;
   const pk = $('pocket');
   if (!running || !wait || speaking) { pk.classList.remove('on'); return; }
