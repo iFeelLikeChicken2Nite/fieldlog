@@ -404,6 +404,13 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
         </div>
         <span class="hint">Over the map: photos fill the map while the place is described. Inaba style: photos play in a ringed circle on the left, with the place's name and details on tags beside it, and the map stays in view. Tap the photos to put them away.</span>
       </div>
+      <div class="field">
+        <span class="lab">Save ahead for no signal</span>
+        <div class="seg" id="offlineSeg" role="group" aria-label="Save ahead for no signal">
+          <button data-v="all">Stories and photos</button><button data-v="text">Stories only</button><button data-v="off">Off</button>
+        </div>
+        <span class="hint">While you have signal, Roadlore quietly saves the stories, photos and map around you and up the road, so it keeps talking when reception drops. Stories only uses much less data.</span>
+      </div>
     </section>
 
     <section>
@@ -555,7 +562,7 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('wt.'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('wt.'+k, JSON.stringify(v)); }catch(e){} }
 };
-const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'120', theme:'auto', units:'auto', style:'lantern', welcome:'all', passing:'on', navVoice:true, slides:'full'}, store.get('settings', {}));
+const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'120', theme:'auto', units:'auto', style:'lantern', welcome:'all', passing:'on', navVoice:true, slides:'full', offline:'all'}, store.get('settings', {}));
 S.sources = Object.assign({wp:true, ghost:false, shadow:true, events:true}, S.sources || {});
 S.excludeWords = S.excludeWords || '';
 S.lens = Object.assign({wp: S.len || 'medium', events:'long', ghost:'medium'}, S.lens || {});
@@ -1084,7 +1091,7 @@ async function fetchNearby(){
   const m = MODES[activeMode()], at = {...pos};
   try {
     // each source's places are added as soon as that source answers, so a slow one (Wikidata) never holds back the rest
-    let ok = false;
+    let ok = false, failed = 0;
     const merge = (list, id) => {
       srcStatus[id] = list.length + ' found';
       if (gen !== fetchGen) return;
@@ -1119,20 +1126,183 @@ async function fetchNearby(){
       if (anyLayerOn()) for (const q of candidates.values()) { const n = (q.layers || []).length; tagLayers(q); if ((q.layers || []).length !== n) q.base = baseScore(q); }
       renderNext();
     };
-    await Promise.allSettled(SOURCES.filter(s => s.enabled()).map(s => s.nearby(at, m.search).then(list => { try { merge(list, s.id); } catch (e) { srcStatus[s.id] = 'error (' + e.message + ')'; console.error(e); } }, e => { srcStatus[s.id] = 'failed (' + (e && e.message || e) + ')'; console.warn('Roadlore source failed', e); })));
+    await Promise.allSettled(SOURCES.filter(s => s.enabled()).map(s => s.nearby(at, m.search).then(list => { savePlaces(list); try { merge(list, s.id); } catch (e) { srcStatus[s.id] = 'error (' + e.message + ')'; console.error(e); } }, e => { failed++; srcStatus[s.id] = 'failed (' + (e && e.message || e) + ')'; console.warn('Roadlore source failed', e); })));
     if (gen !== fetchGen) return;
-    if (!ok) throw new Error('all sources failed');
-    lastFetchPos = at; lastFetchAt = Date.now();
+    // a source couldn't be reached (no signal): add the places saved for this area while there was one
+    const saved = failed ? await loadPlacesNear(at, m.search) : [];
+    if (gen !== fetchGen) return;
+    if (saved.length) { merge(saved, 'saved'); srcStatus.saved = saved.length + ' saved for no signal'; }
+    if (!ok || !navigator.onLine) {
+      if (!ok) throw new Error('all sources failed');
+      lastFetchPos = at; lastFetchAt = Date.now() - 150000; // try the network again in about 30 s
+      offlineNow = true;
+      if (saved.length && (!offlineToldAt || Date.now() - offlineToldAt > 600000)) { offlineToldAt = Date.now(); toast('No signal. Playing stories saved for this area.', 4000); }
+      return;
+    }
+    lastFetchPos = at; lastFetchAt = failed ? Date.now() - 120000 : Date.now();
+    offlineNow = false;
     setGps(true);
+    prefetchSoon();
   } catch (e) {
-    setGps(false, 'No connection to Wikipedia');
+    offlineNow = !navigator.onLine;
+    setGps(false, navigator.onLine ? 'No connection to Wikipedia' : 'No signal, and nothing saved for this spot yet');
   } finally {
     fetching = false;
     renderNext();
   }
 }
 const LAYER_SRC = () => SOURCES.find(s => s.id === 'layer');
-const fetchStory = p => (p.src === 'shadow' ? srcOf(p) : p.haunted && S.sources.ghost ? SOURCES[1] : layersOf(p).some(id => LAYER_BY[id].tale) ? LAYER_SRC() : p.src === 'ghost' || p.src === 'layer' ? SOURCES[0] : srcOf(p)).story(p);
+const storySrc = p => (p.src === 'shadow' ? srcOf(p) : p.haunted && S.sources.ghost ? SOURCES[1] : layersOf(p).some(id => LAYER_BY[id].tale) ? LAYER_SRC() : p.src === 'ghost' || p.src === 'layer' ? SOURCES[0] : srcOf(p));
+// a story is fetched once and kept on the phone, so it can be told again (or for the first time) with no signal
+async function fetchStory(p){
+  const src = storySrc(p), tale = src.id === 'layer' ? (layersOf(p).find(id => LAYER_BY[id].tale) || '') : '';
+  const k = 'story/' + src.id + tale + '/' + encodeURIComponent(p.key);
+  const saved = await offGet(k);
+  if (saved && saved.text) return saved;
+  const st = await src.story(p);
+  if (st && st.text) offPut(k, {text:st.text, url:st.url || ''});
+  return st;
+}
+
+/* ---------- offline: keep talking with no signal ----------
+   While there's signal, the places, stories and photo lists around you and up the road are saved on the phone
+   (Cache Storage), photos and map tiles are warmed into the service worker's caches, and when reception drops
+   Roadlore plays from what it saved. */
+const OFF = 'roadlore-offline', OFF_BASE = new URL('__offline/', location.href).href, CELL = 0.05; // ~5 km squares
+let offlineNow = false, offlineToldAt = 0;
+async function offGet(k){
+  try { const c = await caches.open(OFF), r = await c.match(OFF_BASE + k); return r ? await r.json() : null; } catch (e) { return null; }
+}
+async function offPut(k, v){
+  try { const c = await caches.open(OFF); await c.put(OFF_BASE + k, new Response(JSON.stringify(v), {headers:{'Content-Type':'application/json'}})); } catch (e) {}
+}
+const cellOf = (lat, lon) => Math.floor(lat / CELL) + '_' + Math.floor(lon / CELL);
+const DERIVED = new Set(['d', 'inRange', 'base', 'score']);
+let placeWrites = Promise.resolve();
+function savePlaces(list){
+  if (!list || !list.length || !window.caches) return;
+  const by = {};
+  for (const p of list) if (p.lat != null) (by[cellOf(p.lat, p.lon)] ||= []).push(p);
+  const lang = S.lang;
+  // one write at a time, so two sources answering together don't overwrite each other's places
+  placeWrites = placeWrites.then(async () => {
+    for (const [cell, ps] of Object.entries(by)) {
+      const k = 'places/' + lang + '/' + cell, had = (await offGet(k)) || {};
+      for (const p of ps) had[p.key] = JSON.parse(JSON.stringify(p, (key, v) => DERIVED.has(key) ? undefined : v));
+      await offPut(k, had);
+    }
+  }).catch(() => {});
+}
+async function loadPlacesNear(at, r){
+  const dLat = r / 111000, dLon = r / (111000 * Math.max(.2, Math.cos(rad(at.lat)))), out = [], seen = new Set();
+  const on = new Set(SOURCES.filter(s => s.enabled()).map(s => s.id));
+  for (let la = Math.floor((at.lat - dLat) / CELL); la <= Math.floor((at.lat + dLat) / CELL); la++)
+    for (let lo = Math.floor((at.lon - dLon) / CELL); lo <= Math.floor((at.lon + dLon) / CELL); lo++) {
+      const got = await offGet('places/' + S.lang + '/' + la + '_' + lo);
+      for (const p of Object.values(got || {})) {
+        if (seen.has(p.key) || !on.has(p.src) || dist(at, p) > r) continue;
+        seen.add(p.key); out.push(p);
+      }
+    }
+  return out;
+}
+// photo lists are kept too, and the first few photos warmed into the cache
+async function placeImages(p){
+  const k = 'img/' + encodeURIComponent(p.key), saved = await offGet(k);
+  if (saved && saved.length) return saved;
+  const got = await placeImagesLive(p);
+  if (got.length) offPut(k, got);
+  return got;
+}
+const warmed = new Set();
+async function warm(url){
+  if (!url || warmed.has(url)) return; warmed.add(url);
+  try { const r = await fetch(url, {mode:'cors', credentials:'omit', referrerPolicy:'no-referrer'}); await r.blob(); } catch (e) {}
+}
+// map tiles: a few around each point ahead, kept well under OpenStreetMap's limits on downloading for later use
+let tilesWarmed = 0;
+const TILE_CAP = 200;
+async function warmTiles(at){
+  if (S.offline === 'off' || tilesWarmed >= TILE_CAP) return;
+  const z = IDLE_ZOOM[activeMode()] || 15, n = 2 ** z;
+  const x = Math.floor((at.lon + 180) / 360 * n), y = Math.floor((1 - Math.log(Math.tan(rad(at.lat)) + 1 / Math.cos(rad(at.lat))) / Math.PI) / 2 * n);
+  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+    if (tilesWarmed >= TILE_CAP) return;
+    const u = `https://${'abc'[Math.abs(x + dx + y + dy) % 3]}.tile.openstreetmap.org/${z}/${x + dx}/${y + dy}.png`;
+    if (warmed.has(u)) continue;
+    tilesWarmed++; await warm(u);
+  }
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// save the best untold places' stories (and photos) from a list, best first, one at a time
+let prefetchQueue = [], prefetchBusy = false;
+const storySaved = new Set();
+function queuePrefetch(list, n){
+  if (S.offline === 'off') return;
+  const best = list.filter(p => !played.has(keyOf(p)) && !storySaved.has(p.key) && !isAreaArticle(p) && sourceOn(p) && !excluded(p))
+    .map(p => ({p, b: p.base != null ? p.base : baseScore(p)})).filter(x => x.b >= PICK[S.pick])
+    .sort((a, b) => b.b - a.b).slice(0, n).map(x => x.p);
+  for (const p of best) { storySaved.add(p.key); prefetchQueue.push(p); }
+  runPrefetch();
+}
+async function runPrefetch(){
+  if (prefetchBusy) return; prefetchBusy = true;
+  try {
+    while (prefetchQueue.length && navigator.onLine && S.offline !== 'off') {
+      const p = prefetchQueue.shift();
+      try { await fetchStory(p); } catch (e) { storySaved.delete(p.key); }
+      if (S.offline === 'all' && S.slides !== 'off') {
+        try { for (const x of (await placeImages(p)).slice(0, 3)) await warm(x.src); } catch (e) {}
+      }
+      await sleep(250);
+    }
+  } finally { prefetchBusy = false; }
+}
+// points up the road: along the route while navigating, otherwise straight ahead in the direction you're heading
+function pointAhead(from, brg, m){
+  const d = m / R, b = rad(brg), la = rad(from.lat), lo = rad(from.lon);
+  const la2 = Math.asin(Math.sin(la) * Math.cos(d) + Math.cos(la) * Math.sin(d) * Math.cos(b));
+  const lo2 = lo + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(la), Math.cos(d) - Math.sin(la) * Math.sin(la2));
+  return {lat:deg(la2), lon:deg(lo2)};
+}
+function aheadPoints(){
+  const m = MODES[activeMode()], step = m.search * 1.5, out = [];
+  if (nav && nav.coords && nav.coords.length > 1) {
+    let i = distToLine(pos, nav.coords, 0).i, run = 0, want = step;
+    for (; i < nav.coords.length - 1 && out.length < 3; i++) {
+      const a = {lat:nav.coords[i][0], lon:nav.coords[i][1]}, b = {lat:nav.coords[i+1][0], lon:nav.coords[i+1][1]};
+      run += dist(a, b);
+      if (run >= want) { out.push(b); want += step; }
+    }
+    if (out.length < 3 && nav.dest && dist(pos, nav.dest) > m.search) out.push(nav.dest);
+    return out.slice(0, 3);
+  }
+  if (heading != null && currentSpeed() > 1.5) out.push(pointAhead(pos, heading, step));
+  return out;
+}
+let aheadDone = [];
+async function aheadFetch(force){
+  if (S.offline === 'off' || !pos || !navigator.onLine) return;
+  const m = MODES[activeMode()];
+  warmTiles(pos);
+  for (const at of aheadPoints()) {
+    if (!force && aheadDone.some(q => dist(q, at) < m.search * 0.8)) continue;
+    aheadDone.push(at); aheadDone = aheadDone.slice(-40);
+    warmTiles(at);
+    const res = await Promise.allSettled(SOURCES.filter(s => s.enabled()).map(s => s.nearby(at, m.search)));
+    const all = [];
+    for (const r of res) if (r.status === 'fulfilled') { savePlaces(r.value); all.push(...r.value); }
+    queuePrefetch(all.filter(p => !isDuplicate(p)), 12);
+  }
+}
+let prefetchTimer = 0;
+function prefetchSoon(){
+  clearTimeout(prefetchTimer);
+  // let the place you're about to hear go first, then save around you and ahead
+  prefetchTimer = setTimeout(() => { queuePrefetch([...candidates.values()], 20); aheadFetch(); }, 4000);
+}
+addEventListener('online', () => { offlineNow = false; lastFetchPos = null; if (running && pos) fetchNearby(); });
+addEventListener('offline', () => { offlineNow = true; });
 // which length applies to a place: its interest, then any shorter topic setting (landmarks only)
 function lengthFor(p){
   if (p.event && p.event.year && S.sources.events) return S.lens.events;
@@ -1189,6 +1359,8 @@ function loadVoices(){
 }
 function pickVoice(){
   const v = voices.find(v => v.voiceURI === S.voice);
+  if (v && (v.localService !== false || navigator.onLine)) return v;
+  if (!navigator.onLine) { const mine = voices.filter(x => x.localService && x.lang && x.lang.toLowerCase().startsWith(S.lang)); return mine.find(x => x.default) || mine[0] || null; }
   if (v) return v;
   return voices.find(v => v.lang && v.lang.toLowerCase().startsWith(S.lang) && v.default) || voices.find(v => v.lang && v.lang.toLowerCase().startsWith(S.lang)) || null;
 }
@@ -1349,7 +1521,7 @@ async function commonsImages(params, out, cap, keep){
     out.push({src, cap: who ? `Photo: ${who}${lic ? ', ' + lic : ''} · ${cap}` : `Photo: ${cap}`});
   }
 }
-async function placeImages(p){
+async function placeImagesLive(p){
   const out = [];
   if (p.thumb) out.push({src:p.thumb.replace(/\/(\d+)px-/, '/900px-'), cap:'Photo: Wikipedia'});
   const name = cleanName(p.title), words = name.toLowerCase().split(/\W+/).filter(w => w.length > 3 && !/^(the|and|park|house|building|street|road|center|centre|church|school|hotel|museum|county|city|historic)$/.test(w));
@@ -1474,7 +1646,7 @@ function passingPick(){
   }
   return best;
 }
-window.__rl = {get candidates(){ return candidates; }, get heading(){ return heading; }, get pos(){ return pos; }, currentSpeed: () => currentSpeed(), passingPick: () => passingPick(), touchAgo: ms => { lastTouch = Date.now() - ms; }}; // for testing
+window.__rl = {get candidates(){ return candidates; }, get heading(){ return heading; }, get pos(){ return pos; }, currentSpeed: () => currentSpeed(), passingPick: () => passingPick(), touchAgo: ms => { lastTouch = Date.now() - ms; }, srcStatus, fetchStory: p => fetchStory(p), loadPlacesNear: (a, r) => loadPlacesNear(a, r), moving: (h, spd) => { heading = h; speedHist = [spd, spd, spd]; }}; // for testing
 function passBy(b){
   passed.add(keyOf(b.p));
   if (b.told) {
@@ -2122,7 +2294,7 @@ function renderSettings(){
     TOPICS.map(t => { const v = S.topicLen[t.id] || 'normal'; return segRow('data-topic', t.id, t.name, v === 'normal' ? S.lens.wp : v, [['skip','Skip'], ...LOPTS], ' topic'); }).join('');
   if (document.activeElement !== $('exWords')) $('exWords').value = S.excludeWords;
   const seg = (id, val) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
-  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('themeSeg', S.theme); seg('styleSeg', S.style); seg('welcomeSeg', S.welcome); seg('passSeg', S.passing); seg('unitSeg', S.units); seg('dimSeg', String(S.dim)); seg('slidesSeg', S.slides);
+  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('themeSeg', S.theme); seg('styleSeg', S.style); seg('welcomeSeg', S.welcome); seg('passSeg', S.passing); seg('unitSeg', S.units); seg('dimSeg', String(S.dim)); seg('slidesSeg', S.slides); seg('offlineSeg', S.offline);
   $('lang').value = S.lang;
   $('rate').value = S.rate; $('rateVal').textContent = `(${Number(S.rate).toFixed(2)}×)`;
   $('gap').value = S.gap; $('gapVal').textContent = `(${S.gap} s)`;
@@ -2165,6 +2337,7 @@ $('claudeKey').addEventListener('change', e => { S.claudeKey = e.target.value.tr
 segBind('unitSeg', 'units', () => { renderNow(); renderNext(); renderStats(); });
 segBind('dimSeg', 'dim', poke);
 segBind('slidesSeg', 'slides', () => { if (S.slides === 'off') slidesOff(); });
+segBind('offlineSeg', 'offline', () => { if (S.offline !== 'off' && pos) aheadFetch(true); });
 $('lang').addEventListener('change', e => { S.lang = e.target.value; saveS(); renderSources(); candidates.clear(); fetchGen++; loadVoices(); lastFetchPos = null; if (pos) fetchNearby(); });
 $('srcList').addEventListener('click', e => {
   const b = e.target.closest('[data-src]'); if (!b || b.disabled) return;
@@ -2286,7 +2459,7 @@ $('installBtn').addEventListener('click', async () => {
   if (isIOS) toast('In Safari, tap Share, then "Add to Home Screen".');
   else toast('Open your browser menu (⋮) and choose "Install app" or "Add to Home screen".');
 });
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 renderInstall();
 
 $('backupBtn').addEventListener('click', () => {
@@ -2315,7 +2488,7 @@ $('resetBtn').addEventListener('click', async e => {
   if (!resetArmed) { resetArmed = true; b.classList.add('armed'); b.textContent = 'Tap again to erase everything'; setTimeout(() => { resetArmed = false; b.classList.remove('armed'); b.textContent = 'Reset Roadlore'; }, 4000); return; }
   stop();
   try { Object.keys(localStorage).filter(k => k.startsWith('wt.')).forEach(k => localStorage.removeItem(k)); } catch (err) {}
-  try { await caches.delete('roadlore-data'); } catch (err) {}
+  try { for (const c of ['roadlore-data', 'roadlore-offline', 'roadlore-tiles', 'roadlore-img', 'roadlore-api']) await caches.delete(c); } catch (err) {}
   toast('Roadlore has been reset. Reloading…');
   setTimeout(() => location.reload(), 1000);
 });
