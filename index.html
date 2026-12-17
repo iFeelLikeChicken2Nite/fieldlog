@@ -82,6 +82,9 @@ button.tag{min-height:36px}
 .badge.red{color:var(--red);box-shadow:inset 0 0 0 1px var(--red),inset 0 0 0 3px var(--j2),inset 0 0 0 4px color-mix(in srgb,var(--red) 45%,transparent)}
 .now h2{font-size:clamp(28px,7.5vw,38px);margin:8px 0 6px}
 .now .desc{color:var(--mute)}
+.cats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.cats span{font:700 13px/1 var(--ttl);letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:99px;background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+.cats span+span{background:color-mix(in srgb,var(--rule) 14%,transparent);color:var(--rule)}
 .now .text{margin-top:10px;max-height:9em;overflow:auto;font-size:16px}
 .now .more{margin:10px 0 0;font-size:15px}
 .now .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -241,6 +244,23 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .pocket .pk{position:absolute;left:var(--px,10%);top:var(--py,35%);max-width:80vw;transition:left 20s linear,top 20s linear}
 .pocket .pk b{display:block;font:700 26px/1.15 var(--ttl);color:#a8946a}
 .pocket .pk span{font-size:14px}
+.slam{position:fixed;inset:0;z-index:1400;display:grid;place-items:center;pointer-events:none}
+.slam[hidden]{display:none}
+.slam .card{pointer-events:auto;position:relative;width:min(62vw,260px);padding:18px 18px 14px;border-radius:18px;background:linear-gradient(180deg,var(--j2),var(--j));box-shadow:0 10px 40px var(--shadow),inset 0 0 0 4px var(--j2),inset 0 0 0 5px var(--rule);text-align:center;animation:slamCard .26s ease-out both}
+.slam .card.out{animation:slamOut .4s ease-in forwards}
+.slam .st{position:relative;line-height:0}
+.slam .st svg{width:100%;height:auto;mix-blend-mode:multiply;transform-origin:50% 60%;animation:slamDown .5s cubic-bezier(.5,0,.75,0) both}
+[data-theme=dark] .slam .st svg{mix-blend-mode:normal}
+.slam .st::before{content:'';position:absolute;inset:8%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--rule) 30%,transparent),transparent 68%);opacity:0;animation:slamBlot .9s .27s ease-out both}
+.slam .cap{margin-top:8px;font:700 15px var(--ttl);letter-spacing:.04em}
+.slam .cap small{display:block;font:400 13px var(--old);color:var(--mute);letter-spacing:0;margin-top:2px}
+.slam.shake .card{animation:slamShake .22s ease-out}
+@keyframes slamCard{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@keyframes slamOut{to{opacity:0;transform:translateY(10px) scale(.96)}}
+@keyframes slamDown{0%{transform:translateY(-55%) scale(2.1) rotate(-14deg);opacity:0;filter:blur(2px)}45%{opacity:.9}55%{transform:translateY(0) scale(1.12) rotate(2deg);opacity:1;filter:none}68%{transform:scale(.95)}82%{transform:scale(1.02)}100%{transform:none}}
+@keyframes slamBlot{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(1.35)}}
+@keyframes slamShake{0%{transform:translate(0,0)}25%{transform:translate(-3px,2px) rotate(-.6deg)}50%{transform:translate(3px,-1px) rotate(.5deg)}75%{transform:translate(-1px,1px)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.slam .st svg,.slam .st::before,.slam.shake .card{animation:none}.slam .card{animation-duration:.01s}}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 76px);transform:translateX(-50%);background:var(--ox);color:var(--on-ox);padding:10px 16px;border-radius:4px;max-width:90vw;z-index:1500;opacity:0;pointer-events:none;transition:opacity .2s;box-shadow:inset 0 0 0 3px var(--ox),inset 0 0 0 4px #d2a94e}
 .toast.show{opacity:1}
 .ask{position:fixed;inset:0;z-index:1800;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}
@@ -284,6 +304,19 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 <script>try{var t=(JSON.parse(localStorage.getItem('wt.settings')||'{}').theme)||'auto';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;document.documentElement.dataset.style=(JSON.parse(localStorage.getItem('wt.settings')||'{}').style)==='map'?'map':'lantern'}catch(e){}</script>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="inkf" x="-10%" y="-10%" width="120%" height="120%">
+<feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="3" result="warp"/>
+<feDisplacementMap in="SourceGraphic" in2="warp" scale="1.6" xChannelSelector="R" yChannelSelector="G" result="wobble"/>
+<feGaussianBlur in="wobble" stdDeviation=".35" result="bleed"/>
+<feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="3" seed="11" result="blotch"/>
+<feColorMatrix in="blotch" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.3 1.75" result="blotchA"/>
+<feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="5" result="grain"/>
+<feColorMatrix in="grain" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -.8 1.5" result="grainA"/>
+<feComposite in="blotchA" in2="grainA" operator="arithmetic" k1="1" result="mask"/>
+<feComposite in="bleed" in2="mask" operator="in" result="ink"/>
+<feComponentTransfer in="ink"><feFuncA type="linear" slope=".97"/></feComponentTransfer>
+</filter></svg>
+
 <div class="shift" id="shell">
   <!-- MAP + JOURNAL -->
   <div class="view" id="v-guide">
@@ -333,18 +366,6 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
       <section>
         <h3>Stamps <small id="histCount"></small></h3>
         <div class="seg" id="favSeg" role="group" aria-label="Show" style="margin-bottom:8px"><button data-v="all">All</button><button data-v="fav">Starred</button></div>
-        <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="inkf" x="-10%" y="-10%" width="120%" height="120%">
-<feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="3" result="warp"/>
-<feDisplacementMap in="SourceGraphic" in2="warp" scale="1.6" xChannelSelector="R" yChannelSelector="G" result="wobble"/>
-<feGaussianBlur in="wobble" stdDeviation=".35" result="bleed"/>
-<feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="3" seed="11" result="blotch"/>
-<feColorMatrix in="blotch" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.3 1.75" result="blotchA"/>
-<feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="5" result="grain"/>
-<feColorMatrix in="grain" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -.8 1.5" result="grainA"/>
-<feComposite in="blotchA" in2="grainA" operator="arithmetic" k1="1" result="mask"/>
-<feComposite in="bleed" in2="mask" operator="in" result="ink"/>
-<feComponentTransfer in="ink"><feFuncA type="linear" slope=".97"/></feComponentTransfer>
-</filter></svg>
         <ul class="stampgrid" id="histList"></ul>
         <button class="mini wide" id="moreStamps" hidden style="margin-top:10px">Show more stamps</button>
         <div class="row" style="margin-top:14px">
@@ -436,6 +457,13 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
         <div class="seg" id="pickSeg" role="group" aria-label="Pickiness">
           <button data-v="high">Highlights</button><button data-v="mid">Balanced</button><button data-v="all">Everything</button>
         </div>
+      </div>
+      <div class="field">
+        <span class="lab">Stamp when you earn one</span>
+        <div class="seg" id="stampSeg" role="group" aria-label="Stamp when you earn one">
+          <button data-v="off">Off</button><button data-v="quiet">Silent</button><button data-v="on">With sound</button>
+        </div>
+        <span class="hint">A new passport stamp or milestone thumps onto the screen. The sound waits for a pause between sentences so it never talks over the story.</span>
       </div>
       <div class="field">
         <span class="lab">Point things out as you pass</span>
@@ -533,6 +561,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 </nav>
  <div class="pocket" id="pocket" role="button" aria-label="Wake screen"><div class="pk" id="pk"><b id="pkT">Roadlore</b><span id="pkS">Listening for stories. Tap to wake.</span></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="slam" id="slam" hidden aria-live="polite"><div class="card" id="slamCard"><div class="st" id="slamSt"></div><div class="cap" id="slamCap"></div></div></div>
 <div class="ask" id="navSheet" hidden role="dialog" aria-modal="true" aria-labelledby="navTitle">
   <div class="askbox frame">
     <h3 id="navTitle">Directions</h3>
@@ -562,7 +591,8 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('wt.'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('wt.'+k, JSON.stringify(v)); }catch(e){} }
 };
-const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'120', theme:'auto', units:'auto', style:'lantern', welcome:'all', passing:'on', navVoice:true, slides:'full', offline:'all'}, store.get('settings', {}));
+const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'120', theme:'auto', units:'auto', style:'lantern', welcome:'all', passing:'on', stampFx:'on', navVoice:true, slides:'full', offline:'all'}, store.get('settings', {}));
+const stampQ = []; let slamBusy = false, slamCtx = null, slamTimer = 0;
 S.sources = Object.assign({wp:true, ghost:false, shadow:true, events:true}, S.sources || {});
 S.excludeWords = S.excludeWords || '';
 S.lens = Object.assign({wp: S.len || 'medium', events:'long', ghost:'medium'}, S.lens || {});
@@ -1379,7 +1409,8 @@ function speak(text, onDone){
   speaking = true; document.body.classList.add('speaking'); wakeForSpeech(); mapFrame();
   const next = () => {
     if (token !== speakToken) return;
-    if (i >= chunks.length) { speaking = false; speechEnd = Date.now(); document.body.classList.remove('speaking'); slidesOff(); mapFrame(); onDone && onDone(); return; }
+    if (i >= chunks.length) { speaking = false; speechEnd = Date.now(); document.body.classList.remove('speaking'); slidesOff(); mapFrame(); onDone && onDone(); if (stampQ.length) stampSoon(); return; }
+    if (stampQ.length && !slamBusy) { stampFlush(true, () => { if (token === speakToken) next(); }); return; }
     const u = new SpeechSynthesisUtterance(chunks[i++]);
     if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = S.lang;
     u.rate = S.rate;
@@ -1685,7 +1716,9 @@ function saveHistory(p){
   noteDay();
   trimHistory();
   store.set('history', history);
+  if (!old) stampQ.push({h:history[0]});
   renderHistory();
+  stampSoon();
 }
 // keep the newest 500, but never drop a starred story
 function trimHistory(){ let n = 0; history = history.filter(h => h.fav || ++n <= 500); }
@@ -1842,6 +1875,7 @@ async function keepAwake(){
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && running) keepAwake(); });
 
 function start(){
+  slamAudio();
   running = true; paused = false; lastTouch = Date.now();
   // unlock speech on iOS: first utterance must come from the tap
   speak(S.sim ? `Roadlore is on. Let's explore ${S.sim.name}.` : 'Roadlore is on. Start moving and I will tell you about the places around you.', () => { quietUntil = Date.now() + 1500; });
@@ -1869,6 +1903,20 @@ function renderControls(){
   $('replayBtn').disabled = !current || !current.text;
 }
 const CLASS_NAME = {FA:'Featured', GA:'Good article', A:'A-class', B:'B-class', C:'C-class', Start:'Start', Stub:'Stub', FL:'Featured list', List:'List'};
+// the interests and topics a story belongs to, shown above its title
+function categories(p){
+  const out = [];
+  if (p.haunted || p.src === 'shadow' || p.src === 'ghost') out.push('Paranormal');
+  if (p.src === 'events' || (p.event && p.event.year)) out.push('Historical event');
+  for (const id of layersOf(p)) out.push(LAYER_BY[id].name);
+  if (!out.length) {
+    out.push('Landmark');
+    const text = p.title + ' ' + (p.desc || '') + ' ' + (p.assess || []).map(a => a.project).join(' ');
+    const t = TOPICS.find(t => t.re.test(text));
+    if (t) out.push(t.name);
+  }
+  return [...new Set(out)];
+}
 function badge(cls, haunted, ev){
   let out = '';
   if (haunted) out += '<span class="badge red">Haunted</span> ';
@@ -1891,7 +1939,8 @@ function renderNow(){
   } else {
     const d = pos ? dist(pos, current) : current.d;
     el.innerHTML = `
-      <div class="kick sc">${badge(current.cls, current.haunted, current.event)}<span>${esc(fmtDist(d))}${d >= 60 ? ' ' + esc(direction(current)) : ''}</span></div>
+      <div class="cats">${categories(current).map(c => `<span>${esc(c)}</span>`).join('')}</div>
+      <div class="kick sc">${badge(current.cls, 0, current.event)}<span>${esc(fmtDist(d))}${d >= 60 ? ' ' + esc(direction(current)) : ''}</span></div>
       <div class="titlerow"><h2>${esc(current.title)}</h2>${history.some(h => h.key === current.key) ? starBtn(current.key, !!(history.find(h => h.key === current.key) || {}).fav, current.title) : ''}</div>
       ${current.desc ? `<div class="desc">${esc(current.desc)}</div>` : ''}
       ${showText ? `<div class="text">${current.text ? esc(current.text) : 'Opening the story…'}</div>` : ''}
@@ -1917,6 +1966,76 @@ function renderPass(){
   const last = history.slice(0, 4);
   $('passRow').innerHTML = `<span class="lab sc">Passport</span>` + (last.length ? last.map(h => { const st = stampOf(h); return `<span class="stamp${st.red ? ' red' : ''}" title="${esc(h.title)}">${esc(st.t)}</span>`; }).join('') : '<span class="count" style="margin-left:0">no stamps yet</span>') + (history.length > 4 ? `<span class="count sc">+${history.length - 4} more</span>` : '');
 }
+/* ---------- stamp slam: a rubber stamp thumps onto the screen when a stamp or milestone is earned ----------
+   The sound is made on the phone (Web Audio), so it works with no signal. While a story is being read,
+   stamps wait for the gap between two sentences, so the thump never talks over the narration. */
+function slamAudio(){
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+  if (!slamCtx) try { slamCtx = new AC(); } catch (e) { return null; }
+  if (slamCtx.state === 'suspended') slamCtx.resume().catch(() => {});
+  return slamCtx;
+}
+function stampSound(at, milestone){
+  const ac = slamAudio(); if (!ac) return;
+  const t = ac.currentTime + Math.max(0, at), out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination);
+  // body: a low thud that drops in pitch, like a stamp hitting a desk
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(48, t + .14);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + .004); g.gain.exponentialRampToValueAtTime(.001, t + .22);
+  o.connect(g).connect(out); o.start(t); o.stop(t + .25);
+  // slap: a short burst of filtered noise for the rubber and paper
+  const len = Math.floor(ac.sampleRate * .09), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+  const n = ac.createBufferSource(), f = ac.createBiquadFilter(), ng = ac.createGain();
+  n.buffer = buf; f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = .7; ng.gain.value = .75;
+  n.connect(f).connect(ng).connect(out); n.start(t);
+  // wooden handle knock
+  const k = ac.createOscillator(), kg = ac.createGain();
+  k.type = 'triangle'; k.frequency.setValueAtTime(620, t); k.frequency.exponentialRampToValueAtTime(380, t + .04);
+  kg.gain.setValueAtTime(.35, t); kg.gain.exponentialRampToValueAtTime(.001, t + .06);
+  k.connect(kg).connect(out); k.start(t); k.stop(t + .08);
+  // milestones get a small bright two-note ring after the thump
+  if (milestone) [784, 1175].forEach((hz, j) => {
+    const c = ac.createOscillator(), cg = ac.createGain(), s0 = t + .16 + j * .11;
+    c.type = 'sine'; c.frequency.value = hz;
+    cg.gain.setValueAtTime(0, s0); cg.gain.linearRampToValueAtTime(.22, s0 + .01); cg.gain.exponentialRampToValueAtTime(.001, s0 + .6);
+    c.connect(cg).connect(out); c.start(s0); c.stop(s0 + .65);
+  });
+}
+// play now if nothing is being read; otherwise speak() plays it at the next sentence break
+function stampSoon(){ clearTimeout(slamTimer); slamTimer = setTimeout(() => { if (!speaking) stampFlush(true); }, 60); }
+function stampFlush(all, then){
+  if (S.stampFx === 'off') { stampQ.length = 0; then && then(); return; }
+  if (slamBusy || !stampQ.length) { then && then(); return; }
+  const q = stampQ.shift(); slamBusy = true;
+  const card = $('slamCard'), box = $('slam');
+  if (q.mile) { $('slamSt').innerHTML = milestoneStamp(q.mile, 997); $('slamCap').innerHTML = `Milestone<small>${esc(q.mile.name)}: ${esc(q.mile.text.toLowerCase())}</small>`; }
+  else if (q.h) { $('slamSt').innerHTML = inkStamp(q.h, 998); $('slamCap').innerHTML = `Stamped<small>${esc(cleanName(q.h.title))}</small>`; }
+  else { $('slamSt').innerHTML = inkStamp({title:'Roadlore', key:'demo', at:Date.now(), layer:'odd'}, 999); $('slamCap').innerHTML = 'Stamped<small>This is how a new stamp arrives</small>'; }
+  card.classList.remove('out'); box.classList.remove('shake'); box.hidden = false;
+  void card.offsetWidth; // restart the animations
+  const impact = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : .27;
+  if (S.stampFx === 'on') stampSound(impact, !!q.mile);
+  setTimeout(() => { box.classList.add('shake'); try { navigator.vibrate && navigator.vibrate(q.mile ? [30, 60, 20] : 25); } catch (e) {} }, impact * 1000);
+  // narration resumes once the thump has rung out; the card stays up a little longer
+  let resumed = false; const resume = () => { if (resumed) return; resumed = true; then && then(); };
+  setTimeout(resume, q.mile ? 1100 : 800);
+  const close = () => { clearTimeout(box._t); card.classList.add('out'); setTimeout(() => { box.hidden = true; slamBusy = false; resume(); if (stampQ.length) speaking ? null : stampFlush(true); }, 380); };
+  box._t = setTimeout(close, q.mile ? 3000 : 2400);
+  card.onclick = close;
+}
+// a milestone level that went up since last time gets its own stamp
+function checkMiles(list){
+  list = list || milestoneList();
+  const now = Object.fromEntries(list.map(m => [m.id, m.level])), was = store.get('mileLv', null);
+  store.set('mileLv', now);
+  if (!was) return; // first run: remember what's already earned, don't replay it
+  const up = list.filter(m => m.level > (was[m.id] == null ? -1 : was[m.id]));
+  if (!up.length) return;
+  up.forEach(m => stampQ.push({mile:m}));
+  stampSoon();
+}
+
 /* ---------- milestones: travel stats kept on the phone ---------- */
 const stats = Object.assign({m:0, day:{}, days:[], towns:[]}, store.get('stats', {}));
 const saveStats = () => store.set('stats', stats);
@@ -1925,7 +2044,7 @@ let distFix = null;
 function addDistance(lat, lon, acc){
   if (!running || S.sim || (acc && acc > 60)) return;
   const fix = {lat, lon};
-  if (distFix) { const d = dist(distFix, fix); if (d < 15) return; if (d < 3000) { stats.m += d; const k = today(); stats.day[k] = (stats.day[k] || 0) + d; const keys = Object.keys(stats.day); if (keys.length > 400) delete stats.day[keys.sort()[0]]; saveStats(); } }
+  if (distFix) { const d = dist(distFix, fix); if (d < 15) return; if (d < 3000) { stats.m += d; const k = today(); stats.day[k] = (stats.day[k] || 0) + d; const keys = Object.keys(stats.day); if (keys.length > 400) delete stats.day[keys.sort()[0]]; saveStats(); checkMiles(); } }
   distFix = fix;
 }
 function noteDay(){ const k = today(); if (!stats.days.includes(k)) { stats.days.push(k); stats.days = stats.days.slice(-400); saveStats(); } }
@@ -1983,7 +2102,9 @@ function renderMilestones(){
   const idx = list.findIndex(m => m.id === openMile);
   if (idx >= 0) { const m = list[idx]; el.children[Math.min(list.length - 1, idx - (idx % 3) + 2)].insertAdjacentHTML('afterend', `<li class="sdetail"><div class="t">${esc(m.name)}</div><div class="s">${m.level >= 0 ? 'Earned: ' + esc(m.text.toLowerCase()) + '. ' : ''}${m.next == null ? 'All levels complete.' : 'Next: ' + esc(m.progress) + '.'}</div></li>`); }
   $('mileCount').textContent = `${list.filter(m => m.level >= 0).length} of ${list.length} earned`;
+  checkMiles(list);
 }
+
 
 /* ---------- passport stamps: rubber ink stamps with a picture chosen for each place ---------- */
 /* Stamp icons: simple line drawings on a 24-unit box centred at 0,0. Stroke is set by the parent. */
@@ -2294,7 +2415,7 @@ function renderSettings(){
     TOPICS.map(t => { const v = S.topicLen[t.id] || 'normal'; return segRow('data-topic', t.id, t.name, v === 'normal' ? S.lens.wp : v, [['skip','Skip'], ...LOPTS], ' topic'); }).join('');
   if (document.activeElement !== $('exWords')) $('exWords').value = S.excludeWords;
   const seg = (id, val) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
-  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('themeSeg', S.theme); seg('styleSeg', S.style); seg('welcomeSeg', S.welcome); seg('passSeg', S.passing); seg('unitSeg', S.units); seg('dimSeg', String(S.dim)); seg('slidesSeg', S.slides); seg('offlineSeg', S.offline);
+  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('themeSeg', S.theme); seg('styleSeg', S.style); seg('welcomeSeg', S.welcome); seg('passSeg', S.passing); seg('stampSeg', S.stampFx); seg('unitSeg', S.units); seg('dimSeg', String(S.dim)); seg('slidesSeg', S.slides); seg('offlineSeg', S.offline);
   $('lang').value = S.lang;
   $('rate').value = S.rate; $('rateVal').textContent = `(${Number(S.rate).toFixed(2)}×)`;
   $('gap').value = S.gap; $('gapVal').textContent = `(${S.gap} s)`;
@@ -2333,6 +2454,7 @@ segBind('themeSeg', 'theme', applyTheme);
 segBind('styleSeg', 'style', applyTheme);
 segBind('welcomeSeg', 'welcome');
 segBind('passSeg', 'passing');
+segBind('stampSeg', 'stampFx', () => { if (S.stampFx !== 'off') { stampQ.push({demo:true}); stampFlush(true); } });
 $('claudeKey').addEventListener('change', e => { S.claudeKey = e.target.value.trim(); saveS(); });
 segBind('unitSeg', 'units', () => { renderNow(); renderNext(); renderStats(); });
 segBind('dimSeg', 'dim', poke);
