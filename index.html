@@ -765,7 +765,7 @@ const SOURCES = [
   ?article schema:about ?e; schema:isPartOf <https://${S.lang}.wikipedia.org/>.
   SERVICE wikibase:label { bd:serviceParam wikibase:language "${S.lang},en". }
 } LIMIT 60`;
-      const r = await fetch('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), {headers:{Accept:'application/sparql-results+json'}});
+      const r = await fetch('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), {headers:{Accept:'application/sparql-results+json'}, signal:AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined});
       if (!r.ok) throw new Error('Wikidata HTTP ' + r.status);
       const j = await r.json(), seen = new Set(), out = [];
       for (const b of j.results.bindings) {
@@ -860,7 +860,8 @@ function layerPrefix(p){
   return out.join(' ');
 }
 const wdq = async (q) => {
-  const r = await fetch('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), {headers:{Accept:'application/sparql-results+json'}});
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
+  const r = await fetch('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), {headers:{Accept:'application/sparql-results+json'}, signal:ac.signal}).finally(() => clearTimeout(t));
   if (!r.ok) throw new Error('Wikidata HTTP ' + r.status);
   return (await r.json()).results.bindings;
 };
@@ -885,7 +886,7 @@ async function layersNearby(at, radius){
   const km = (Math.min(10000, radius * 1.5) / 1000).toFixed(1), map = new Map(), jobs = [];
   // one query for the types of everything nearby, for the layers that go by type
   if (LAYERS.some(l => l.tag && layerOn(l.id))) jobs.push(wdq(`SELECT ?article (SAMPLE(?coord) AS ?coord) (SAMPLE(?d) AS ?desc) (GROUP_CONCAT(DISTINCT ?tl; separator=", ") AS ?types) (SAMPLE(?ul) AS ?use) WHERE {
-  ${around(at, km)}
+  ${around(at, Math.min(4, +km).toFixed(1))}
   OPTIONAL { ?i schema:description ?d. FILTER(LANG(?d) = "en") }
   OPTIONAL { ?i wdt:P31 ?t. ?t rdfs:label ?tl. FILTER(LANG(?tl) = "en") }
   OPTIONAL { ?i wdt:P5817 ?u. ?u rdfs:label ?ul. FILTER(LANG(?ul) = "en") }
@@ -1015,13 +1016,12 @@ async function fetchNearby(){
   fetching = true; const gen = fetchGen;
   const m = MODES[activeMode()], at = {...pos};
   try {
-    const results = await Promise.allSettled(SOURCES.filter(s => s.enabled()).map(s => s.nearby(at, m.search)));
-    if (gen !== fetchGen) return;
+    // each source's places are added as soon as that source answers, so a slow one (Wikidata) never holds back the rest
     let ok = false;
-    for (const r of results) {
-      if (r.status !== 'fulfilled') { console.warn('Roadlore source failed', r.reason); continue; }
+    const merge = (list) => {
+      if (gen !== fetchGen) return;
       ok = true;
-      for (const p of r.value) {
+      for (const p of list) {
         if (p.src === 'layer') { // themes: add to the place we already know, or keep as a new place
           const twin = candidates.get(p.key) || [...candidates.values()].find(q => q.title === p.title);
           if (twin) { p.layers.forEach(id => addLayer(twin, id, p.lx)); if (p.types) twin.types = p.types; twin.base = baseScore(twin); continue; }
@@ -1048,8 +1048,11 @@ async function fetchNearby(){
         p.base = baseScore(p);
         candidates.set(p.key, p);
       }
-    }
-    if (anyLayerOn()) for (const q of candidates.values()) { const n = (q.layers || []).length; tagLayers(q); if ((q.layers || []).length !== n) q.base = baseScore(q); }
+      if (anyLayerOn()) for (const q of candidates.values()) { const n = (q.layers || []).length; tagLayers(q); if ((q.layers || []).length !== n) q.base = baseScore(q); }
+      renderNext();
+    };
+    await Promise.allSettled(SOURCES.filter(s => s.enabled()).map(s => s.nearby(at, m.search).then(merge, e => console.warn('Roadlore source failed', e))));
+    if (gen !== fetchGen) return;
     if (!ok) throw new Error('all sources failed');
     lastFetchPos = at; lastFetchAt = Date.now();
     setGps(true);
