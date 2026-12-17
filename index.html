@@ -185,7 +185,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.6s ease;transform:scale(1.04)}
 .slides img.show{opacity:1;animation:kb 9s ease-out both}
 @keyframes kb{from{transform:scale(1.04)}to{transform:scale(1.12)}}
-.slides .cap{position:absolute;left:10px;bottom:28px;z-index:2;font-size:12px;padding:3px 9px}
+.slides .cap{position:absolute;left:10px;bottom:28px;z-index:2;font-size:12px;padding:3px 9px;max-width:calc(100% - 20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (prefers-reduced-motion:reduce){.slides img.show{animation:none}}
 .pocket .pk{position:absolute;left:var(--px,10%);top:var(--py,35%);max-width:80vw;transition:left 20s linear,top 20s linear}
 .pocket .pk b{display:block;font:700 26px/1.15 var(--ttl);color:#a8946a}
@@ -1239,23 +1239,65 @@ $('askSheet').addEventListener('click', e => { if (e.target === $('askSheet')) a
 /* ---------- slideshow: pictures of the place while its story plays ---------- */
 let slideTimer = null, slideToken = 0, slidesHidden = false;
 const BAD_IMG = /(logo|icon|flag|seal|coat[_ ]of[_ ]arms|signature|locator|location[_ ]map|_map|map_|blank|symbol|commons-|wiki|stub|question|edit-clear|padlock|disambig|portal)/i;
+// Photos come, in order, from: the place's Wikipedia article, Wikimedia Commons files named after the place,
+// Commons photos taken right next to it, and (if still short) Openverse, which indexes openly licensed photos
+// on Flickr and elsewhere. None of these needs a key.
+const imgKey = u => decodeURIComponent(u.split('?')[0].split('/').pop().replace(/^\d+px-/, '')).toLowerCase();
+const stripTags = t => String(t || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+async function commonsImages(params, out, cap, keep){
+  const u = new URL('https://commons.wikimedia.org/w/api.php');
+  Object.entries({action:'query', format:'json', formatversion:2, origin:'*', prop:'imageinfo', iiprop:'url|mime|size|extmetadata', iiurlwidth:900, iiextmetadatafilter:'Artist|LicenseShortName', ...params}).forEach(([k, v]) => u.searchParams.set(k, v));
+  const j = await (await fetch(u)).json();
+  for (const pg of (j.query && j.query.pages) || []) {
+    const ii = pg.imageinfo && pg.imageinfo[0];
+    if (!ii || !/jpeg|png|webp/.test(ii.mime || '') || BAD_IMG.test(pg.title) || (ii.width || 0) < 500 || (ii.height || 0) < 300) continue;
+    if (keep && !keep(pg)) continue;
+    const src = ii.thumburl || ii.url;
+    if (out.some(x => imgKey(x.src) === imgKey(src))) continue;
+    const m = ii.extmetadata || {}, who = stripTags(m.Artist && m.Artist.value).slice(0, 40), lic = m.LicenseShortName && m.LicenseShortName.value || '';
+    out.push({src, cap: who ? `Photo: ${who}${lic ? ', ' + lic : ''} · ${cap}` : `Photo: ${cap}`});
+  }
+}
 async function placeImages(p){
   const out = [];
-  if (p.thumb) out.push(p.thumb.replace(/\/(\d+)px-/, '/900px-'));
-  if (p.src === 'shadow') return out;
-  try {
+  if (p.thumb) out.push({src:p.thumb.replace(/\/(\d+)px-/, '/900px-'), cap:'Photo: Wikipedia'});
+  const name = cleanName(p.title), words = name.toLowerCase().split(/\W+/).filter(w => w.length > 3 && !/^(the|and|park|house|building|street|road|center|centre|church|school|hotel|museum|county|city|historic)$/.test(w));
+  const named = pg => words.length ? words.some(w => pg.title.toLowerCase().includes(w)) : true;
+  const jobs = [];
+  if (p.src !== 'shadow') {
     const lang = /^[a-z-]+:/.test(p.key) && !/^(ev|sh|wd):/.test(p.key) ? p.key.split(':')[0] : S.lang;
-    const u = new URL(`https://${lang}.wikipedia.org/w/api.php`);
-    Object.entries({action:'query', format:'json', formatversion:2, origin:'*', generator:'images', titles:p.title, gimlimit:30, redirects:1, prop:'imageinfo', iiprop:'url|mime|size', iiurlwidth:900}).forEach(([k, v]) => u.searchParams.set(k, v));
-    const j = await (await fetch(u)).json();
-    for (const pg of (j.query && j.query.pages) || []) {
-      const ii = pg.imageinfo && pg.imageinfo[0];
-      if (!ii || !/jpeg|png|webp/.test(ii.mime || '') || BAD_IMG.test(pg.title) || (ii.width || 0) < 400 || (ii.height || 0) < 250) continue;
-      const url = ii.thumburl || ii.url;
-      if (!out.some(x => x.split('/').pop().replace(/^\d+px-/, '') === url.split('/').pop().replace(/^\d+px-/, ''))) out.push(url);
-    }
-  } catch (e) {}
-  return out.slice(0, 12);
+    jobs.push((async () => {
+      const u = new URL(`https://${lang}.wikipedia.org/w/api.php`);
+      Object.entries({action:'query', format:'json', formatversion:2, origin:'*', generator:'images', titles:p.title, gimlimit:30, redirects:1, prop:'imageinfo', iiprop:'url|mime|size', iiurlwidth:900}).forEach(([k, v]) => u.searchParams.set(k, v));
+      const j = await (await fetch(u)).json(), got = [];
+      for (const pg of (j.query && j.query.pages) || []) {
+        const ii = pg.imageinfo && pg.imageinfo[0];
+        if (!ii || !/jpeg|png|webp/.test(ii.mime || '') || BAD_IMG.test(pg.title) || (ii.width || 0) < 400 || (ii.height || 0) < 250) continue;
+        got.push({src:ii.thumburl || ii.url, cap:'Photo: Wikipedia'});
+      }
+      return got;
+    })());
+    if (name.length > 3) jobs.push((async () => { const got = []; await commonsImages({generator:'search', gsrsearch:`"${name}" filetype:bitmap`, gsrnamespace:6, gsrlimit:15}, got, 'Wikimedia Commons'); return got; })());
+  }
+  if (p.lat != null) jobs.push((async () => { const got = []; await commonsImages({generator:'geosearch', ggscoord:`${p.lat}|${p.lon}`, ggsradius:p.src === 'shadow' ? 300 : 120, ggsnamespace:6, ggslimit:20}, got, 'Wikimedia Commons', p.src === 'shadow' ? null : named); return got; })());
+  const res = await Promise.allSettled(jobs);
+  for (const r of res) if (r.status === 'fulfilled') for (const x of r.value) if (!out.some(y => imgKey(y.src) === imgKey(x.src))) out.push(x);
+  if (out.length < 4 && name.length > 3) {
+    try {
+      const q = name + (curCity && !name.includes(curCity) ? ' ' + curCity : '');
+      const u = new URL('https://api.openverse.org/v1/images/');
+      Object.entries({q, page_size:12, mature:'false', license_type:'all-cc', category:'photograph'}).forEach(([k, v]) => u.searchParams.set(k, v));
+      const j = await (await fetch(u)).json();
+      for (const x of (j.results || [])) {
+        if (!x.url || (x.width && x.width < 500) || BAD_IMG.test(x.title || '')) continue;
+        if (words.length && !words.some(w => ((x.title || '') + ' ' + (x.tags || []).map(t => t.name).join(' ')).toLowerCase().includes(w))) continue;
+        if (out.some(y => imgKey(y.src) === imgKey(x.url))) continue;
+        const lic = x.license ? `CC ${String(x.license).toUpperCase()}${x.license_version ? ' ' + x.license_version : ''}`.replace('CC CC0', 'CC0').replace('CC PDM', 'Public domain') : '';
+        out.push({src:x.thumbnail || x.url, cap:`Photo: ${String(x.creator || 'unknown').slice(0, 40)}${lic ? ', ' + lic : ''} · ${x.source ? x.source[0].toUpperCase() + x.source.slice(1) : 'Openverse'} via Openverse`});
+      }
+    } catch (e) {}
+  }
+  return out.slice(0, 14);
 }
 async function slidesFor(p){
   const tok = ++slideToken; slidesHidden = false;
@@ -1263,9 +1305,9 @@ async function slidesFor(p){
   if (tok !== slideToken || !speaking || !imgs.length) return;
   const box = $('slides');
   box.querySelectorAll('img').forEach(x => x.remove());
-  imgs.forEach((src, i) => { const im = new Image(); im.alt = ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.src = src; im.onerror = () => im.remove(); box.insertBefore(im, $('slideCap')); });
+  imgs.forEach(x => { const im = new Image(); im.alt = ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.src = x.src; im.dataset.cap = x.cap; im.onerror = () => im.remove(); box.insertBefore(im, $('slideCap')); });
   let i = 0;
-  const show = () => { const list = box.querySelectorAll('img'); if (!list.length) { slidesOff(); return; } list.forEach((x, k) => x.classList.toggle('show', k === i % list.length)); i++; };
+  const show = () => { const list = box.querySelectorAll('img'); if (!list.length) { slidesOff(); return; } const k = i % list.length; list.forEach((x, n) => x.classList.toggle('show', n === k)); $('slideCap').textContent = (list[k].dataset.cap || 'Photo') + ' · tap for map'; i++; };
   show(); if (!slidesHidden) box.classList.add('on');
   clearInterval(slideTimer); slideTimer = setInterval(show, 7000);
 }
