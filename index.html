@@ -84,6 +84,13 @@ button.tag{min-height:36px}
 .now .desc{color:var(--mute)}
 .now .text{margin-top:10px;max-height:9em;overflow:auto;font-size:16px}
 .now .more{margin:10px 0 0;font-size:15px}
+.now .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.now .acts .mini{flex:1 1 0;min-width:120px}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--j2);color:var(--ink);box-shadow:0 2px 12px var(--shadow)}
+.leaflet-popup-content{margin:12px 14px;font:16px/1.35 var(--old)}
+.mkpop b{display:block;font-family:var(--ttl);margin-bottom:2px}
+.mkpop .s{color:var(--mute);font-size:14px}
+.mkpop .mini{margin-top:8px;width:100%}
 .yt{display:flex;align-items:center;gap:12px;margin-top:12px;padding:8px;border-radius:12px;text-decoration:none;color:var(--ink);background:var(--j2);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--rule) 35%,transparent);min-height:56px}
 .yt img{width:112px;height:63px;object-fit:cover;border-radius:8px;flex:none}
 .yt .yi{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:10px;background:#e33;color:#fff}
@@ -1126,10 +1133,10 @@ function speak(text, onDone){
   }, []).map(s => s.trim()).filter(Boolean);
   const voice = pickVoice();
   let i = 0;
-  speaking = true; document.body.classList.add('speaking'); wakeForSpeech();
+  speaking = true; document.body.classList.add('speaking'); wakeForSpeech(); mapFrame();
   const next = () => {
     if (token !== speakToken) return;
-    if (i >= chunks.length) { speaking = false; speechEnd = Date.now(); document.body.classList.remove('speaking'); slidesOff(); onDone && onDone(); return; }
+    if (i >= chunks.length) { speaking = false; speechEnd = Date.now(); document.body.classList.remove('speaking'); slidesOff(); mapFrame(); onDone && onDone(); return; }
     const u = new SpeechSynthesisUtterance(chunks[i++]);
     if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = S.lang;
     u.rate = S.rate;
@@ -1139,9 +1146,15 @@ function speak(text, onDone){
   };
   next();
 }
-function stopSpeech(){ speakToken++; if (speaking) speechEnd = Date.now(); speaking = false; document.body.classList.remove('speaking'); slidesOff(); if (synth) synth.cancel(); }
+function stopSpeech(){ speakToken++; if (speaking) speechEnd = Date.now(); speaking = false; document.body.classList.remove('speaking'); slidesOff(); if (synth) synth.cancel(); mapFrame(); }
 
 /* ---------- playback ---------- */
+/* ---------- Navigate: directions to a place in the person's maps app ---------- */
+function navUrl(p){
+  const m = {walk:'walking', bike:'bicycling', drive:'driving'}[activeMode()] || 'driving';
+  return `https://www.google.com/maps/dir/?api=1&destination=${(+p.lat).toFixed(6)},${(+p.lon).toFixed(6)}&travelmode=${m}`;
+}
+const navBtn = p => p && p.lat != null ? `<a class="mini" href="${esc(navUrl(p))}" target="_blank" rel="noopener">Navigate</a>` : '';
 /* ---------- YouTube: a search link for the place (no key, by the person's choice) ---------- */
 const ytQ = p => (p.title.replace(/\s*\(.*?\)/g, '') + (curCity && !p.title.includes(curCity) ? ' ' + curCity : '')).trim();
 function ytHtml(p){
@@ -1594,6 +1607,7 @@ function stampOf(p){
   if (p.cls === 'FA' || p.cls === 'GA') return {t:'F', red:false, name:'Featured'};
   return {t:(p.title||'?').trim()[0].toUpperCase(), red:false, name:'Place'};
 }
+let showText = false;
 function renderNow(){
   const el = $('nowBody');
   if (!current) {
@@ -1604,7 +1618,8 @@ function renderNow(){
       <div class="kick sc">${badge(current.cls, current.haunted, current.event)}<span>${esc(fmtDist(d))}${d >= 60 ? ' ' + esc(direction(current)) : ''}</span></div>
       <div class="titlerow"><h2>${esc(current.title)}</h2>${history.some(h => h.key === current.key) ? starBtn(current.key, !!(history.find(h => h.key === current.key) || {}).fav, current.title) : ''}</div>
       ${current.desc ? `<div class="desc">${esc(current.desc)}</div>` : ''}
-      <div class="text">${current.text ? esc(current.text) : 'Opening the story…'}</div>
+      ${showText ? `<div class="text">${current.text ? esc(current.text) : 'Opening the story…'}</div>` : ''}
+      <div class="acts"><button type="button" class="mini" id="textTog" aria-expanded="${showText}">${showText ? 'Hide story text' : 'Show story text'}</button>${navBtn(current)}</div>
       ${current.url ? `<p class="more"><a href="${esc(current.url)}" target="_blank" rel="noopener">Read the full article</a></p>` : ''}
       ${ytHtml(current)}`;
   }
@@ -1883,7 +1898,7 @@ function inkStamp(h, i){
 function stampDetail(h){
   const fmt = new Intl.DateTimeFormat(undefined, {month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit'});
   return `<li class="sdetail"><div class="t">${esc(h.title)}</div><div class="s">Collected ${esc(fmt.format(new Date(h.at)))}${h.desc ? ' · ' + esc(h.desc) : ''}</div>
-  <div class="rr">${badge(h.cls, h.haunted, h.event)}${starBtn(h.key, !!h.fav, h.title)}${h.url ? `<a class="mini" href="${esc(h.url)}" target="_blank" rel="noopener">Read the article</a>` : ''}</div></li>`;
+  <div class="rr">${badge(h.cls, h.haunted, h.event)}${starBtn(h.key, !!h.fav, h.title)}${h.url ? `<a class="mini" href="${esc(h.url)}" target="_blank" rel="noopener">Read the article</a>` : ''}${navBtn(h)}</div></li>`;
 }
 function renderHistory(){
   $('histCount').textContent = history.length ? `${history.length} stamped` : '';
@@ -1913,11 +1928,24 @@ $('moreStamps').addEventListener('click', () => { stampLimit += 60; renderHistor
 $('favSeg').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; favOnly = b.dataset.v === 'fav'; renderHistory(); });
 
 /* ---------- map ---------- */
+// Map zoom: while a story is read, fit both you and the place; otherwise a wider view of the area.
+const IDLE_ZOOM = {walk:15, bike:14, drive:13};
+function mapFrame(){ try { mapFrame_(); } catch (e) {} }
+function mapFrame_(){
+  if (!map || !pos || !follow) return;
+  map.invalidateSize({pan:false});
+  const p = speaking && current && current.lat != null ? current : null;
+  if (p) map.fitBounds(L.latLngBounds([[pos.lat, pos.lon], [p.lat, p.lon]]), {paddingTopLeft:[40, 70], paddingBottomRight:[40, 50], maxZoom:17, animate:true});
+  else {
+    const z = IDLE_ZOOM[activeMode()] || 15;
+    if (map.getZoom() !== z) map.setView([pos.lat, pos.lon], z, {animate:true}); else map.panTo([pos.lat, pos.lon], {animate:true});
+  }
+}
 let map = null, meMk = null, xMk = null, trailLine = null, follow = true, trail = [], placeMks = new Map();
 function mapInit(){
   if (map || !window.L || !pos) return;
   $('mapEmpty').hidden = true;
-  map = L.map('map', {zoomControl:false, attributionControl:true}).setView([pos.lat, pos.lon], 16);
+  map = L.map('map', {zoomControl:false, attributionControl:true}).setView([pos.lat, pos.lon], IDLE_ZOOM[activeMode()] || 15);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, subdomains:'abc', attribution:'© OpenStreetMap'}).addTo(map);
   trailLine = L.polyline([], {color:getComputedStyle(document.documentElement).getPropertyValue('--red').trim() || '#a3271b', weight:3, dashArray:'6 8', opacity:.9}).addTo(map);
   meMk = L.marker([pos.lat, pos.lon], {icon:L.divIcon({className:'', html:'<div class="mk-me"></div>', iconSize:[16,16]}), zIndexOffset:1000, interactive:false}).addTo(map);
@@ -1929,7 +1957,7 @@ function mapMove(){
   if (!map) { mapInit(); if (!map) return; }
   meMk.setLatLng([pos.lat, pos.lon]);
   trailLine.setLatLngs(trail);
-  if (follow) map.panTo([pos.lat, pos.lon], {animate:true});
+  mapFrame();
 }
 function mapUpdate(list){
   if (!map) return;
@@ -1942,7 +1970,7 @@ function mapUpdate(list){
     const st = stampOf(p);
     const html = `<div class="mk${p.inRange ? '' : ' dim'}" title="${esc(p.title)}">${esc(st.t)}</div>`;
     let m = placeMks.get(p.key);
-    if (!m) { m = L.marker([p.lat, p.lon], {icon:L.divIcon({className:'', html, iconSize:[26,26]})}).addTo(map); m.on('click', () => { const c = candidates.get(p.key) || p; toast(`${sayName(c.title)}${c.d != null ? ' · ' + fmtDist(c.d) : ''}${c.desc ? ' · ' + c.desc : ''}`, 5000); }); placeMks.set(p.key, m); }
+    if (!m) { m = L.marker([p.lat, p.lon], {icon:L.divIcon({className:'', html, iconSize:[26,26]})}).addTo(map); m.bindPopup(() => { const c = candidates.get(p.key) || p; return `<div class="mkpop"><b>${esc(sayName(c.title))}</b><div class="s">${c.d != null ? esc(fmtDist(c.d)) : ''}${c.desc ? ' · ' + esc(c.desc) : ''}</div>${navBtn(c)}</div>`; }, {closeButton:false, autoPanPadding:[40, 60]}); placeMks.set(p.key, m); }
     else m.setIcon(L.divIcon({className:'', html, iconSize:[26,26]}));
   }
   for (const [k, m] of placeMks) if (!keep.has(k)) { map.removeLayer(m); placeMks.delete(k); }
@@ -1953,9 +1981,10 @@ function mapUpdate(list){
   } else if (xMk) { map.removeLayer(xMk); xMk = null; }
 }
 function mapRefreshColors(){ if (trailLine) trailLine.setStyle({color:getComputedStyle(document.documentElement).getPropertyValue('--red').trim()}); }
-function mapReset(){ trail = []; if (trailLine) trailLine.setLatLngs([]); follow = true; $('recenter').hidden = true; if (map && pos) map.setView([pos.lat, pos.lon], 16); }
+function mapReset(){ trail = []; if (trailLine) trailLine.setLatLngs([]); follow = true; $('recenter').hidden = true; if (map && pos) map.setView([pos.lat, pos.lon], IDLE_ZOOM[activeMode()] || 15); }
+$('nowBody').addEventListener('click', e => { if (e.target.closest('#textTog')) { showText = !showText; renderNow(); mapFrame(); } });
 $('nearChip').addEventListener('click', () => { const names = {wp:'Landmarks', ghost:'Paranormal', shadow:'Shadowlands', events:'Events', layer:'Other interests'}; const parts = Object.entries(srcStatus).map(([k, v]) => `${names[k] || k}: ${v}`); toast(parts.length ? parts.join(' · ') : (fetching ? 'Still looking…' : 'No lookups yet'), 9000); });
-$('recenter').addEventListener('click', () => { follow = true; $('recenter').hidden = true; if (map && pos) map.panTo([pos.lat, pos.lon]); });
+$('recenter').addEventListener('click', () => { follow = true; $('recenter').hidden = true; mapFrame(); });
 const INTERESTS = [
   {id:'wp', name:'Landmarks', blurb:'Notable places near you from Wikipedia, best-written and most important first.'},
   {id:'events', name:'Historical events', blurb:'What happened here: battles, disasters, protests and firsts, with the year.'},
