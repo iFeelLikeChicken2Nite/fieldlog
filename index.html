@@ -1883,11 +1883,11 @@ const PC_CITY = {
     // desert floor
     s += '<rect y="262" width="600" height="138" fill="#c9834e"/><path d="M0 272 Q150 264 300 272 T600 268 V285 H0Z" fill="#d99a5e"/>';
     // San Xavier mission: two bell towers, dome, carved facade
-    const W = '#f7efe0', D = '#3a2030';
+    const W = '#e2a173', D = '#4a2030';
     s += `<rect x="252" y="232" width="98" height="44" fill="${W}"/>`;
     s += `<ellipse cx="301" cy="226" rx="20" ry="16" fill="${W}"/><rect x="298" y="204" width="6" height="8" fill="${W}"/>`;
     s += `<path d="M276 232 V214 Q301 200 326 214 V232Z" fill="${W}"/><path d="M290 276 V256 a11 11 0 0 1 22 0 V276Z" fill="${D}"/><rect x="296" y="226" width="10" height="10" rx="5" fill="${D}"/>`;
-    for (const x of [252, 330]) s += `<rect x="${x}" y="204" width="20" height="72" fill="${W}"/><rect x="${x + 2}" y="190" width="16" height="16" fill="${W}"/><path d="M${x + 2} 190 Q${x + 10} 172 ${x + 18} 190Z" fill="${W}"/><rect x="${x + 6}" y="194" width="8" height="10" rx="4" fill="${D}"/><rect x="${x + 7}" y="214" width="6" height="9" rx="3" fill="${D}"/>`;
+    for (const x of [252, 330]) s += `<rect x="${x}" y="204" width="20" height="72" fill="${W}"/><rect x="${x + 2}" y="190" width="16" height="16" fill="${W}"/><path d="M${x + 2} 190 Q${x + 10} 172 ${x + 18} 190Z" fill="${W}"/><rect x="${x + 13}" y="204" width="7" height="72" fill="#c07e52"/><rect x="${x + 6}" y="194" width="8" height="10" rx="4" fill="${D}"/><rect x="${x + 7}" y="214" width="6" height="9" rx="3" fill="${D}"/>`;
     // saguaros (arms up), ocotillo, prickly pear
     const sag = (x, base, h, k) => { const c = '#2f6b3a', hi = '#4f9452'; let t = `<rect x="${x - 7 * k}" y="${base - h}" width="${14 * k}" height="${h}" rx="${7 * k}" fill="${c}"/>`;
       t += `<path d="M${x - 6 * k} ${base - h * .45} h${-14 * k} a${6 * k} ${6 * k} 0 0 1 ${-6 * k} ${-6 * k} v${-h * .22}" stroke="${c}" stroke-width="${11 * k}" fill="none" stroke-linecap="round"/>`;
