@@ -86,6 +86,21 @@ button.tag{min-height:36px}
 .now .more{margin:10px 0 0;font-size:15px}
 .now .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .now .acts .mini{flex:1 1 0;min-width:120px}
+.navapps{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.navapps .mini{width:100%;font-size:15px}
+.navbar{position:absolute;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 8px);z-index:520;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 10px;background:var(--teal);color:#fff;border-radius:16px;box-shadow:0 4px 16px var(--shadow)}
+.navbar[hidden]{display:none}
+.nv-arrow{flex:none;width:52px;height:52px;display:grid;place-items:center;font-size:30px}
+.nv-arrow svg{width:46px;height:46px;transition:transform .3s}
+.nv-main{flex:1;min-width:0;font-family:var(--ttl);line-height:1.25}
+.nv-main b{font-size:22px}
+.nv-main span{font-size:17px}
+.nv-main small{display:block;opacity:.85;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nv-b{flex:none;width:48px;height:48px;border:0;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;font-size:22px}
+.navving .overlay{top:var(--nvh,96px)}
+.navving .overlay .brand{display:none}
+.mk-nav{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--teal);color:#fff;font-size:17px;box-shadow:0 0 0 4px color-mix(in srgb,var(--teal) 30%,transparent)}
+:root[data-theme=dark] .navbar,:root[data-theme=dark] .nv-b{color:#0d1a16}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--j2);color:var(--ink);box-shadow:0 2px 12px var(--shadow)}
 .leaflet-popup-content{margin:12px 14px;font:16px/1.35 var(--old)}
 .mkpop b{display:block;font-family:var(--ttl);margin-bottom:2px}
@@ -253,6 +268,12 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
       <div id="map" aria-label="Map of stories around you"></div>
       <div class="slides" id="slides" role="button" aria-label="Pictures of this place. Tap to show the map."><span class="tag cap" id="slideCap">Photos: Wikimedia Commons · tap for map</span></div>
       <div class="mapempty" id="mapEmpty"><div><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2"><circle cx="50" cy="50" r="34" stroke-dasharray="3 5"/><path d="M50 10 L57 50 L50 90 L43 50z" fill="currentColor"/><path d="M10 50 L50 57 L90 50 L50 43z"/></svg><p class="sc">Your map appears once the tour starts</p></div></div>
+      <div class="navbar" id="navBar" hidden>
+        <div class="nv-arrow" id="nvArrow" aria-hidden="true"></div>
+        <div class="nv-main"><div><b id="nvDist"></b> <span id="nvText"></span></div><small id="nvLeft"></small></div>
+        <button class="nv-b" id="nvMore" aria-label="Other map apps">⋯</button>
+        <button class="nv-b" id="nvEnd" aria-label="End directions">✕</button>
+      </div>
       <div class="overlay">
         <span class="tag brand">Roadlore</span>
         <div class="tags">
@@ -481,6 +502,17 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 </nav>
  <div class="pocket" id="pocket" role="button" aria-label="Wake screen"><div class="pk" id="pk"><b id="pkT">Roadlore</b><span id="pkS">Listening for stories. Tap to wake.</span></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="ask" id="navSheet" hidden role="dialog" aria-modal="true" aria-labelledby="navTitle">
+  <div class="askbox frame">
+    <h3 id="navTitle">Directions</h3>
+    <p class="asksub" id="navSub"></p>
+    <div class="seg" id="navModeSeg" role="group" aria-label="Travel by" style="margin-bottom:12px"><button data-v="drive">Drive</button><button data-v="bike">Bike</button><button data-v="walk">Walk</button></div>
+    <button class="btn big" id="navHere" type="button" style="width:100%"><span>Directions in Roadlore</span></button>
+    <p class="asksub" style="margin-top:14px">Or open it in another app</p>
+    <div class="navapps" id="navApps"></div>
+    <div class="row askbtns" style="margin-top:12px"><button class="btn" id="navCopy" type="button">Copy coordinates</button><button class="btn" id="navClose" type="button">Close</button></div>
+  </div>
+</div>
 <div class="ask" id="askSheet" hidden role="dialog" aria-modal="true" aria-labelledby="askTitle">
   <div class="askbox frame">
     <h3 id="askTitle">Ask a question</h3>
@@ -499,7 +531,7 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('wt.'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('wt.'+k, JSON.stringify(v)); }catch(e){} }
 };
-const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'120', theme:'auto', units:'auto', style:'lantern', welcome:'all', passing:'on'}, store.get('settings', {}));
+const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'120', theme:'auto', units:'auto', style:'lantern', welcome:'all', passing:'on', navVoice:true}, store.get('settings', {}));
 S.sources = Object.assign({wp:true, ghost:false, shadow:true, events:true}, S.sources || {});
 S.excludeWords = S.excludeWords || '';
 S.lens = Object.assign({wp: S.len || 'medium', events:'long', ghost:'medium'}, S.lens || {});
@@ -1149,12 +1181,6 @@ function speak(text, onDone){
 function stopSpeech(){ speakToken++; if (speaking) speechEnd = Date.now(); speaking = false; document.body.classList.remove('speaking'); slidesOff(); if (synth) synth.cancel(); mapFrame(); }
 
 /* ---------- playback ---------- */
-/* ---------- Navigate: directions to a place in the person's maps app ---------- */
-function navUrl(p){
-  const m = {walk:'walking', bike:'bicycling', drive:'driving'}[activeMode()] || 'driving';
-  return `https://www.google.com/maps/dir/?api=1&destination=${(+p.lat).toFixed(6)},${(+p.lon).toFixed(6)}&travelmode=${m}`;
-}
-const navBtn = p => p && p.lat != null ? `<a class="mini" href="${esc(navUrl(p))}" target="_blank" rel="noopener">Navigate</a>` : '';
 /* ---------- YouTube: a search link for the place (no key, by the person's choice) ---------- */
 const ytQ = p => (p.title.replace(/\s*\(.*?\)/g, '') + (curCity && !p.title.includes(curCity) ? ' ' + curCity : '')).trim();
 function ytHtml(p){
@@ -1542,6 +1568,7 @@ function onPos(lat, lon, acc, spd, hdg){
   addDistance(lat, lon, acc);
   pos = {lat, lon, acc};
   setGps(true);
+  navTick();
   mapMove();
   checkArea();
   const m = MODES[activeMode()];
@@ -1574,7 +1601,7 @@ function start(){
   renderControls();
 }
 function stop(){
-  running = false; paused = false; stopSpeech(); stopGeo(); clearInterval(tickTimer);
+  running = false; paused = false; stopSpeech(); stopGeo(); clearInterval(tickTimer); if (nav) navEnd(true);
   try { wakeLock && wakeLock.release(); } catch(e) {}
   wakeLock = null; setGps(false, 'Stopped');
   renderControls(); renderNow();
@@ -1933,9 +1960,16 @@ const IDLE_ZOOM = {walk:15, bike:14, drive:13};
 function mapFrame(){ try { mapFrame_(); } catch (e) {} }
 function mapFrame_(){
   if (!map || !pos || !follow) return;
+  // Leaflet drops a new view while a zoom is still animating, so try again just after
+  if (map._animatingZoom) { clearTimeout(mapFrame_.t); mapFrame_.t = setTimeout(mapFrame, 350); return; }
   map.invalidateSize({pan:false});
   const p = speaking && current && current.lat != null ? current : null;
-  if (p) map.fitBounds(L.latLngBounds([[pos.lat, pos.lon], [p.lat, p.lon]]), {paddingTopLeft:[40, 70], paddingBottomRight:[40, 50], maxZoom:17, animate:true});
+  if (p) map.fitBounds(L.latLngBounds([[pos.lat, pos.lon], [p.lat, p.lon]]), {paddingTopLeft:[40, nav ? 120 : 70], paddingBottomRight:[40, 50], maxZoom:17, animate:true});
+  else if (nav && nav.coords) {
+    const s = nav.steps[nav.i], T = NAVT[nav.prof];
+    if (s && dist(pos, s) < T.far * 2) map.fitBounds(L.latLngBounds([[pos.lat, pos.lon], [s.lat, s.lon]]), {paddingTopLeft:[40, 120], paddingBottomRight:[40, 50], maxZoom:18, animate:true});
+    else map.setView([pos.lat, pos.lon], {car:15, bike:16, foot:17}[nav.prof], {animate:true});
+  }
   else {
     const z = IDLE_ZOOM[activeMode()] || 15;
     if (map.getZoom() !== z) map.setView([pos.lat, pos.lon], z, {animate:true}); else map.panTo([pos.lat, pos.lon], {animate:true});
@@ -2203,6 +2237,195 @@ $('resetBtn').addEventListener('click', async e => {
   toast('Roadlore has been reset. Reloading…');
   setTimeout(() => location.reload(), 1000);
 });
+
+/* ---------- Navigate: turn-by-turn directions inside Roadlore ----------
+   Routes come from the FOSSGIS OSRM servers (routing.openstreetmap.de; no key), with the OSRM
+   demo server as a fallback for driving. Turns are spoken between story sentences, so stories keep playing.
+   "Other apps" hands the place to the person's own maps app instead. */
+const NAV_PROF = {drive:'car', bike:'bike', walk:'foot'};
+const NAVT = {car:{far:900, near:220, pass:35, arrive:60, off:80}, bike:{far:300, near:70, pass:20, arrive:35, off:50}, foot:{far:120, near:35, pass:14, arrive:22, off:40}};
+let nav = null, navLine = null, navMk = null, navTarget = null, navMode = 'drive';
+const IS_APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && 'ontouchend' in document);
+const IS_ANDROID = /Android/i.test(navigator.userAgent);
+const navBtn = p => p && p.lat != null ? `<button type="button" class="mini" data-nav="${(+p.lat).toFixed(6)},${(+p.lon).toFixed(6)}" data-name="${esc(p.title || '')}">Navigate</button>` : '';
+const ORD = ['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'];
+const COMPASS = ['north','northeast','east','southeast','south','southwest','west','northwest'];
+function stepText(s){
+  const m = s.maneuver || {}, t = m.type, mod = (m.modifier || '').replace('uturn', 'u-turn'), road = s.name || s.ref || '';
+  const onto = road ? ` onto ${road}` : '', on = road ? ` on ${road}` : '', side = mod.replace(/^(slight|sharp) /, '');
+  const turn = !mod || mod === 'straight' ? 'continue straight' : mod === 'u-turn' ? 'make a U-turn' : `turn ${mod}`;
+  switch (t) {
+    case 'depart': return `head ${COMPASS[Math.round((m.bearing_after || 0) / 45) % 8]}${on}`;
+    case 'arrive': return 'you will arrive';
+    case 'roundabout': case 'rotary': return m.exit ? `at the roundabout, take the ${ORD[m.exit - 1] || m.exit + 'th'} exit${onto}` : `go through the roundabout${onto}`;
+    case 'exit roundabout': case 'exit rotary': return `leave the roundabout${onto}`;
+    case 'fork': return `keep ${side || 'straight'}${onto}`;
+    case 'merge': return `merge${side ? ' ' + side : ''}${onto}`;
+    case 'on ramp': return `take the ramp${side ? ' on the ' + side : ''}${onto}`;
+    case 'off ramp': return `take the exit${side ? ' on the ' + side : ''}${onto}`;
+    case 'end of road': return `at the end of the road, ${turn}${onto}`;
+    case 'continue': case 'new name': return !mod || mod === 'straight' ? `continue${onto}` : `keep ${mod}${onto}`;
+    default: return `${turn}${onto}`;
+  }
+}
+function stepAngle(s){
+  const m = s.maneuver || {};
+  if (m.type === 'arrive') return null;
+  return {'straight':0, 'slight right':40, 'right':90, 'sharp right':135, 'uturn':180, 'sharp left':-135, 'left':-90, 'slight left':-40}[m.modifier] ?? 0;
+}
+const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
+function distToLine(p, pts, from){
+  const k = Math.cos(rad(p.lat)) * 111320, kl = 110540;
+  let best = Infinity, bi = from || 0;
+  for (let i = Math.max(0, (from || 0) - 1); i < pts.length - 1; i++) {
+    const ax = (pts[i][1] - p.lon) * k, ay = (pts[i][0] - p.lat) * kl, bx = (pts[i+1][1] - p.lon) * k, by = (pts[i+1][0] - p.lat) * kl;
+    const dx = bx - ax, dy = by - ay, L2 = dx*dx + dy*dy;
+    const t = L2 ? Math.max(0, Math.min(1, -(ax*dx + ay*dy) / L2)) : 0;
+    const d = Math.hypot(ax + t*dx, ay + t*dy);
+    if (d < best) { best = d; bi = i; }
+  }
+  return {d:best, i:bi};
+}
+function navSay(text){
+  if (!synth || !S.navVoice) return;
+  const u = new SpeechSynthesisUtterance(text), v = pickVoice();
+  if (v) { u.voice = v; u.lang = v.lang; } else u.lang = S.lang;
+  u.rate = S.rate;
+  // spoken in the gap after the current story sentence; holds back the next story until it's said
+  quietUntil = Math.max(quietUntil, Date.now() + 1500 + text.length * 75);
+  if (paused) { paused = false; synth.resume(); renderControls(); }
+  synth.speak(u);
+}
+function navOpen(lat, lon, name){
+  navTarget = {lat:+lat, lon:+lon, title:name || 'this place'};
+  navMode = S.mode !== 'auto' ? S.mode : currentSpeed() > 7 ? 'drive' : currentSpeed() > 2.6 ? 'bike' : (pos && dist(pos, navTarget) > 2500 ? 'drive' : 'walk');
+  $('navSub').textContent = navTarget.title;
+  renderNavSheet();
+  $('navSheet').hidden = false;
+}
+function renderNavSheet(){
+  const t = navTarget, la = t.lat.toFixed(6), lo = t.lon.toFixed(6), n = encodeURIComponent(t.title);
+  $('navModeSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === navMode)));
+  $('navHere').querySelector('span').textContent = nav && nav.dest.lat === t.lat && nav.dest.lon === t.lon ? 'Restart directions' : 'Directions in Roadlore';
+  const gm = {drive:'driving', bike:'bicycling', walk:'walking'}[navMode], am = {drive:'d', bike:'c', walk:'w'}[navMode];
+  const om = {drive:'vehicle', bike:'bicycle', walk:'pedestrian'}[navMode], gh = NAV_PROF[navMode];
+  const from = pos ? `${pos.lat.toFixed(6)},${pos.lon.toFixed(6)}` : '';
+  const apps = [
+    ['Google Maps', `https://www.google.com/maps/dir/?api=1&destination=${la},${lo}&travelmode=${gm}`],
+    IS_APPLE || !IS_ANDROID ? ['Apple Maps', `https://maps.apple.com/?daddr=${la},${lo}&dirflg=${am}`] : null,
+    ['Waze', `https://waze.com/ul?ll=${la},${lo}&navigate=yes`],
+    ['OsmAnd', `https://osmand.net/map?pin=${la},${lo}#17/${la}/${lo}`],
+    ['Organic Maps', `om://route?sll=${from}&saddr=&dll=${la},${lo}&daddr=${n}&type=${om}`],
+    ['Magic Earth', `magicearth://?drive_to&lat=${la}&lon=${lo}&name=${n}`],
+    ['GraphHopper', `https://graphhopper.com/maps/?${from ? 'point=' + from + '&' : ''}point=${la},${lo}&profile=${gh}`],
+    IS_ANDROID ? ['Other app on this phone', `geo:${la},${lo}?q=${la},${lo}(${n})`] : null
+  ].filter(Boolean);
+  $('navApps').innerHTML = apps.map(([name, url]) => `<a class="mini" href="${esc(url)}"${/^https/.test(url) ? ' target="_blank" rel="noopener"' : ''}>${esc(name)}</a>`).join('');
+}
+$('navModeSeg').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; navMode = b.dataset.v; renderNavSheet(); });
+$('navClose').addEventListener('click', () => $('navSheet').hidden = true);
+$('navSheet').addEventListener('click', e => { if (e.target === $('navSheet')) $('navSheet').hidden = true; });
+$('navCopy').addEventListener('click', async () => {
+  const t = `${navTarget.lat.toFixed(6)}, ${navTarget.lon.toFixed(6)}`;
+  try { await navigator.clipboard.writeText(t); toast('Copied ' + t); }
+  catch (e) { const i = document.createElement('textarea'); i.value = t; document.body.appendChild(i); i.select(); try { document.execCommand('copy'); toast('Copied ' + t); } catch (e2) { toast(t, 8000); } i.remove(); }
+});
+$('navHere').addEventListener('click', () => { $('navSheet').hidden = true; navStart(navTarget, navMode); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-nav]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const [la, lo] = b.dataset.nav.split(','); navOpen(la, lo, b.dataset.name);
+}, true);
+$('nvEnd').addEventListener('click', () => { navSay('Directions ended.'); navEnd(); });
+$('nvMore').addEventListener('click', () => { if (nav) navOpen(nav.dest.lat, nav.dest.lon, nav.dest.title); });
+
+function navStart(dest, mode){
+  navEnd(true);
+  nav = {dest:{...dest}, prof:NAV_PROF[mode] || 'car', coords:null, steps:[], i:1, said:{}, offCount:0, routedAt:0, loading:false, first:true};
+  document.body.classList.add('navving'); $('navBar').hidden = false;
+  $('nvText').textContent = 'Finding a route…'; $('nvDist').textContent = ''; $('nvLeft').textContent = sayName(nav.dest.title); $('nvArrow').style.visibility = 'hidden';
+  const g = document.querySelector('.tabs [data-v=guide]'); if (g && g.getAttribute('aria-selected') !== 'true') g.click();
+  follow = true; $('recenter').hidden = true;
+  if (!running) start();
+  if (pos) navRoute();
+}
+function navEnd(quiet){
+  if (map && navLine) { map.removeLayer(navLine); navLine = null; }
+  if (map && navMk) { map.removeLayer(navMk); navMk = null; }
+  nav = null; document.body.classList.remove('navving'); $('navBar').hidden = true;
+  if (!quiet) mapFrame();
+}
+async function navFetch(base, prof){
+  const u = `${base}/route/v1/${prof}/${pos.lon.toFixed(6)},${pos.lat.toFixed(6)};${nav.dest.lon.toFixed(6)},${nav.dest.lat.toFixed(6)}?overview=full&geometries=geojson&steps=true` + (heading != null && currentSpeed() > 2 ? `&bearings=${Math.round(heading)},60;` : '');
+  const r = await fetch(u, {signal:AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined});
+  const j = await r.json();
+  if (j.code !== 'Ok' || !j.routes || !j.routes.length) throw new Error(j.message || j.code || 'no route');
+  return j.routes[0];
+}
+async function navRoute(){
+  if (!nav || !pos || nav.loading) return;
+  const me = nav; me.loading = true; me.routedAt = Date.now();
+  let r = null;
+  try { r = await navFetch(`https://routing.openstreetmap.de/routed-${me.prof}`, 'driving'); }
+  catch (e) { if (me.prof === 'car') try { r = await navFetch('https://router.project-osrm.org', 'driving'); } catch (e2) {} }
+  me.loading = false;
+  if (nav !== me) return;
+  if (!r) { if (!me.coords) { $('nvText').textContent = "Couldn't get a route yet. Trying again…"; } return; }
+  me.coords = r.geometry.coordinates.map(c => [c[1], c[0]]);
+  me.steps = r.legs[0].steps.map(s => ({lat:s.maneuver.location[1], lon:s.maneuver.location[0], text:stepText(s), ang:stepAngle(s), dist:s.distance, arrive:s.maneuver.type === 'arrive'}));
+  // where each turn sits along the route line, so a turn counts as done once you're past it
+  let ci = 0;
+  for (const st of me.steps) { let best = Infinity; for (let k = ci; k < me.coords.length; k++) { const d = dist(st, {lat:me.coords[k][0], lon:me.coords[k][1]}); if (d < best) { best = d; ci = k; } if (d < 1) break; } st.ci = ci; }
+  me.i = Math.min(1, me.steps.length - 1); me.said = {}; me.offCount = 0; me.seg = 0;
+  me.speed = r.duration > 0 ? r.distance / r.duration : 10;
+  if (map) {
+    if (navLine) navLine.setLatLngs(me.coords);
+    else { navLine = L.polyline(me.coords, {color:getComputedStyle(document.documentElement).getPropertyValue('--teal').trim() || '#2f6f5e', weight:7, opacity:.8, lineCap:'round'}).addTo(map); }
+    if (!navMk) navMk = L.marker([me.dest.lat, me.dest.lon], {icon:L.divIcon({className:'', html:'<div class="mk-nav">⚑</div>', iconSize:[30,30]}), zIndexOffset:950, interactive:false}).addTo(map);
+  }
+  if (me.first) {
+    me.first = false;
+    const s0 = r.legs[0].steps[0];
+    navSay(`Directions to ${sayName(me.dest.title)}, ${spokenDist(r.distance).replace('about ', '')}. ${cap1(stepText(s0))}.`);
+  }
+  navTick();
+}
+function navNext(){ return nav && nav.steps[nav.i]; }
+function navTick(){
+  if (!nav || !pos) return;
+  if (!nav.coords) { if (!nav.loading && Date.now() - nav.routedAt > 20000) navRoute(); return; }
+  const T = NAVT[nav.prof];
+  if (dist(pos, nav.dest) < T.arrive + Math.min(pos.acc || 0, 30)) { navSay(`You have arrived at ${sayName(nav.dest.title)}.`); navEnd(); return; }
+  const near = distToLine(pos, nav.coords, 0);
+  nav.seg = near.i;
+  if (near.d > T.off + Math.min(pos.acc || 0, 50)) {
+    if (++nav.offCount >= 2 && Date.now() - nav.routedAt > 12000) { nav.offCount = 0; navSay('Rerouting.'); navRoute(); }
+  } else nav.offCount = 0;
+  let s = navNext();
+  while (s && !s.arrive && (dist(pos, s) < T.pass || (near.d < T.off && near.i >= s.ci && dist(pos, s) > T.pass * 2)) && nav.i < nav.steps.length - 1) {
+    nav.i++; s = navNext();
+    const d = dist(pos, s);
+    if (!s.arrive && d > T.far * 1.3) { nav.said[nav.i + 'f'] = 0; navSay(`Then continue for ${spokenDist(d).replace('about ', '')}.`); }
+  }
+  if (s) {
+    const d = dist(pos, s);
+    if (!s.arrive && !nav.said[nav.i + 'n'] && d <= T.near) { nav.said[nav.i + 'n'] = nav.said[nav.i + 'f'] = 1; navSay(cap1(s.text) + '.'); }
+    else if (!s.arrive && !nav.said[nav.i + 'f'] && d <= T.far && d > T.near * 1.5) { nav.said[nav.i + 'f'] = 1; navSay(`In ${spokenDist(d).replace('about ', '')}, ${s.text}.`); }
+  }
+  renderNav();
+}
+function navFmt(m){ return m < 60 ? (imperial() ? Math.round(m * 3.28084 / 10) * 10 + ' ft' : Math.round(m / 5) * 5 + ' m') : fmtDist(m); }
+function renderNav(){
+  if (!nav || !nav.coords || !pos) return;
+  const s = navNext(), d = s ? dist(pos, s) : dist(pos, nav.dest);
+  let left = d; for (let k = nav.i; k < nav.steps.length; k++) left += nav.steps[k].dist || 0;
+  const min = Math.max(1, Math.round(left / (nav.speed || 10) / 60));
+  $('nvDist').textContent = navFmt(d);
+  $('nvText').textContent = s ? cap1(s.arrive ? `arrive at ${sayName(nav.dest.title)}` : s.text) : '';
+  $('nvLeft').textContent = `${navFmt(left)} · ${min < 60 ? min + ' min' : Math.floor(min / 60) + ' h ' + (min % 60) + ' min'} · ${sayName(nav.dest.title)}`;
+  const a = $('nvArrow'); a.style.visibility = 'visible';
+  a.innerHTML = s && s.ang != null ? `<svg viewBox="0 0 24 24" style="transform:rotate(${s.ang}deg)"><path d="M12 3l7 8h-4.5v10h-5V11H5z" fill="currentColor"/></svg>` : '<span>⚑</span>';
+}
 
 /* ---------- boot ---------- */
 if (synth) { loadVoices(); if ('onvoiceschanged' in synth) synth.onvoiceschanged = loadVoices; }
