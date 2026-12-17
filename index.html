@@ -13,7 +13,7 @@
 <title>Roadlore</title>
 <meta name="description" content="Your hands-free audio guide, powered by Wikipedia. Start moving and Roadlore reads aloud the stories behind the places you pass.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Outfit:wght@500;600;700;800&family=Nunito:wght@500;600;700;800&family=Libre+Caslon+Text:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Rye&family=Outfit:wght@500;600;700;800&family=Nunito:wght@500;600;700;800&family=Libre+Caslon+Text:wght@400;700&display=swap">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <style>
 :root{color-scheme:light;
@@ -1870,19 +1870,48 @@ function pcScene(kind, p, r, sky){
   }
   return s;
 }
+// Cities with their own scene (others use their region's). Keyed by pcNorm(name) + '|' + state.
+const PC_CITY = {
+  'tucson|AZ': {ext:'#4a1830', font:"'Rye',Georgia,serif", wf:.74, scene:(p, r) => {
+    let s = `<defs><linearGradient id="${p}sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2a6b"/><stop offset=".55" stop-color="#e8577a"/><stop offset="1" stop-color="#ffb86b"/></linearGradient></defs><rect width="600" height="400" fill="url(#${p}sk)"/>`;
+    s += '<circle cx="455" cy="212" r="44" fill="#ffd36b"/><circle cx="455" cy="212" r="58" fill="#ffd36b" opacity=".25"/>';
+    // Santa Catalina Mountains, two ranges
+    s += '<path d="M0 230 L40 214 L70 222 L110 196 L150 210 L190 188 L230 204 L270 182 L320 200 L360 186 L400 206 L450 192 L500 212 L550 196 L600 214 V280 H0Z" fill="#8a4f8f"/>';
+    s += '<path d="M0 250 L50 238 L90 246 L140 228 L200 244 L250 232 L300 246 L360 236 L420 250 L480 240 L540 252 L600 242 V285 H0Z" fill="#62346f"/>';
+    // Sentinel Peak with its big white A
+    s += '<path d="M88 266 Q150 214 212 266Z" fill="#7a3f4f"/><path d="M139 254 L150 226 L161 254 M143 245 H157" stroke="#fff" stroke-width="6" fill="none" stroke-linejoin="round"/>';
+    // desert floor
+    s += '<rect y="262" width="600" height="138" fill="#c9834e"/><path d="M0 272 Q150 264 300 272 T600 268 V285 H0Z" fill="#d99a5e"/>';
+    // San Xavier mission: two bell towers, dome, carved facade
+    const W = '#f7efe0', D = '#3a2030';
+    s += `<rect x="252" y="232" width="98" height="44" fill="${W}"/>`;
+    s += `<ellipse cx="301" cy="226" rx="20" ry="16" fill="${W}"/><rect x="298" y="204" width="6" height="8" fill="${W}"/>`;
+    s += `<path d="M276 232 V214 Q301 200 326 214 V232Z" fill="${W}"/><path d="M290 276 V256 a11 11 0 0 1 22 0 V276Z" fill="${D}"/><rect x="296" y="226" width="10" height="10" rx="5" fill="${D}"/>`;
+    for (const x of [252, 330]) s += `<rect x="${x}" y="204" width="20" height="72" fill="${W}"/><rect x="${x + 2}" y="190" width="16" height="16" fill="${W}"/><path d="M${x + 2} 190 Q${x + 10} 172 ${x + 18} 190Z" fill="${W}"/><rect x="${x + 6}" y="194" width="8" height="10" rx="4" fill="${D}"/><rect x="${x + 7}" y="214" width="6" height="9" rx="3" fill="${D}"/>`;
+    // saguaros (arms up), ocotillo, prickly pear
+    const sag = (x, base, h, k) => { const c = '#2f6b3a', hi = '#4f9452'; let t = `<rect x="${x - 7 * k}" y="${base - h}" width="${14 * k}" height="${h}" rx="${7 * k}" fill="${c}"/>`;
+      t += `<path d="M${x - 6 * k} ${base - h * .45} h${-14 * k} a${6 * k} ${6 * k} 0 0 1 ${-6 * k} ${-6 * k} v${-h * .22}" stroke="${c}" stroke-width="${11 * k}" fill="none" stroke-linecap="round"/>`;
+      t += `<path d="M${x + 6 * k} ${base - h * .6} h${12 * k} a${6 * k} ${6 * k} 0 0 0 ${6 * k} ${-6 * k} v${-h * .18}" stroke="${c}" stroke-width="${11 * k}" fill="none" stroke-linecap="round"/>`;
+      return t + `<rect x="${x - 1 * k}" y="${base - h + 6}" width="${2 * k}" height="${h - 10}" fill="${hi}"/>`; };
+    s += sag(70, 300, 140, 1.3) + sag(205, 285, 70, .8) + sag(395, 288, 86, .9) + sag(545, 300, 128, 1.2);
+    for (const [dx, dy] of [[-18, -64], [-8, -74], [2, -78], [12, -70], [22, -58]]) s += `<path d="M432 290 q${dx / 3} ${dy / 2} ${dx} ${dy}" stroke="#5a3a24" stroke-width="2.5" fill="none"/><circle cx="${432 + dx}" cy="${290 + dy}" r="3" fill="#ff4a3a"/>`;
+    s += '<ellipse cx="470" cy="282" rx="14" ry="10" fill="#5f8f4a"/><ellipse cx="486" cy="270" rx="11" ry="9" fill="#6fa055"/><circle cx="482" cy="262" r="3" fill="#ffd23a"/>';
+    return s;
+  }}
+};
 let pcSeq = 0;
 function postcardSVG(pc, cls){
   const nm = pc.name.toUpperCase(), st = (US_STATES[pc.st] || pc.st || '').toUpperCase(), r = pcRand(pc.name + pc.st);
-  const region = pcRegion(pc.st, pc.lat, pc.lon, pc.pop || 0), look = PC_LOOK[region], sky = look.sky[Math.floor(r() * look.sky.length)], ext = look.ext;
+  const own = PC_CITY[pcNorm(pc.name) + '|' + pc.st], region = pcRegion(pc.st, pc.lat, pc.lon, pc.pop || 0), look = PC_LOOK[region], sky = look.sky[Math.floor(r() * look.sky.length)], ext = own ? own.ext : look.ext;
   const p = 'pc' + (++pcSeq) + '_';
-  const fs = Math.min(132, Math.round(530 / (nm.length * .82))), y = Math.round(110 + fs * .36);
-  const txt = extra => `<text x="300" y="${y}" text-anchor="middle" font-family="'Alfa Slab One',Georgia,serif" font-size="${fs}" ${extra}>${esc(nm)}</text>`;
+  const fs = Math.min(132, Math.round(530 / (nm.length * (own && own.wf || .82)))), y = Math.round(110 + fs * .36), font = own && own.font || "'Alfa Slab One',Georgia,serif";
+  const txt = extra => `<text x="300" y="${y}" text-anchor="middle" font-family="${font}" font-size="${fs}" ${extra}>${esc(nm)}</text>`;
   let side = ''; for (let i = 12; i > 0; i--) side += `<g transform="translate(${(i * 1.2).toFixed(1)},${(i * 1.2).toFixed(1)})">${txt(`fill="${ext}"`)}</g>`;
   const bw = st.length * 16 + 60;
   return `<svg class="${cls || ''}" viewBox="0 0 600 250" role="img" aria-label="${esc(pc.name)}, ${esc(US_STATES[pc.st] || pc.st || '')}" style="overflow:visible">
 <defs><clipPath id="${p}cl">${txt('')}</clipPath><filter id="${p}die" x="-10%" y="-25%" width="120%" height="150%"><feMorphology in="SourceAlpha" operator="dilate" radius="7" result="d"/><feFlood flood-color="#fffaf0"/><feComposite in2="d" operator="in" result="w"/><feGaussianBlur in="d" stdDeviation="6" result="b"/><feOffset in="b" dx="3" dy="8" result="o"/><feFlood flood-color="#000" flood-opacity=".35"/><feComposite in2="o" operator="in" result="sh"/><feMerge><feMergeNode in="sh"/><feMergeNode in="w"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
 <g filter="url(#${p}die)">${side}${txt('fill="none" stroke="#fffaf0" stroke-width="7" stroke-linejoin="round"')}
-<g clip-path="url(#${p}cl)"><g transform="translate(0,-122)">${pcScene(region, p + 's', r, sky)}</g></g>${txt(`fill="none" stroke="${ext}" stroke-width="1.5"`)}
+<g clip-path="url(#${p}cl)"><g transform="translate(0,-122)">${own ? own.scene(p + 's', r) : pcScene(region, p + 's', r, sky)}</g></g>${txt(`fill="none" stroke="${ext}" stroke-width="1.5"`)}
 ${st ? `<g transform="translate(300,${y + 48})"><rect x="${-bw / 2}" y="-20" width="${bw}" height="38" fill="${ext}"/><text y="8" text-anchor="middle" font-family="Outfit,sans-serif" font-weight="800" font-size="20" letter-spacing="4" fill="#fffaf0">${esc(st)}</text></g>` : ''}</g></svg>`;
 }
 function savePostcard(pc){
