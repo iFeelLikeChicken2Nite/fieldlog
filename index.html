@@ -216,7 +216,28 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .slides img.show{opacity:1;animation:kb 9s ease-out both}
 @keyframes kb{from{transform:scale(1.04)}to{transform:scale(1.12)}}
 .slides .cap{position:absolute;left:10px;bottom:28px;z-index:2;font-size:12px;padding:3px 9px;max-width:calc(100% - 20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (prefers-reduced-motion:reduce){.slides img.show{animation:none}}
+.slides .pics{position:absolute;inset:0}
+/* circle style: photos in a ringed circle half off the left edge, map left visible beside it */
+.slides.lens{background:transparent;pointer-events:none}
+.slides.lens .cap{display:none}
+.slides.lens .pics{inset:auto;left:calc(var(--cx) - var(--r));top:calc(var(--cy) - var(--r));width:calc(var(--r) * 2);height:calc(var(--r) * 2);border-radius:50%;overflow:hidden;background:#111;pointer-events:auto;cursor:pointer;
+ box-shadow:0 0 0 4px var(--rim),0 0 0 7px #fff,0 0 0 13px var(--red),0 0 0 30px var(--ox),0 0 0 33px var(--rim),0 10px 40px 30px var(--shadow);transform:translateX(-115%);transition:transform .55s cubic-bezier(.2,1.15,.35,1)}
+.slides.lens.on .pics{transform:none}
+.slides.lens img{width:150%;max-width:none;inset:0 auto auto 0;transform:none;transition:none;opacity:0;animation:none}
+.slides.lens img.was{opacity:1;z-index:0}
+.slides.lens img.show{opacity:1;z-index:1;animation:slin .42s cubic-bezier(.2,.8,.2,1) both,pan 9s linear .42s both}
+@keyframes slin{from{transform:translateX(-100%)}to{transform:none}}
+@keyframes pan{from{left:0}to{left:-50%}}
+.slides .tags{display:none}
+.slides.lens .tags{display:block;position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer}
+.slides .tg{position:absolute;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:700 13px/1 var(--ttl);background:var(--j2);color:var(--ox);padding:5px 10px 5px 14px;box-shadow:2px 2px 0 color-mix(in srgb,var(--rim) 35%,transparent);transform:translateX(-300px);opacity:0;transition:transform .45s cubic-bezier(.2,1.2,.35,1),opacity .3s}
+.slides.on .tg{transform:none;opacity:1}
+[data-theme=dark] .slides .tg{background:var(--ox);color:var(--on-ox)}
+.slides .tg.sel{background:var(--rim);color:#fff;font-size:17px;line-height:1.1;white-space:normal;padding:7px 14px 7px 16px;box-shadow:3px 3px 0 var(--red)}
+.slides .tg.cr{font:700 10.5px/1.1 var(--old)}
+.slides .tg.dots{letter-spacing:3px}
+:root{--rim:#1b1640}:root[data-theme=dark]{--rim:#000}
+@media (prefers-reduced-motion:reduce){.slides img.show,.slides.lens img.show{animation:none}.slides.lens .pics,.slides .tg{transition:none}}
 .pocket .pk{position:absolute;left:var(--px,10%);top:var(--py,35%);max-width:80vw;transition:left 20s linear,top 20s linear}
 .pocket .pk b{display:block;font:700 26px/1.15 var(--ttl);color:#a8946a}
 .pocket .pk span{font-size:14px}
@@ -268,7 +289,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
   <div class="view" id="v-guide">
     <div class="mapbox">
       <div id="map" aria-label="Map of stories around you"></div>
-      <div class="slides" id="slides" role="button" aria-label="Pictures of this place. Tap to show the map."><span class="tag cap" id="slideCap">Photos: Wikimedia Commons · tap for map</span></div>
+      <div class="slides" id="slides" role="button" aria-label="Pictures of this place. Tap to show the map."><div class="pics" id="slidePics"></div><div class="tags" id="slideTags"></div><span class="tag cap" id="slideCap">Photos: Wikimedia Commons · tap for map</span></div>
       <div class="mapempty" id="mapEmpty"><div><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2"><circle cx="50" cy="50" r="34" stroke-dasharray="3 5"/><path d="M50 10 L57 50 L50 90 L43 50z" fill="currentColor"/><path d="M10 50 L50 57 L90 50 L50 43z"/></svg><p class="sc">Your map appears once the tour starts</p></div></div>
       <div class="navbar" id="navBar" hidden>
         <div class="nv-arrow" id="nvArrow" aria-hidden="true"></div>
@@ -375,6 +396,13 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
         <div class="seg" id="themeSeg" role="group" aria-label="Appearance">
           <button data-v="auto">Match phone</button><button data-v="light">Light</button><button data-v="dark">Dark</button>
         </div>
+      </div>
+      <div class="field">
+        <span class="lab">Photos while a story plays</span>
+        <div class="seg" id="slidesSeg" role="group" aria-label="Photos while a story plays">
+          <button data-v="full">Over the map</button><button data-v="lens">Inaba style</button><button data-v="off">None</button>
+        </div>
+        <span class="hint">Over the map: photos fill the map while the place is described. Inaba style: photos play in a ringed circle on the left, with the place's name and details on tags beside it, and the map stays in view. Tap the photos to put them away.</span>
       </div>
     </section>
 
@@ -527,7 +555,7 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('wt.'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('wt.'+k, JSON.stringify(v)); }catch(e){} }
 };
-const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'120', theme:'auto', units:'auto', style:'lantern', welcome:'all', passing:'on', navVoice:true}, store.get('settings', {}));
+const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'120', theme:'auto', units:'auto', style:'lantern', welcome:'all', passing:'on', navVoice:true, slides:'full'}, store.get('settings', {}));
 S.sources = Object.assign({wp:true, ghost:false, shadow:true, events:true}, S.sources || {});
 S.excludeWords = S.excludeWords || '';
 S.lens = Object.assign({wp: S.len || 'medium', events:'long', ghost:'medium'}, S.lens || {});
@@ -1362,20 +1390,58 @@ async function placeImages(p){
   }
   return out.slice(0, 14);
 }
+function slideKind(p){
+  if (p.haunted || p.unverified || p.src === 'shadow' || p.src === 'ghost') return 'Paranormal';
+  if (p.event) return 'Historical event';
+  const l = LAYERS.find(x => (p.layers || []).includes(x.id));
+  return l ? l.name : 'Landmark';
+}
+// circle size and place, from the map's size
+function lensGeo(){
+  const m = document.querySelector('.mapbox'), w = m.clientWidth, h = m.clientHeight, r = Math.round(Math.min(h * 0.38, w * 0.52));
+  return {w, h, r, cx: -Math.round(r * 0.32), cy: Math.round(h * 0.42)};
+}
+const lensOn = () => S.slides === 'lens' && $('slides').classList.contains('on');
+const lensPad = () => { if (!lensOn()) return 40; const g = lensGeo(); return g.cx + g.r + 33 + 24; };
+function lensTags(p, k, n, cap){
+  const g = lensGeo(), box = $('slides'), R = g.r + 33 - 8;
+  box.style.setProperty('--r', g.r + 'px'); box.style.setProperty('--cx', g.cx + 'px'); box.style.setProperty('--cy', g.cy + 'px');
+  const d = p.lat != null && pos ? dist(pos, p) : p.d;
+  const where = d != null ? (d < 60 ? 'Right here' : fmtDist(d) + (direction(p) ? ' ' + direction(p) : '')) : '';
+  const name = String(p.title || '').replace(/\s*\(.*?\)/g, '').trim();
+  const rows = [['', slideKind(p)], ['sel', name], ['', where], n > 1 ? ['dots', Array.from({length: Math.min(n, 9)}, (_, i) => i === k % 9 ? '●' : '○').join('')] : null, ['cr', cap.replace(/^Photo: /, '')]].filter(r => r && r[1]);
+  let y = g.cy + g.r * 0.02;
+  $('slideTags').innerHTML = rows.map(([c, t], i) => {
+    const hgt = c === 'sel' ? (t.length > 16 ? 52 : 33) : c === 'cr' ? 23 : 25, mid = y + hgt / 2;
+    const x = Math.round(g.cx + Math.sqrt(Math.max(0, R * R - (mid - g.cy) ** 2)) - (c === 'sel' ? 16 : 0));
+    const out = `<div class="tg ${c}" style="left:${x}px;top:${Math.round(y)}px;max-width:${Math.max(80, g.w - x - 8)}px;transition-delay:${i * 60}ms">${esc(t)}</div>`;
+    y += hgt + 4; return out;
+  }).join('');
+}
 async function slidesFor(p){
   const tok = ++slideToken; slidesHidden = false;
+  if (S.slides === 'off') return;
   const imgs = await placeImages(p);
   if (tok !== slideToken || !speaking || !imgs.length) return;
-  const box = $('slides');
-  box.querySelectorAll('img').forEach(x => x.remove());
-  imgs.forEach(x => { const im = new Image(); im.alt = ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.src = x.src; im.dataset.cap = x.cap; im.onerror = () => im.remove(); box.insertBefore(im, $('slideCap')); });
+  const box = $('slides'), pics = $('slidePics'), lens = S.slides === 'lens';
+  box.classList.toggle('lens', lens);
+  pics.innerHTML = '';
+  imgs.forEach(x => { const im = new Image(); im.alt = ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.src = x.src; im.dataset.cap = x.cap; im.onerror = () => im.remove(); pics.appendChild(im); });
   let i = 0;
-  const show = () => { const list = box.querySelectorAll('img'); if (!list.length) { slidesOff(); return; } const k = i % list.length; list.forEach((x, n) => x.classList.toggle('show', n === k)); $('slideCap').textContent = (list[k].dataset.cap || 'Photo') + ' · tap for map'; i++; };
-  show(); if (!slidesHidden) box.classList.add('on');
+  const show = () => {
+    const list = pics.querySelectorAll('img'); if (!list.length) { slidesOff(); return; }
+    const k = i % list.length, cap = list[k].dataset.cap || 'Photo';
+    list.forEach((x, n) => { x.classList.toggle('was', x.classList.contains('show') && n !== k); x.classList.toggle('show', n === k); });
+    $('slideCap').textContent = cap + ' · tap for map';
+    if (lens) lensTags(p, k, list.length, cap);
+    i++;
+  };
+  show();
+  if (!slidesHidden) { box.classList.add('on'); if (lens) mapFrame(); }
   clearInterval(slideTimer); slideTimer = setInterval(show, 7000);
 }
-function slidesOff(){ slideToken++; clearInterval(slideTimer); $('slides').classList.remove('on'); }
-$('slides').addEventListener('click', () => { slidesHidden = true; $('slides').classList.remove('on'); });
+function slidesOff(){ slideToken++; clearInterval(slideTimer); const was = lensOn(); $('slides').classList.remove('on'); if (was) mapFrame(); }
+$('slides').addEventListener('click', () => { const was = lensOn(); slidesHidden = true; $('slides').classList.remove('on'); if (was) mapFrame(); });
 
 /* ---------- passing by: "On your left is …" ----------
    While moving, a place close enough to the road to be seen gets called out as you draw level with it.
@@ -1975,7 +2041,7 @@ function mapFrame_(){
   if (map._animatingZoom) { clearTimeout(mapFrame_.t); mapFrame_.t = setTimeout(mapFrame, 350); return; }
   map.invalidateSize({pan:false});
   const p = speaking && current && current.lat != null ? current : null;
-  if (p) map.fitBounds(L.latLngBounds([[pos.lat, pos.lon], [p.lat, p.lon]]), {paddingTopLeft:[40, nav ? 120 : 70], paddingBottomRight:[40, 50], maxZoom:17, animate:true});
+  if (p) map.fitBounds(L.latLngBounds([[pos.lat, pos.lon], [p.lat, p.lon]]), {paddingTopLeft:[lensPad(), nav ? 120 : 70], paddingBottomRight:[40, 50], maxZoom:17, animate:true});
   else if (nav && nav.coords) {
     const s = nav.steps[nav.i], T = NAVT[nav.prof];
     if (s && dist(pos, s) < T.far * 2) map.fitBounds(L.latLngBounds([[pos.lat, pos.lon], [s.lat, s.lon]]), {paddingTopLeft:[40, 120], paddingBottomRight:[40, 50], maxZoom:18, animate:true});
@@ -2056,7 +2122,7 @@ function renderSettings(){
     TOPICS.map(t => { const v = S.topicLen[t.id] || 'normal'; return segRow('data-topic', t.id, t.name, v === 'normal' ? S.lens.wp : v, [['skip','Skip'], ...LOPTS], ' topic'); }).join('');
   if (document.activeElement !== $('exWords')) $('exWords').value = S.excludeWords;
   const seg = (id, val) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
-  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('themeSeg', S.theme); seg('styleSeg', S.style); seg('welcomeSeg', S.welcome); seg('passSeg', S.passing); seg('unitSeg', S.units); seg('dimSeg', String(S.dim));
+  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('themeSeg', S.theme); seg('styleSeg', S.style); seg('welcomeSeg', S.welcome); seg('passSeg', S.passing); seg('unitSeg', S.units); seg('dimSeg', String(S.dim)); seg('slidesSeg', S.slides);
   $('lang').value = S.lang;
   $('rate').value = S.rate; $('rateVal').textContent = `(${Number(S.rate).toFixed(2)}×)`;
   $('gap').value = S.gap; $('gapVal').textContent = `(${S.gap} s)`;
@@ -2098,6 +2164,7 @@ segBind('passSeg', 'passing');
 $('claudeKey').addEventListener('change', e => { S.claudeKey = e.target.value.trim(); saveS(); });
 segBind('unitSeg', 'units', () => { renderNow(); renderNext(); renderStats(); });
 segBind('dimSeg', 'dim', poke);
+segBind('slidesSeg', 'slides', () => { if (S.slides === 'off') slidesOff(); });
 $('lang').addEventListener('change', e => { S.lang = e.target.value; saveS(); renderSources(); candidates.clear(); fetchGen++; loadVoices(); lastFetchPos = null; if (pos) fetchNearby(); });
 $('srcList').addEventListener('click', e => {
   const b = e.target.closest('[data-src]'); if (!b || b.disabled) return;
