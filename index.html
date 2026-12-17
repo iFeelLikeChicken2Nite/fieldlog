@@ -50,7 +50,8 @@ button{cursor:pointer}
 #v-guide .sheet{flex:none;display:flex;flex-direction:column;max-height:calc(66dvh + 22px);padding-bottom:calc(env(safe-area-inset-bottom) + 84px)}
 #v-guide .sheet-in{display:flex;flex-direction:column;min-height:0;width:100%}
 #nowBody{overflow:auto;min-height:0;flex:0 1 auto}
-#v-guide .ctrls,#v-guide .stats{flex:none}
+#v-guide .ctrls,#v-guide .linkish{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline dotted;text-underline-offset:3px}
+.stats{flex:none}
 @media (max-height:720px){.now h2{font-size:24px!important;margin:4px 0!important}#v-guide .sheet{padding-top:14px}}
 .mapbox{position:relative;flex:1 1 auto;min-height:34vh;min-height:34dvh;background:var(--map);overflow:hidden}
 #map{position:absolute;inset:0;background:var(--map)}
@@ -263,7 +264,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
           <button class="btn" id="skipBtn" disabled aria-label="Skip"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5v14l8-7zM12 5v14l8-7z"/></svg><span class="lbl sc">Skip</span></button>
           <button class="btn" id="askBtn" aria-label="Ask a question"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="lbl sc">Ask</span></button>
         </div>
-        <div class="stats sc"><span id="modeChip">auto</span><span id="nearChip">0 places nearby</span></div>
+        <div class="stats sc"><span id="modeChip">auto</span><button type="button" class="linkish" id="nearChip">0 places nearby</button></div>
       </div>
     </div>
   </div>
@@ -541,7 +542,8 @@ const TOPICS = [
 ];
 // Wikipedia landmarks only: a haunted place still plays while the Haunted source is on.
 function excluded(p){
-  if (p.haunted && S.sources.ghost) return false;
+  // haunted places skip the topic filters (a haunted hotel or church still plays), except schools and sports
+  if (p.haunted && S.sources.ghost) return TOPICS.some(t => (t.id === 'edu' || t.id === 'sports') && S.topicLen[t.id] === 'skip' && t.re.test(p.title + ' ' + (p.desc || '')));
   const text = p.title + ' ' + (p.desc || '') + ' ' + p.assess.map(a => a.project).join(' ');
   if (/^(timeline|list|outline|index) of /i.test(p.title)) return true;
   if (!(p.layers && layersOf(p).some(id => LAYER_BY[id].rel)) && TOPICS.some(t => S.topicLen[t.id] === 'skip' && t.re.test(text))) return true;
@@ -668,7 +670,8 @@ function ranked(){
 const api = (params) => {
   const u = new URL(`https://${S.lang}.wikipedia.org/w/api.php`);
   Object.entries({action:'query', format:'json', formatversion:2, origin:'*', ...params}).forEach(([k,v]) => u.searchParams.set(k, v));
-  return fetch(u).then(r => { if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); });
+  const once = () => fetch(u).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(j => { if (j.error) throw new Error(j.error.code || 'api error'); return j; });
+  return once().catch(e => new Promise(res => setTimeout(res, 1500 + Math.random() * 1500)).then(once));
 };
 const SOURCES = [
   {
@@ -907,7 +910,8 @@ async function layersNearby(at, radius){
     } }));
   // search layers: Wikipedia articles nearby that use the theme's words
   const kmS = Math.max(1, Math.round(Math.min(10000, radius * 1.5) / 1000));
-  for (const l of LAYERS) if (l.search && layerOn(l.id) && S.lang === 'en') jobs.push(api({
+  let chain = new Promise(r => setTimeout(r, 1200)); // let the landmark lookup go first, then one search at a time, so Wikipedia doesn't throttle us
+  for (const l of LAYERS) if (l.search && layerOn(l.id) && S.lang === 'en') jobs.push(chain = chain.catch(() => {}).then(() => api({
       generator:'search', gsrsearch:`${l.search} nearcoord:${kmS}km,${at.lat},${at.lon}`, gsrlimit:20, gsrnamespace:0,
       prop:'info|description|coordinates|pageviews|pageimages', piprop:'thumbnail', pithumbsize:400, pilimit:20, colimit:20, pvipdays:30
     }).then(j => { for (const pg of (j.query && j.query.pages) || []) {
@@ -915,7 +919,7 @@ async function layersNearby(at, radius){
       if (!map.has(pg.title)) map.set(pg.title, {key:'en:' + pg.pageid, src:'layer', title:pg.title, desc:pg.description || '', lat:c.lat, lon:c.lon,
         length:pg.length || 0, views:Object.values(pg.pageviews || {}).reduce((a, b) => a + (b || 0), 0), assess:[], thumb:pg.thumbnail && pg.thumbnail.source || '', layers:[]});
       addLayer(map.get(pg.title), l.id);
-    } }));
+    } })));
   const res = await Promise.allSettled(jobs);
   if (jobs.length && res.every(r => r.status === 'rejected')) throw res[0].reason;
   res.filter(r => r.status === 'rejected').forEach(r => console.warn('Roadlore layer failed', r.reason));
@@ -1011,6 +1015,7 @@ function isDuplicate(p){
   }
   return false;
 }
+const srcStatus = {};
 async function fetchNearby(){
   if (!pos || fetching) return;
   fetching = true; const gen = fetchGen;
@@ -1018,7 +1023,8 @@ async function fetchNearby(){
   try {
     // each source's places are added as soon as that source answers, so a slow one (Wikidata) never holds back the rest
     let ok = false;
-    const merge = (list) => {
+    const merge = (list, id) => {
+      srcStatus[id] = list.length + ' found';
       if (gen !== fetchGen) return;
       ok = true;
       for (const p of list) {
@@ -1051,7 +1057,7 @@ async function fetchNearby(){
       if (anyLayerOn()) for (const q of candidates.values()) { const n = (q.layers || []).length; tagLayers(q); if ((q.layers || []).length !== n) q.base = baseScore(q); }
       renderNext();
     };
-    await Promise.allSettled(SOURCES.filter(s => s.enabled()).map(s => s.nearby(at, m.search).then(merge, e => console.warn('Roadlore source failed', e))));
+    await Promise.allSettled(SOURCES.filter(s => s.enabled()).map(s => s.nearby(at, m.search).then(list => { try { merge(list, s.id); } catch (e) { srcStatus[s.id] = 'error (' + e.message + ')'; console.error(e); } }, e => { srcStatus[s.id] = 'failed (' + (e && e.message || e) + ')'; console.warn('Roadlore source failed', e); })));
     if (gen !== fetchGen) return;
     if (!ok) throw new Error('all sources failed');
     lastFetchPos = at; lastFetchAt = Date.now();
@@ -1948,6 +1954,7 @@ function mapUpdate(list){
 }
 function mapRefreshColors(){ if (trailLine) trailLine.setStyle({color:getComputedStyle(document.documentElement).getPropertyValue('--red').trim()}); }
 function mapReset(){ trail = []; if (trailLine) trailLine.setLatLngs([]); follow = true; $('recenter').hidden = true; if (map && pos) map.setView([pos.lat, pos.lon], 16); }
+$('nearChip').addEventListener('click', () => { const names = {wp:'Landmarks', ghost:'Paranormal', shadow:'Shadowlands', events:'Events', layer:'Other interests'}; const parts = Object.entries(srcStatus).map(([k, v]) => `${names[k] || k}: ${v}`); toast(parts.length ? parts.join(' · ') : (fetching ? 'Still looking…' : 'No lookups yet'), 9000); });
 $('recenter').addEventListener('click', () => { follow = true; $('recenter').hidden = true; if (map && pos) map.panTo([pos.lat, pos.lon]); });
 const INTERESTS = [
   {id:'wp', name:'Landmarks', blurb:'Notable places near you from Wikipedia, best-written and most important first.'},
