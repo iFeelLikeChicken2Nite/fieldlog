@@ -1,7 +1,7 @@
-// Roadlore service worker: keeps the app, its map tiles, photos and Wikipedia answers available offline.
+// Fieldlog service worker: keeps the app, its map tiles, photos and Wikipedia answers available offline.
 // App files: network first (updates arrive as soon as you're online), cache after a short wait on a weak signal.
 // Map tiles and photos: cache first. Wikipedia / Wikidata / Commons answers: network first, cache when there's no signal.
-const SHELL = 'roadlore-shell-v3';
+const SHELL = 'roadlore-shell-v4';
 const TILES = 'roadlore-tiles', IMGS = 'roadlore-img', API = 'roadlore-api', VOICEJS = 'roadlore-voicejs';
 const LIMITS = {[TILES]:2500, [IMGS]:900, [API]:1500, [VOICEJS]:50};
 const FILES = ['./', './index.html', './manifest.webmanifest', './vendor/leaflet/leaflet.js', './vendor/leaflet/leaflet.css', './icons/icon-192.png'];

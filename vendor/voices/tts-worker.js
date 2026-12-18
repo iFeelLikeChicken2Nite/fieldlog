@@ -1,4 +1,4 @@
-// Roadlore voices: Kokoro and Piper, run off the main thread so the map stays smooth.
+// Fieldlog voices: Kokoro and Piper, run off the main thread so the map stays smooth.
 // Everything they need is downloaded once into the 'roadlore-voices' cache (Kokoro's model goes into
 // transformers.js's own cache), so after the download they work with no signal.
 const CACHE = 'roadlore-voices';
@@ -150,12 +150,12 @@ async function job(m){
         await saveKokoroVoices(m.voices || [m.voice]);
         if (m.warm) { self.postMessage({type:'ready', id:m.id}); return; }
         // a speed check: how long this phone takes to make a sentence, against how long it is to hear
-        const t0 = performance.now(), r = await t.generate('This is a quick speed check for Roadlore.', {voice:m.voice});
+        const t0 = performance.now(), r = await t.generate('This is a quick speed check for Fieldlog.', {voice:m.voice});
         rtf = (performance.now() - t0) / 1000 / (r.audio.length / r.sampling_rate);
       } else {
         const p = await loadPiper(m.voice, m.id);
         if (m.warm) { self.postMessage({type:'ready', id:m.id}); return; }
-        const t0 = performance.now(), r = await piperSay(p, 'This is a quick speed check for Roadlore.', 1);
+        const t0 = performance.now(), r = await piperSay(p, 'This is a quick speed check for Fieldlog.', 1);
         rtf = (performance.now() - t0) / 1000 / (r.pcm.length / r.sr);
       }
       self.postMessage({type:'ready', id:m.id, rtf});

@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-title" content="Roadlore">
+<meta name="apple-mobile-web-app-title" content="Fieldlog">
 <meta name="theme-color" content="#f4f3ff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
-<title>Roadlore</title>
-<meta name="description" content="Your hands-free audio guide, powered by Wikipedia. Start moving and Roadlore reads aloud the stories behind the places you pass.">
+<title>Fieldlog</title>
+<meta name="description" content="Your hands-free audio guide, powered by Wikipedia. Start moving and Fieldlog reads aloud the stories behind the places you pass.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Outfit:wght@500;600;700;800&family=Nunito:wght@500;600;700;800&family=Libre+Caslon+Text:wght@400;700&display=swap">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
@@ -347,7 +347,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
         <button class="nv-b" id="nvEnd" aria-label="End directions">✕</button>
       </div>
       <div class="overlay">
-        <span class="tag brand">Roadlore</span>
+        <span class="tag brand">Fieldlog</span>
         <div class="tags">
           <button class="tag sc" id="recenter" hidden>follow me</button>
         </div>
@@ -403,13 +403,13 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
       <section>
         <h3>App</h3>
         <div class="field" id="installBox">
-          <button class="mini wide" id="installBtn">Install Roadlore on this phone</button>
-          <span class="hint" id="installHint">Adds Roadlore to your home screen and app drawer so it opens full screen, like any other app.</span>
+          <button class="mini wide" id="installBtn">Install Fieldlog on this phone</button>
+          <span class="hint" id="installHint">Adds Fieldlog to your home screen and app drawer so it opens full screen, like any other app.</span>
         </div>
         <div class="field">
           <label class="lab" for="claudeKey">Claude key for questions (optional)</label>
           <input id="claudeKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste a Claude API key">
-          <span class="hint">The Ask button answers questions about the story you just heard or the place you're in. Without a key it reads back the best-matching passage from Wikipedia. With a Claude API key from console.anthropic.com it gives a real answer, at a fraction of a cent per question. The key stays on this phone and in your backups, so anyone using this phone's Roadlore can spend from it.</span>
+          <span class="hint">The Ask button answers questions about the story you just heard or the place you're in. Without a key it reads back the best-matching passage from Wikipedia. With a Claude API key from console.anthropic.com it gives a real answer, at a fraction of a cent per question. The key stays on this phone and in your backups, so anyone using this phone's Fieldlog can spend from it.</span>
         </div>
         <div class="field">
           <span class="lab">Backup and restore</span>
@@ -419,7 +419,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
         </div>
         <div class="field">
           <span class="lab">Reset</span>
-          <button class="mini wide danger" id="resetBtn">Reset Roadlore</button>
+          <button class="mini wide danger" id="resetBtn">Reset Fieldlog</button>
           <span class="hint">Erases your Passport, stars and settings on this phone and starts fresh. Back up first if you might want them.</span>
         </div>
       </section>
@@ -450,7 +450,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
         <div class="seg" id="offlineSeg" role="group" aria-label="Save ahead for no signal">
           <button data-v="all">Stories and photos</button><button data-v="text">Stories only</button><button data-v="off">Off</button>
         </div>
-        <span class="hint">While you have signal, Roadlore quietly saves the stories, photos and map around you and up the road, so it keeps talking when reception drops. Stories only uses much less data.</span>
+        <span class="hint">While you have signal, Fieldlog quietly saves the stories, photos and map around you and up the road, so it keeps talking when reception drops. Stories only uses much less data.</span>
       </div>
     </section>
 
@@ -470,7 +470,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
         <div class="seg" id="modeSeg" role="group" aria-label="Travel mode">
           <button data-v="auto">Auto</button><button data-v="walk">Walk</button><button data-v="bike">Bike</button><button data-v="drive">Drive</button>
         </div>
-        <span class="hint">Walk, Bike (bicycle or scooter) and Drive set how far ahead Roadlore looks and how far away a place can be when it's announced. Auto picks one from your speed.</span>
+        <span class="hint">Walk, Bike (bicycle or scooter) and Drive set how far ahead Fieldlog looks and how far away a place can be when it's announced. Auto picks one from your speed.</span>
       </div>
       <div class="field">
         <span class="lab">What to tell you about</span>
@@ -503,7 +503,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 
     <section>
       <h3>Interests</h3>
-      <p class="hint" style="margin:0 0 6px">Roadlore is US-first for now: some interests, like Shadowlands reports, cover only the United States. More places are coming as it grows.</p>
+      <p class="hint" style="margin:0 0 6px">Fieldlog is US-first for now: some interests, like Shadowlands reports, cover only the United States. More places are coming as it grows.</p>
       <ul class="list" id="srcList"></ul>
       <div class="field" style="margin-top:14px">
         <span class="lab">Welcome when you arrive</span>
@@ -523,7 +523,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 
     <section>
       <h3>More offbeat stops</h3>
-      <p class="note" style="margin-top:0">For quirky roadside attractions (giant statues, odd museums, oddities by the highway), try <a href="https://www.roadsideamerica.com/" target="_blank" rel="noopener">RoadsideAmerica.com</a> and <a href="https://www.roadsideamerica.com/mobile/" target="_blank" rel="noopener">its apps</a>. They're a separate service and aren't built into Roadlore.</p>
+      <p class="note" style="margin-top:0">For quirky roadside attractions (giant statues, odd museums, oddities by the highway), try <a href="https://www.roadsideamerica.com/" target="_blank" rel="noopener">RoadsideAmerica.com</a> and <a href="https://www.roadsideamerica.com/mobile/" target="_blank" rel="noopener">its apps</a>. They're a separate service and aren't built into Fieldlog.</p>
       <p class="note">For outdoor puzzle trails, try <a href="https://labs.geocaching.com/" target="_blank" rel="noopener">Geocaching Adventure Lab</a>, with apps for <a href="https://apps.apple.com/app/id1412140803" target="_blank" rel="noopener">iPhone</a> and <a href="https://play.google.com/store/search?q=Adventure%20Lab%20Geocaching&amp;c=apps" target="_blank" rel="noopener">Android</a>. It's also a separate service.</p>
     </section>
 
@@ -583,7 +583,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
     <section>
       <h3>Memory</h3>
       <button class="mini" id="resetPlayed" style="width:100%">Allow already-heard places to play again</button>
-      <p class="note">Keep the screen on while touring: phones stop web pages from talking when they're locked. Roadlore asks your phone to keep the screen awake while the tour runs. Turn the brightness down and drop the phone in a pocket or a dash mount.</p>
+      <p class="note">Keep the screen on while touring: phones stop web pages from talking when they're locked. Fieldlog asks your phone to keep the screen awake while the tour runs. Turn the brightness down and drop the phone in a pocket or a dash mount.</p>
     </section>
     </div>
   </div>
@@ -594,7 +594,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
   <button role="tab" data-v="history" aria-selected="false">Passport</button>
   <button role="tab" data-v="settings" aria-selected="false">Settings</button>
 </nav>
- <div class="pocket" id="pocket" role="button" aria-label="Wake screen"><div class="pk" id="pk"><b id="pkT">Roadlore</b><span id="pkS">Listening for stories. Tap to wake.</span></div></div>
+ <div class="pocket" id="pocket" role="button" aria-label="Wake screen"><div class="pk" id="pk"><b id="pkT">Fieldlog</b><span id="pkS">Listening for stories. Tap to wake.</span></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="slam" id="slam" hidden aria-live="polite"><div class="card" id="slamCard"><div class="st" id="slamSt"></div><div class="cap" id="slamCap"></div></div></div>
 <div class="ask" id="navSheet" hidden role="dialog" aria-modal="true" aria-labelledby="navTitle">
@@ -602,7 +602,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
     <h3 id="navTitle">Directions</h3>
     <p class="asksub" id="navSub"></p>
     <div class="seg" id="navModeSeg" role="group" aria-label="Travel by" style="margin-bottom:12px"><button data-v="drive">Drive</button><button data-v="bike">Bike</button><button data-v="walk">Walk</button></div>
-    <button class="btn big" id="navHere" type="button" style="width:100%"><span>Directions in Roadlore</span></button>
+    <button class="btn big" id="navHere" type="button" style="width:100%"><span>Directions in Fieldlog</span></button>
     <p class="asksub" style="margin-top:14px">Or open it in another app</p>
     <div class="navapps" id="navApps"></div>
     <div class="row askbtns" style="margin-top:12px"><button class="btn" id="navCopy" type="button">Copy coordinates</button><button class="btn" id="navClose" type="button">Close</button></div>
@@ -1057,7 +1057,7 @@ async function layersNearby(at, radius){
     } })));
   const res = await Promise.allSettled(jobs);
   if (jobs.length && res.every(r => r.status === 'rejected')) throw res[0].reason;
-  res.filter(r => r.status === 'rejected').forEach(r => console.warn('Roadlore layer failed', r.reason));
+  res.filter(r => r.status === 'rejected').forEach(r => console.warn('Fieldlog layer failed', r.reason));
   return [...map.values()];
 }
 // for a themed layer: a short intro, then the sentences of the article that tell that part of the story
@@ -1191,7 +1191,7 @@ async function fetchNearby(){
       if (anyLayerOn()) for (const q of candidates.values()) { const n = (q.layers || []).length; tagLayers(q); if ((q.layers || []).length !== n) q.base = baseScore(q); }
       renderNext();
     };
-    await Promise.allSettled(SOURCES.filter(s => s.enabled()).map(s => s.nearby(at, m.search).then(list => { savePlaces(list); try { merge(list, s.id); } catch (e) { srcStatus[s.id] = 'error (' + e.message + ')'; console.error(e); } }, e => { failed++; srcStatus[s.id] = 'failed (' + (e && e.message || e) + ')'; console.warn('Roadlore source failed', e); })));
+    await Promise.allSettled(SOURCES.filter(s => s.enabled()).map(s => s.nearby(at, m.search).then(list => { savePlaces(list); try { merge(list, s.id); } catch (e) { srcStatus[s.id] = 'error (' + e.message + ')'; console.error(e); } }, e => { failed++; srcStatus[s.id] = 'failed (' + (e && e.message || e) + ')'; console.warn('Fieldlog source failed', e); })));
     if (gen !== fetchGen) return;
     // a source couldn't be reached (no signal): add the places saved for this area while there was one
     const saved = failed ? await loadPlacesNear(at, m.search) : [];
@@ -1232,7 +1232,7 @@ async function fetchStory(p){
 /* ---------- offline: keep talking with no signal ----------
    While there's signal, the places, stories and photo lists around you and up the road are saved on the phone
    (Cache Storage), photos and map tiles are warmed into the service worker's caches, and when reception drops
-   Roadlore plays from what it saved. */
+   Fieldlog plays from what it saved. */
 const OFF = 'roadlore-offline', OFF_BASE = new URL('__offline/', location.href).href, CELL = 0.05; // ~5 km squares
 let offlineNow = false, offlineToldAt = 0;
 async function offGet(k){
@@ -1472,7 +1472,7 @@ async function nvDownload(){
     const s = nvSaved(); s.add(nvKey(sel)); store.set('voicesReady', [...s]);
     const sp = store.get('voiceSpeed', {}); sp[nvKey(sel)] = r.rtf || 0; store.set('voiceSpeed', sp);
     NV.loading = null; loadVoices();
-    if (nvParse(S.voice) && nvKey(nvParse(S.voice)) === nvKey(sel)) speak(sel.engine === 'kokoro' || sel.voice.startsWith('en') ? 'This is how your Roadlore guide will sound.' : 'Roadlore.');
+    if (nvParse(S.voice) && nvKey(nvParse(S.voice)) === nvKey(sel)) speak(sel.engine === 'kokoro' || sel.voice.startsWith('en') ? 'This is how your Fieldlog guide will sound.' : 'Fieldlog.');
   } catch (e) {
     NV.loading = null; NV.err = navigator.onLine ? 'The download stopped. Tap to try again.' : 'No signal. Connect and tap to try again.'; nvRender();
   }
@@ -1657,7 +1657,7 @@ function askListen(){
   let finalQ = '';
   $('askSheet').classList.add('listening'); $('askQ').textContent = 'Listening'; $('askA').textContent = '';
   rec.onresult = e => { let t = ''; for (const r of e.results) { t += r[0].transcript; if (r.isFinal) finalQ = t; } $('askQ').textContent = t; };
-  rec.onerror = e => { if (tok !== askToken) return; $('askSheet').classList.remove('listening'); if (e.error === 'not-allowed' || e.error === 'service-not-allowed') $('askA').textContent = 'Roadlore needs microphone permission to hear you. You can type instead.'; else if (e.error === 'no-speech') { $('askQ').textContent = ''; $('askA').textContent = 'I didn\'t catch that. Tap Ask again, or type.'; } };
+  rec.onerror = e => { if (tok !== askToken) return; $('askSheet').classList.remove('listening'); if (e.error === 'not-allowed' || e.error === 'service-not-allowed') $('askA').textContent = 'Fieldlog needs microphone permission to hear you. You can type instead.'; else if (e.error === 'no-speech') { $('askQ').textContent = ''; $('askA').textContent = 'I didn\'t catch that. Tap Ask again, or type.'; } };
   rec.onend = () => { if (tok !== askToken) return; $('askSheet').classList.remove('listening'); const q = (finalQ || '').trim(); if (q) askAnswer(q); else if (/Listening/.test($('askQ').textContent)) $('askQ').textContent = ''; };
   try { rec.start(); } catch (e) { $('askSheet').classList.remove('listening'); $('askQ').textContent = ''; }
 }
@@ -1680,7 +1680,7 @@ async function askClaude(q, ctx){
     headers:{'content-type':'application/json', 'x-api-key':S.claudeKey, 'anthropic-version':'2026-10-21', 'anthropic-beta':'server-side-fallback-2026-07-01', 'anthropic-dangerous-direct-browser-access':'true'},
     body: JSON.stringify({
       model:'claude-opus-5-5', max_tokens:4000, output_config:{effort:'low'}, fallbacks:'default',
-      system:`You are Roadlore, a hands-free audio tour guide. The listener is travelling and hears your answer read aloud, so answer in two to four plain spoken sentences, with no lists, markdown, links or emoji. Use the story and location below when the question refers to "this", "it" or "here". If you are not sure of a fact, say so briefly rather than guessing.\n\nLocation: ${where}.\nNearby places: ${ctx.near.join('; ') || 'none known'}.\n${story}`,
+      system:`You are Fieldlog, a hands-free audio tour guide. The listener is travelling and hears your answer read aloud, so answer in two to four plain spoken sentences, with no lists, markdown, links or emoji. Use the story and location below when the question refers to "this", "it" or "here". If you are not sure of a fact, say so briefly rather than guessing.\n\nLocation: ${where}.\nNearby places: ${ctx.near.join('; ') || 'none known'}.\n${story}`,
       messages:[{role:'user', content:q}]
     })
   });
@@ -3569,7 +3569,7 @@ function start(){
   slamAudio();
   running = true; paused = false; lastTouch = Date.now();
   // unlock speech on iOS: first utterance must come from the tap
-  speak(S.sim ? `Roadlore is on. Let's explore ${S.sim.name}.` : 'Roadlore is on. Start moving and I will tell you about the places around you.', () => { quietUntil = Date.now() + 1500; });
+  speak(S.sim ? `Fieldlog is on. Let's explore ${S.sim.name}.` : 'Fieldlog is on. Start moving and I will tell you about the places around you.', () => { quietUntil = Date.now() + 1500; });
   startGeo(); keepAwake();
   tickTimer = setInterval(tick, 2500);
   renderControls();
@@ -3702,7 +3702,7 @@ function stampFlush(all, then){
   const card = $('slamCard'), box = $('slam');
   if (q.mile) { $('slamSt').innerHTML = milestoneStamp(q.mile, 997); $('slamCap').innerHTML = `Milestone<small>${esc(q.mile.name)}: ${esc(q.mile.text.toLowerCase())}</small>`; }
   else if (q.h) { $('slamSt').innerHTML = inkStamp(q.h, 998); $('slamCap').innerHTML = `Stamped<small>${esc(cleanName(q.h.title))}</small>`; }
-  else { $('slamSt').innerHTML = inkStamp({title:'Roadlore', key:'demo', at:Date.now(), layer:'odd'}, 999); $('slamCap').innerHTML = 'Stamped<small>This is how a new stamp arrives</small>'; }
+  else { $('slamSt').innerHTML = inkStamp({title:'Fieldlog', key:'demo', at:Date.now(), layer:'odd'}, 999); $('slamCap').innerHTML = 'Stamped<small>This is how a new stamp arrives</small>'; }
   card.classList.remove('out'); box.classList.remove('shake'); box.hidden = false;
   void card.offsetWidth; // restart the animations
   const impact = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : .27;
@@ -4171,7 +4171,7 @@ $('exWords').addEventListener('input', e => { S.excludeWords = e.target.value; s
 $('voice').addEventListener('change', e => { S.voice = e.target.value; saveS(); NV.err = ''; nvRender(); const sel = nvActive(); if (sel) nvAsk({type:'load', engine:sel.engine, voice:sel.voice, warm:true}).catch(() => {}); });
 $('rate').addEventListener('input', e => { S.rate = +e.target.value; saveS(); renderSettings(); });
 $('gap').addEventListener('input', e => { S.gap = +e.target.value; saveS(); renderSettings(); });
-$('testVoice').addEventListener('click', () => speak('This is how your Roadlore guide will sound.'));
+$('testVoice').addEventListener('click', () => speak('This is how your Fieldlog guide will sound.'));
 $('resetPlayed').addEventListener('click', () => { played.clear(); store.set('played', []); renderNext(); toast('Places you’ve heard can play again.'); });
 async function setSim(){
   const q = $('simPlace').value.trim();
@@ -4234,7 +4234,7 @@ function pocketTick(){
   const full = level >= 1;
   pk.style.setProperty('--dz', level.toFixed(3));
   pk.classList.toggle('on', full); pk.classList.toggle('fading', !full);
-  $('pkT').textContent = current ? current.title : 'Roadlore';
+  $('pkT').textContent = current ? current.title : 'Fieldlog';
   $('pkS').textContent = current ? 'Last story. Tap to wake.' : 'Listening for stories. Tap to wake.';
   if (now - (pk.movedAt || 0) >= 20000) { // the title drifts so it never sits on the same pixels
     pk.movedAt = now;
@@ -4264,12 +4264,12 @@ const standalone = () => matchMedia('(display-mode: standalone)').matches || nav
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function renderInstall(){
   const b = $('installBtn'), h = $('installHint');
-  if (standalone()) { b.hidden = true; h.textContent = 'Roadlore is installed. You are using the app version.'; return; }
+  if (standalone()) { b.hidden = true; h.textContent = 'Fieldlog is installed. You are using the app version.'; return; }
   b.hidden = false;
   if (!installEvt && isIOS) h.textContent = 'On iPhone: tap the Share button in Safari, then "Add to Home Screen".';
 }
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
-window.addEventListener('appinstalled', () => { installEvt = null; toast('Roadlore is installed. Find it on your home screen.'); renderInstall(); });
+window.addEventListener('appinstalled', () => { installEvt = null; toast('Fieldlog is installed. Find it on your home screen.'); renderInstall(); });
 $('installBtn').addEventListener('click', async () => {
   if (installEvt) { installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; renderInstall(); return; }
   if (isIOS) toast('In Safari, tap Share, then "Add to Home Screen".');
@@ -4283,7 +4283,7 @@ $('backupBtn').addEventListener('click', () => {
   const blob = new Blob([JSON.stringify(data, null, 1)], {type:'application/json'});
   const a = document.createElement('a');
   const d = new Date(), pad = n => String(n).padStart(2,'0');
-  a.href = URL.createObjectURL(blob); a.download = `roadlore-backup-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;
+  a.href = URL.createObjectURL(blob); a.download = `fieldlog-backup-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast(`Backed up ${history.length} stories and your settings.`);
 });
@@ -4292,24 +4292,24 @@ $('restoreFile').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
     const data = JSON.parse(await f.text());
-    if (data.app !== 'roadlore' || !Array.isArray(data.history)) throw new Error('not a Roadlore backup');
+    if (data.app !== 'roadlore' || !Array.isArray(data.history)) throw new Error('not a Fieldlog backup');
     store.set('settings', data.settings || {}); store.set('history', data.history); store.set('played', data.played || []); if (data.stats) store.set('stats', data.stats); if (data.postcards) store.set('postcards', data.postcards);
     toast(`Restored ${data.history.length} stories. Reloading…`);
     setTimeout(() => location.reload(), 1200);
-  } catch (err) { toast("That file isn't a Roadlore backup."); }
+  } catch (err) { toast("That file isn't a Fieldlog backup."); }
 });
 let resetArmed = false;
 $('resetBtn').addEventListener('click', async e => {
   const b = e.currentTarget;
-  if (!resetArmed) { resetArmed = true; b.classList.add('armed'); b.textContent = 'Tap again to erase everything'; setTimeout(() => { resetArmed = false; b.classList.remove('armed'); b.textContent = 'Reset Roadlore'; }, 4000); return; }
+  if (!resetArmed) { resetArmed = true; b.classList.add('armed'); b.textContent = 'Tap again to erase everything'; setTimeout(() => { resetArmed = false; b.classList.remove('armed'); b.textContent = 'Reset Fieldlog'; }, 4000); return; }
   stop();
   try { Object.keys(localStorage).filter(k => k.startsWith('wt.')).forEach(k => localStorage.removeItem(k)); } catch (err) {}
   try { for (const c of ['roadlore-data', 'roadlore-offline', 'roadlore-tiles', 'roadlore-img', 'roadlore-api', 'roadlore-voices', 'roadlore-voicejs', 'kokoro-voices', 'transformers-cache']) await caches.delete(c); } catch (err) {}
-  toast('Roadlore has been reset. Reloading…');
+  toast('Fieldlog has been reset. Reloading…');
   setTimeout(() => location.reload(), 1000);
 });
 
-/* ---------- Navigate: turn-by-turn directions inside Roadlore ----------
+/* ---------- Navigate: turn-by-turn directions inside Fieldlog ----------
    Routes come from the FOSSGIS OSRM servers (routing.openstreetmap.de; no key), with the OSRM
    demo server as a fallback for driving. Turns are spoken between story sentences, so stories keep playing.
    "Other apps" hands the place to the person's own maps app instead. */
@@ -4387,7 +4387,7 @@ function navOpen(lat, lon, name){
 function renderNavSheet(){
   const t = navTarget, la = t.lat.toFixed(6), lo = t.lon.toFixed(6), n = encodeURIComponent(t.title);
   $('navModeSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === navMode)));
-  $('navHere').querySelector('span').textContent = nav && nav.dest.lat === t.lat && nav.dest.lon === t.lon ? 'Restart directions' : 'Directions in Roadlore';
+  $('navHere').querySelector('span').textContent = nav && nav.dest.lat === t.lat && nav.dest.lon === t.lon ? 'Restart directions' : 'Directions in Fieldlog';
   const gm = {drive:'driving', bike:'bicycling', walk:'walking'}[navMode], am = {drive:'d', bike:'c', walk:'w'}[navMode];
   const om = {drive:'vehicle', bike:'bicycle', walk:'pedestrian'}[navMode];
   const from = pos ? `${pos.lat.toFixed(6)},${pos.lon.toFixed(6)}` : '';
