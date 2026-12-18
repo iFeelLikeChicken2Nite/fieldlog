@@ -693,8 +693,8 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('wt.'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('wt.'+k, JSON.stringify(v)); }catch(e){} }
 };
-const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'120', theme:'auto', units:'auto', style:'lantern', welcome:'all', passing:'on', stampFx:'on', stampSnd:'thud', postcards:'on', navVoice:true, slides:'slide', offline:'all'}, store.get('settings', {}));
-if (!['thud','book','close','leather','tap','wood'].includes(S.stampSnd)) S.stampSnd = 'thud';
+const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'120', theme:'auto', units:'auto', style:'lantern', welcome:'all', passing:'on', stampFx:'on', stampSnd:'ink', postcards:'on', navVoice:true, slides:'slide', offline:'all'}, store.get('settings', {}));
+if (!['ink','firmink','wet','page','paper','thud','book'].includes(S.stampSnd) || !store.get('stampInk', false)) { S.stampSnd = 'ink'; store.set('stampInk', true); }
 const stampQ = []; let slamBusy = false, slamCtx = null, slamTimer = 0;
 S.sources = Object.assign({wp:true, ghost:false, shadow:true, events:true, com:true}, S.sources || {});
 S.excludeWords = S.excludeWords || '';
@@ -5015,8 +5015,8 @@ function slamAudio(){
   return slamCtx;
 }
 // Stamp sounds, all made on the phone (works offline). S.stampSnd picks one.
-// Stamp sounds: short real recordings (Kenney, CC0) in sounds/, cached by the service worker so they work offline.
-const STAMP_SOUNDS = {thud:'Soft thud', book:'Book set down', close:'Book closing', leather:'Leather drop', tap:'Soft tap', wood:'Light wood knock'};
+// Stamp sounds: short real recordings (Wyzowl SFX Kit and Kenney, both CC0), layered to sound like inked rubber on paper, in sounds/, cached by the service worker so they work offline.
+const STAMP_SOUNDS = {ink:'Ink on paper', firmink:'Firm ink stamp', wet:'Wet ink', page:'Stamp on a page', paper:'Just the paper', thud:'Soft thud', book:'Book set down'};
 const stampBufs = {};
 function stampLoad(kind){
   const ac = slamAudio(); if (!ac) return Promise.resolve(null);
@@ -5024,7 +5024,7 @@ function stampLoad(kind){
   return stampBufs[kind];
 }
 function stampSound(at, milestone, kind){
-  kind = STAMP_SOUNDS[kind] ? kind : STAMP_SOUNDS[S.stampSnd] ? S.stampSnd : 'thud';
+  kind = STAMP_SOUNDS[kind] ? kind : STAMP_SOUNDS[S.stampSnd] ? S.stampSnd : 'ink';
   const ac = slamAudio(); if (!ac) return;
   const when = ac.currentTime + Math.max(0, at);
   stampLoad(kind).then(buf => {
@@ -5509,7 +5509,7 @@ segBind('passSeg', 'passing');
 segBind('pcSeg', 'postcards', () => { if (S.postcards === 'on') showPostcard({name:curCountry === 'US' && curCity ? curCity : 'Santa Fe', st:curCountry === 'US' && curStateCode ? curStateCode : 'NM', lat:pos ? pos.lat : 35.69, lon:pos ? pos.lon : -105.94, pop:0, demo:true}); });
 segBind('stampSeg', 'stampFx', () => { if (S.stampFx !== 'off') { stampQ.push({demo:true}); stampFlush(true); } });
 $('stampSnd').innerHTML = Object.entries(STAMP_SOUNDS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
-$('stampSnd').value = STAMP_SOUNDS[S.stampSnd] ? S.stampSnd : 'thud';
+$('stampSnd').value = STAMP_SOUNDS[S.stampSnd] ? S.stampSnd : 'ink';
 $('stampSnd').addEventListener('change', e => { S.stampSnd = e.target.value; store.set('stampSndPicked', true); saveS(); if (S.stampFx === 'off') { S.stampFx = 'on'; saveS(); renderSettings(); } if (S.stampFx === 'quiet') stampSound(0, false, S.stampSnd); else { stampQ.push({demo:true}); stampFlush(true); } });
 $('claudeKey').addEventListener('change', e => { S.claudeKey = e.target.value.trim(); saveS(); });
 segBind('unitSeg', 'units', () => { renderNow(); renderNext(); renderStats(); });

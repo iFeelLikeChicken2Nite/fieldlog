@@ -1,2 +1,2 @@
 
-Stamp sounds in sounds/ are from Kenney's RPG Audio and Impact Sounds packs (CC0, kenney.nl), trimmed and made quieter.
+Stamp sounds in sounds/ are built from CC0 recordings: the SFX Kit by Wyzowl (paper, card, marker and soft impact foley) and Kenney's RPG Audio and Impact Sounds packs (kenney.nl), layered, trimmed and made quieter.
