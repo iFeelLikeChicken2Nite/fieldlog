@@ -250,11 +250,15 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .slam[hidden]{display:none}
 .slam .card{pointer-events:auto;position:relative;width:min(64vw,270px);text-align:center;animation:slamCard .26s ease-out both}
 .slam .card.out{animation:slamOut .4s ease-in forwards}
-.slam .st{position:relative;line-height:0;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--j2) 92%,transparent) 0 58%,color-mix(in srgb,var(--j2) 55%,transparent) 66%,transparent 72%)}
-.slam .st svg{width:100%;height:auto;mix-blend-mode:multiply;transform-origin:50% 60%;animation:slamDown .5s cubic-bezier(.5,0,.75,0) both}
+.slam .st{position:relative;line-height:0}
+.slam .st svg{width:100%;height:auto;mix-blend-mode:multiply}
+.slam .ink{opacity:0;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--j2) 92%,transparent) 0 58%,color-mix(in srgb,var(--j2) 55%,transparent) 66%,transparent 72%)}
+.slam .tool{position:absolute;inset:-2%;border-radius:50%;opacity:0;background:radial-gradient(circle at 50% 50%,#7a5230 0 24%,#5e3d22 25% 27%,transparent 28%),radial-gradient(circle at 42% 38%,#a87a4a,#6b4526 62%,#4a2e17);box-shadow:0 0 0 3px #3b2412 inset,0 0 0 7px #8a6038 inset,0 18px 30px rgba(0,0,0,.35)}
+.slam .tool::after{content:'';position:absolute;left:36%;top:30%;width:16%;height:12%;border-radius:50%;background:rgba(255,235,200,.35);filter:blur(3px)}
 [data-theme=dark] .slam .st svg{mix-blend-mode:normal}
-.slam .st::before{content:'';position:absolute;inset:8%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--rule) 30%,transparent),transparent 68%);opacity:0;animation:slamBlot .9s .27s ease-out both}
-.slam .cap{margin-top:4px;font:800 17px var(--ttl);letter-spacing:.04em;color:var(--ink);text-shadow:0 0 6px var(--j2),0 0 3px var(--j2),0 0 12px var(--j2)}
+.slam .st::before{content:'';position:absolute;inset:8%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--rule) 30%,transparent),transparent 68%);opacity:0}
+.slam .st.lifted::before{animation:slamBlot .9s ease-out both}
+.slam .cap{transition:opacity .3s;margin-top:4px;font:800 17px var(--ttl);letter-spacing:.04em;color:var(--ink);text-shadow:0 0 6px var(--j2),0 0 3px var(--j2),0 0 12px var(--j2)}
 .slam .cap small{display:block;font:600 14px var(--old);color:var(--ink);letter-spacing:0;margin-top:2px}
 .slam.shake .card{animation:slamShake .22s ease-out}
 @keyframes slamCard{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
@@ -262,7 +266,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 @keyframes slamDown{0%{transform:translateY(-55%) scale(2.1) rotate(-14deg);opacity:0;filter:blur(2px)}45%{opacity:.9}55%{transform:translateY(0) scale(1.12) rotate(2deg);opacity:1;filter:none}68%{transform:scale(.95)}82%{transform:scale(1.02)}100%{transform:none}}
 @keyframes slamBlot{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(1.35)}}
 @keyframes slamShake{0%{transform:translate(0,0)}25%{transform:translate(-3px,2px) rotate(-.6deg)}50%{transform:translate(3px,-1px) rotate(.5deg)}75%{transform:translate(-1px,1px)}100%{transform:none}}
-@media (prefers-reduced-motion:reduce){.slam .st svg,.slam .st::before,.slam.shake .card{animation:none}.slam .card{animation-duration:.01s}}
+@media (prefers-reduced-motion:reduce){.slam .st::before,.slam.shake .card{animation:none}.slam .tool{display:none}.slam .card{animation-duration:.01s}}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 76px);transform:translateX(-50%);background:var(--ox);color:var(--on-ox);padding:10px 16px;border-radius:4px;max-width:90vw;z-index:1500;opacity:0;pointer-events:none;transition:opacity .2s;box-shadow:inset 0 0 0 3px var(--ox),inset 0 0 0 4px #d2a94e}
 .toast.show{opacity:1}
 .ask{position:fixed;inset:0;z-index:1800;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}
@@ -615,7 +619,8 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('wt.'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('wt.'+k, JSON.stringify(v)); }catch(e){} }
 };
-const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'120', theme:'auto', units:'auto', style:'lantern', welcome:'all', passing:'on', stampFx:'on', stampSnd:'chime', postcards:'on', navVoice:true, slides:'slide', offline:'all'}, store.get('settings', {}));
+const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'120', theme:'auto', units:'auto', style:'lantern', welcome:'all', passing:'on', stampFx:'on', stampSnd:'lift', postcards:'on', navVoice:true, slides:'slide', offline:'all'}, store.get('settings', {}));
+if (S.stampSnd === 'chime' && !store.get('stampSndPicked', false)) S.stampSnd = 'lift';
 const stampQ = []; let slamBusy = false, slamCtx = null, slamTimer = 0;
 S.sources = Object.assign({wp:true, ghost:false, shadow:true, events:true}, S.sources || {});
 S.excludeWords = S.excludeWords || '';
@@ -4242,7 +4247,9 @@ function slamAudio(){
   return slamCtx;
 }
 // Stamp sounds, all made on the phone (works offline). S.stampSnd picks one.
-const STAMP_SOUNDS = {chime:'Soft chime', pop:'Pop', press:'Paper press', firm:'Firm press', lift:'Press and lift', dab:'Ink dab and press', crunch:'Crisp paper', desk:'Wood desk', bell:'Desk bell', pluck:'Music box'};
+// seconds from press to lift, shared by the sound and the animation
+const LIFT_AT = {lift:.42, liftDeep:.5, liftSnap:.3, liftPeel:.62, liftSpring:.36};
+const STAMP_SOUNDS = {chime:'Soft chime', pop:'Pop', press:'Paper press', firm:'Firm press', lift:'Press and lift', liftDeep:'Press and lift: deep', liftSnap:'Press and lift: snappy', liftPeel:'Press and lift: slow peel', liftSpring:'Press and lift: self-inking', dab:'Ink dab and press', crunch:'Crisp paper', desk:'Wood desk', bell:'Desk bell', pluck:'Music box'};
 function stampSound(at, milestone, kind){
   const ac = slamAudio(); if (!ac) return;
   kind = kind || S.stampSnd || 'chime';
@@ -4283,18 +4290,40 @@ function stampSound(at, milestone, kind){
     hit(t, .09, 700, .7, 1.1, 'lowpass');
     body(t, 105, .07, .55);
     ding();
-  } else if (kind === 'lift') {
-    // press down, then the rubber peels off the paper
-    hit(t, .012, 3800, .8, .3, 'highpass');
-    hit(t, .08, 650, .7, 1, 'lowpass');
-    body(t, 115, .06, .45);
-    const r = t + .24;
-    hit(r, .035, 2400, 1.5, .22, 'bandpass', false);
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.frequency.setValueAtTime(700, r); o.frequency.exponentialRampToValueAtTime(260, r + .03);
-    g.gain.setValueAtTime(0, r); g.gain.linearRampToValueAtTime(.12, r + .002); g.gain.exponentialRampToValueAtTime(.001, r + .04);
-    o.connect(g).connect(out); o.start(r); o.stop(r + .05);
-    if (milestone) { tone(784, t + .38, .7, .1); tone(1175, t + .49, .8, .1); }
+  } else if (kind.startsWith('lift')) {
+    // variants of Press and lift; the lift lands LIFT_AT[kind] seconds after the press, in step with the animation
+    const L = LIFT_AT[kind] || .24;
+    const peel = (start, dur, f0, f1, vol, grains) => { // rubber unsticking: a rising, papery tear
+      const len = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) { const e = Math.sin(Math.PI * i / len); d[i] = (Math.random() * 2 - 1) * e * (grains && Math.random() < .9 ? .25 : 1); }
+      const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+      n.buffer = buf; f.type = 'bandpass'; f.Q.value = 2.2; f.frequency.setValueAtTime(f0, start); f.frequency.exponentialRampToValueAtTime(f1, start + dur);
+      g.gain.value = vol; n.connect(f).connect(g); g.connect(out); g.connect(room); n.start(start);
+    };
+    const suck = (start, f0, f1, dur, vol) => { const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.setValueAtTime(f0, start); o.frequency.exponentialRampToValueAtTime(f1, start + dur);
+      g.gain.setValueAtTime(0, start); g.gain.linearRampToValueAtTime(vol, start + .002); g.gain.exponentialRampToValueAtTime(.001, start + dur);
+      o.connect(g).connect(out); o.start(start); o.stop(start + dur + .02); };
+    const r = t + L;
+    if (kind === 'liftDeep') {
+      hit(t, .014, 3400, .8, .3, 'highpass'); hit(t, .12, 520, .8, 1.15, 'lowpass'); body(t, 82, .11, .7); body(t, 164, .05, .2);
+      peel(r - .02, .06, 900, 3600, .5); suck(r + .02, 520, 220, .035, .14);
+    } else if (kind === 'liftSnap') {
+      hit(t, .008, 4200, .9, .4, 'highpass'); hit(t, .06, 800, .7, 1, 'lowpass'); body(t, 125, .045, .45);
+      suck(r, 1100, 420, .025, .18); hit(r, .015, 3000, 1.2, .2, 'bandpass', false);
+    } else if (kind === 'liftPeel') {
+      hit(t, .012, 3600, .8, .3, 'highpass'); hit(t, .09, 620, .7, 1, 'lowpass'); body(t, 105, .07, .5);
+      peel(r - .12, .16, 700, 4200, .55, true); suck(r + .03, 600, 250, .03, .1);
+    } else if (kind === 'liftSpring') {
+      // a self-inking office stamp: plastic clack going down, a thump, then the spring snaps it back up
+      hit(t - .05, .01, 2600, 3, .3, 'bandpass', false); tone(2200, t - .05, .04, .05, 'square');
+      hit(t, .012, 3800, .8, .3, 'highpass'); hit(t, .08, 650, .7, 1, 'lowpass'); body(t, 110, .06, .5);
+      hit(r, .012, 2300, 3, .35, 'bandpass'); tone(1650, r, .09, .06, 'triangle'); suck(r + .01, 900, 1500, .05, .06);
+    } else {
+      hit(t, .012, 3800, .8, .3, 'highpass'); hit(t, .08, 650, .7, 1, 'lowpass'); body(t, 115, .06, .45);
+      hit(r, .035, 2400, 1.5, .22, 'bandpass', false); suck(r, 700, 260, .03, .12);
+    }
+    if (milestone) { tone(784, r + .16, .7, .1); tone(1175, r + .27, .8, .1); }
   } else if (kind === 'dab') {
     // a light dab on the ink pad, then the real press
     hit(t - .15, .05, 900, .8, .35, 'lowpass');
@@ -4339,6 +4368,31 @@ function stampSound(at, milestone, kind){
 }
 // play now if nothing is being read; otherwise speak() plays it at the next sentence break
 function stampSoon(){ clearTimeout(slamTimer); slamTimer = setTimeout(() => { if (!speaking) stampFlush(true); }, 60); }
+// The stamp comes down, presses, then lifts off to show the ink it left. Sound and motion share one clock.
+function slamPlay(box, card, mile, withSound){
+  const st = box.querySelector('.st'), cap = box.querySelector('.cap'), svg = st.innerHTML;
+  st.innerHTML = `<div class="ink">${svg}</div><div class="tool"></div>`; st.classList.remove('lifted');
+  card.classList.remove('out'); box.classList.remove('shake'); box.hidden = false; cap.style.opacity = 0;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const kind = S.stampSnd || 'chime', impact = still ? 0 : .27, hold = LIFT_AT[kind] || .42, lift = impact + hold;
+  if (withSound) stampSound(impact, mile);
+  const ink = st.querySelector('.ink'), tool = st.querySelector('.tool'), ms = x => x * 1000;
+  const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+  if (still) { ink.style.opacity = 1; cap.style.opacity = 1; return 0; }
+  const total = lift + .32, o = x => x / total;
+  tool.animate([
+    {offset:0, opacity:0, transform:'translateY(-38%) scale(1.75)', boxShadow:'0 0 0 3px #3b2412 inset,0 0 0 7px #8a6038 inset,0 70px 60px rgba(0,0,0,.12)', easing:'cubic-bezier(.55,0,.8,.2)'},
+    {offset:o(impact * .55), opacity:1},
+    {offset:o(impact), opacity:1, transform:'translateY(0) scale(1)', boxShadow:'0 0 0 3px #3b2412 inset,0 0 0 7px #8a6038 inset,0 4px 6px rgba(0,0,0,.45)'},
+    {offset:o(impact + .06), transform:'scale(.965,.95)'},
+    {offset:o(lift - .04), transform:'scale(.975,.965)', opacity:1, easing:'cubic-bezier(.2,.7,.3,1)'},
+    {offset:1, opacity:0, transform:'translateY(-30%) scale(1.35)', boxShadow:'0 0 0 3px #3b2412 inset,0 0 0 7px #8a6038 inset,0 60px 50px rgba(0,0,0,.08)'}
+  ], {duration:ms(total), fill:'forwards'});
+  ink.animate([{opacity:0, transform:'scale(.985)'}, {opacity:1, transform:'scale(1)'}], {delay:ms(impact), duration:120, fill:'forwards'});
+  setTimeout(() => { box.classList.add('shake'); vib(25); }, ms(impact));
+  setTimeout(() => { st.classList.add('lifted'); cap.style.opacity = 1; if (mile) vib([15, 50, 20]); }, ms(lift));
+  return lift;
+}
 function stampFlush(all, then){
   if (S.stampFx === 'off') { stampQ.length = 0; then && then(); return; }
   if (slamBusy || !stampQ.length) { then && then(); return; }
@@ -4347,16 +4401,12 @@ function stampFlush(all, then){
   if (q.mile) { $('slamSt').innerHTML = milestoneStamp(q.mile, 997); $('slamCap').innerHTML = `Milestone<small>${esc(q.mile.name)}: ${esc(q.mile.text.toLowerCase())}</small>`; }
   else if (q.h) { $('slamSt').innerHTML = inkStamp(q.h, 998); $('slamCap').innerHTML = `Stamped<small>${esc(cleanName(q.h.title))}</small>`; }
   else { $('slamSt').innerHTML = inkStamp({title:'Fieldlog', key:'demo', at:Date.now(), layer:'odd'}, 999); $('slamCap').innerHTML = 'Stamped<small>This is how a new stamp arrives</small>'; }
-  card.classList.remove('out'); box.classList.remove('shake'); box.hidden = false;
-  void card.offsetWidth; // restart the animations
-  const impact = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : .27;
-  if (S.stampFx === 'on') stampSound(impact, !!q.mile);
-  setTimeout(() => { box.classList.add('shake'); try { navigator.vibrate && navigator.vibrate(q.mile ? [30, 60, 20] : 25); } catch (e) {} }, impact * 1000);
+  const liftAt = slamPlay(box, card, !!q.mile, S.stampFx === 'on');
   // narration resumes once the thump has rung out; the card stays up a little longer
   let resumed = false; const resume = () => { if (resumed) return; resumed = true; then && then(); };
-  setTimeout(resume, q.mile ? 1100 : 800);
+  setTimeout(resume, (liftAt + (q.mile ? .9 : .45)) * 1000);
   const close = () => { clearTimeout(box._t); card.classList.add('out'); setTimeout(() => { box.hidden = true; slamBusy = false; resume(); if (stampQ.length) speaking ? null : stampFlush(true); }, 380); };
-  box._t = setTimeout(close, q.mile ? 3000 : 2400);
+  box._t = setTimeout(close, (liftAt + (q.mile ? 2.4 : 1.9)) * 1000);
   card.onclick = close;
 }
 // a milestone level that went up since last time gets its own stamp
@@ -4794,8 +4844,8 @@ segBind('passSeg', 'passing');
 segBind('pcSeg', 'postcards', () => { if (S.postcards === 'on') showPostcard({name:curCountry === 'US' && curCity ? curCity : 'Santa Fe', st:curCountry === 'US' && curStateCode ? curStateCode : 'NM', lat:pos ? pos.lat : 35.69, lon:pos ? pos.lon : -105.94, pop:0, demo:true}); });
 segBind('stampSeg', 'stampFx', () => { if (S.stampFx !== 'off') { stampQ.push({demo:true}); stampFlush(true); } });
 $('stampSnd').innerHTML = Object.entries(STAMP_SOUNDS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
-$('stampSnd').value = STAMP_SOUNDS[S.stampSnd] ? S.stampSnd : 'chime';
-$('stampSnd').addEventListener('change', e => { S.stampSnd = e.target.value; saveS(); if (S.stampFx === 'off') { S.stampFx = 'on'; saveS(); renderSettings(); } if (S.stampFx === 'quiet') stampSound(0, false); else { stampQ.push({demo:true}); stampFlush(true); } });
+$('stampSnd').value = STAMP_SOUNDS[S.stampSnd] ? S.stampSnd : 'lift';
+$('stampSnd').addEventListener('change', e => { S.stampSnd = e.target.value; store.set('stampSndPicked', true); saveS(); if (S.stampFx === 'off') { S.stampFx = 'on'; saveS(); renderSettings(); } if (S.stampFx === 'quiet') stampSound(0, false); else { stampQ.push({demo:true}); stampFlush(true); } });
 $('claudeKey').addEventListener('change', e => { S.claudeKey = e.target.value.trim(); saveS(); });
 segBind('unitSeg', 'units', () => { renderNow(); renderNext(); renderStats(); });
 segBind('dimSeg', 'dim', poke);
