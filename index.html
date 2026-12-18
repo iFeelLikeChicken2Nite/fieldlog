@@ -2661,6 +2661,564 @@ const PC_CITY = {
       s += `<path d="M50 74 V100" stroke="#8a8a8a" stroke-width="3"/><path d="M26 16 Q38 20 50 14 Q62 20 74 16 L72 26 Q76 40 70 52 Q60 60 50 66 Q40 60 30 52 Q24 40 28 26Z" fill="#fff" stroke="#1a1a1a" stroke-width="2.4"/>`;
       s += `<path d="M30 28 H70" stroke="#1a1a1a" stroke-width="1.4"/><text x="50" y="25" font-size="6" font-family="sans-serif" font-weight="900" text-anchor="middle" fill="#1a1a1a">US</text><text x="50" y="52" font-size="20" font-family="sans-serif" font-weight="900" text-anchor="middle" fill="#1a1a1a">66</text>`; return s; }
   ]},
+  'nashville|TN': {name:'Nashville', ext:'#3a1a0a', font:"'Rammetto One',sans-serif", gf:'Rammetto One', cap:.72, letters:[
+    // an acoustic guitar with a star behind it
+    q => { let s = V.glow(q, '#ffd98a', '#e8743a') + V.rays(50, 50, 14, '#fff3c4', .35);
+      s += `<g transform="rotate(-28 50 56)"><rect x="46" y="4" width="8" height="46" rx="1.5" fill="#5a3216"/><rect x="44" y="0" width="12" height="10" rx="2" fill="#3a1e0c"/>`; for (let y = 14; y < 48; y += 6) s += `<path d="M46 ${y} h8" stroke="#d8c8a8" stroke-width=".7"/>`;
+      s += `<path d="M50 46 C30 46 28 62 36 68 C26 74 28 96 50 96 C72 96 74 74 64 68 C72 62 70 46 50 46Z" fill="#c8782a"/><path d="M50 50 C34 50 33 62 39 68 C31 74 33 92 50 92 C67 92 69 74 61 68 C67 62 66 50 50 50Z" fill="#e8a24a"/><circle cx="50" cy="66" r="6.5" fill="#2a1408"/><circle cx="50" cy="66" r="8" fill="none" stroke="#7a4a1a" stroke-width="1.2"/><rect x="42" y="82" width="16" height="3.5" rx="1" fill="#3a1e0c"/>`;
+      for (const x of [47.8, 49.3, 50.7, 52.2]) s += `<path d="M${x} 2 V84" stroke="#f4f0e0" stroke-width=".45"/>`; return s + '</g>'; },
+    // a columned temple in the park, gold in the evening light
+    q => { let s = V.sky(q, '#7ab8e8', '#ffe2b0') + V.ground(84, '#4a8a3a') + V.cloud(10, 20, 1.2) + V.cloud(64, 14, .9);
+      s += `<path d="M12 40 L50 24 L88 40Z" fill="#e8d2a0"/><path d="M18 38 L50 27 L82 38Z" fill="#d4b47a"/><rect x="10" y="40" width="80" height="5" fill="#f0dcb0"/><rect x="8" y="78" width="84" height="6" fill="#e0c898"/><rect x="12" y="74" width="76" height="4" fill="#ecd6a6"/>`;
+      for (let x = 14; x <= 82; x += 8.5) s += `<rect x="${x}" y="45" width="4.6" height="29" fill="#f4e4c0"/><path d="M${x + 1.5} 46 V73" stroke="#d6bc88" stroke-width=".8"/><rect x="${x - .8}" y="45" width="6.2" height="2" fill="#e0c898"/>`;
+      for (let x = 0; x < 100; x += 9) s += `<circle cx="${x + 4}" cy="86" r="5" fill="#2f6a2a"/>`; return s; },
+    // hot chicken on white bread with pickles
+    q => { let s = V.sky(q, '#fff2d8', '#ffd8a8') ; for (let i = 0; i < 100; i += 12) s += `<path d="M${i} 0 V100" stroke="#e85a3a" stroke-width="5" opacity=".18"/>`;
+      s += `<ellipse cx="50" cy="80" rx="44" ry="12" fill="#f4f4f4"/><ellipse cx="50" cy="78" rx="40" ry="9" fill="#fff"/><path d="M14 74 Q14 58 30 58 H70 Q86 58 86 74 Z" fill="#f8f0dc"/><path d="M14 74 Q14 58 30 58 H70 Q86 58 86 74" stroke="#d8a868" stroke-width="2.2" fill="none"/>`;
+      s += `<path d="M22 60 Q18 40 34 34 Q44 26 58 32 Q76 30 80 46 Q84 58 72 62 Q50 68 30 64 Q22 64 22 60Z" fill="#b8240e"/>`; for (let i = 0; i < 26; i++) { const x = 26 + (i * 23) % 52, y = 36 + (i * 17) % 26; s += `<path d="M${x} ${y} l2 -1.4 l1.4 2 l-2.2 1z" fill="${i % 3 ? '#e2481e' : '#7a1408'}"/>`; }
+      for (const [x, y] of [[28, 72], [44, 74], [62, 73], [76, 70]]) s += `<ellipse cx="${x}" cy="${y}" rx="6" ry="3.6" fill="#8ab83a"/><ellipse cx="${x}" cy="${y}" rx="4" ry="2.2" fill="#c8e07a"/><circle cx="${x - 1.5}" cy="${y}" r=".6" fill="#6a9a2a"/><circle cx="${x + 1.5}" cy="${y - .5}" r=".6" fill="#6a9a2a"/>`; return s; },
+    // a honky-tonk street at night under neon
+    q => { let s = V.sky(q, '#1a1238', '#4a2a6a');
+      s += V.bldg(0, 30, 34, 70, '#6a2a1a', '#ffd27a') + V.bldg(34, 40, 30, 60, '#3a2a4a', '#ffb0e0') + V.bldg(64, 24, 36, 76, '#5a3a1a', '#ffd27a') + V.ground(90, '#2a2a34');
+      s += `<rect x="6" y="44" width="22" height="9" rx="2" fill="#1a0a1a" stroke="#ff4fb0" stroke-width="1.6"/><path d="M9 48.5 h16" stroke="#ff8ad0" stroke-width="2" stroke-dasharray="2 1.4"/><path d="M68 36 h26 v10 h-26z" fill="#1a0a1a" stroke="#4ae0ff" stroke-width="1.6"/>` + V.star(81, 41, 4, '#ffe066');
+      s += `<g transform="translate(40 50)"><path d="M10 0 C2 0 2 8 6 10 C0 13 2 22 10 22 C18 22 20 13 14 10 C18 8 18 0 10 0Z" fill="none" stroke="#ffd84a" stroke-width="1.6"/><path d="M10 0 V-12" stroke="#ffd84a" stroke-width="1.6"/></g>`;
+      for (const x of [14, 50, 84]) s += `<path d="M${x} 90 v-4" stroke="#ffd27a" stroke-width="3"/>`; return s; },
+    // a pointed cowboy boot with stitching
+    q => { let s = V.glow(q, '#fff0c8', '#e0a060', .5, .4);
+      s += `<path d="M34 8 H62 L64 62 Q66 70 76 72 L90 76 Q94 78 92 86 L90 90 H40 L38 82 Q32 80 32 70Z" fill="#8a4a1a"/><path d="M34 8 H62 L62 20 H34Z" fill="#6a3410"/><path d="M40 90 L38 82 Q32 80 32 70 L34 70 Q36 80 42 82 L44 90Z" fill="#5a2c0c"/><rect x="32" y="88" width="14" height="6" fill="#3a1a08"/><path d="M46 90 H90 L88 94 H46Z" fill="#3a1a08"/>`;
+      s += `<path d="M40 24 Q48 32 44 42 Q52 50 46 60 M56 24 Q48 34 54 44 Q46 52 54 62" stroke="#f0c878" stroke-width="1.4" fill="none"/><path d="M48 26 l2 -4 l2 4 M48 46 l2 -4 l2 4" stroke="#f0c878" stroke-width="1.2" fill="none"/><path d="M64 66 Q74 74 88 78" stroke="#f0c878" stroke-width="1" stroke-dasharray="2 1.5" fill="none"/>`; return s; },
+    // a banjo leaning by the river at sunset
+    q => { let s = V.sky(q, '#f8a85a', '#ffe6a8') + V.sun(70, 44, 10) + V.water(62, '#3a6a8a', '#ffd8a0', 4) + `<path d="M0 62 Q40 56 100 62" stroke="#4a7a3a" stroke-width="3" fill="none"/>`;
+      s += `<g transform="rotate(18 40 60)"><rect x="37" y="-2" width="6" height="52" fill="#5a3216"/><rect x="35" y="-6" width="10" height="8" rx="2" fill="#3a1e0c"/><circle cx="40" cy="70" r="22" fill="#c8a060"/><circle cx="40" cy="70" r="18" fill="#f8f0dc"/>`; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; s += `<circle cx="${(40 + Math.cos(a) * 20).toFixed(1)}" cy="${(70 + Math.sin(a) * 20).toFixed(1)}" r="1" fill="#8a6a3a"/>`; }
+      s += `<rect x="36" y="78" width="8" height="2.4" fill="#5a3216"/>`; for (const x of [38.5, 39.5, 40.5, 41.5]) s += `<path d="M${x} -4 V80" stroke="#6a6a6a" stroke-width=".4"/>`; return s + '</g>'; }
+  ]},
+  'washington|DC': {name:'Washington', ext:'#14204a', font:"'Erica One',sans-serif", gf:'Erica One', cap:.74, letters:[
+    // the white dome of the Capitol
+    q => { let s = V.sky(q, '#6ab0e8', '#e8f4ff') + V.cloud(8, 22, 1) + V.ground(86, '#4a8a3a');
+      s += `<rect x="8" y="64" width="84" height="22" fill="#f4f2ea"/>` + V.win(8, 66, 84, 18, '#b8bcc8', 5, 6, .9) + `<path d="M30 64 Q30 40 50 36 Q70 40 70 64Z" fill="#fbfaf4"/><path d="M38 64 Q38 46 50 42" stroke="#d8d8d0" stroke-width="2" fill="none"/>`;
+      for (let x = 30; x <= 68; x += 4) s += `<rect x="${x}" y="56" width="1.6" height="8" fill="#c8c8c0"/>`; s += `<rect x="28" y="54" width="44" height="2.4" fill="#e8e6de"/><rect x="44" y="26" width="12" height="11" fill="#f4f2ea"/><path d="M44 26 Q50 18 56 26Z" fill="#fbfaf4"/><rect x="49" y="10" width="2" height="9" fill="#a8a8a0"/><circle cx="50" cy="10" r="2" fill="#a8a8a0"/>`;
+      for (let x = 12; x < 90; x += 6) s += `<rect x="${x}" y="80" width="2" height="6" fill="#d8d6ce"/>`; return s; },
+    // cherry blossom branches over the tidal water
+    q => { let s = V.sky(q, '#a8d4f4', '#ffeef4') + V.water(70, '#5a8ac0', '#e8f4ff', 4);
+      s += `<path d="M58 100 V70 L54 8" stroke="#f4f2ea" stroke-width="0"/><path d="M60 70 L62 20 L64 70Z" fill="#f4f2ea"/><path d="M62 20 L61 16 L63 16Z" fill="#e8e6de"/>`;
+      s += `<path d="M-4 18 Q30 22 46 44 Q54 54 52 70 M20 22 Q26 8 40 4 M30 30 Q44 26 56 30" stroke="#4a2a2a" stroke-width="3" fill="none"/>`;
+      for (let i = 0; i < 46; i++) { const x = (i * 37) % 64 - 2, y = 2 + (i * 23) % 56; s += V.flower(x, y, 2.6, i % 3 ? '#ffc4d8' : '#ff9ec0', '#fff', 5) + `<circle cx="${x}" cy="${y}" r=".9" fill="#d84a7a"/>`; }
+      for (let i = 0; i < 8; i++) s += `<ellipse cx="${10 + i * 11}" cy="${76 + (i * 7) % 18}" rx="1.6" ry="1" fill="#ffc4d8"/>`; return s; },
+    // the tall marble obelisk reflected in the pool
+    q => { let s = V.sky(q, '#ffb07a', '#ffe8c8') + V.sun(26, 30, 7) + V.water(66, '#6a90b8', '#ffd8b0', 3) + V.ground(62, '#4a7a3a');
+      s += `<path d="M46 62 L48 12 L50 6 L52 12 L54 62Z" fill="#f4eee0"/><path d="M50 6 L52 12 L54 62 H50Z" fill="#d8ccb8"/><path d="M47 36 H53" stroke="#e0d4c0" stroke-width=".8"/>`;
+      s += `<path d="M46 66 L48 100 H52 L54 66Z" fill="#f4eee0" opacity=".45"/>`; for (let x = 2; x < 100; x += 6) if (x < 40 || x > 60) s += `<rect x="${x}" y="54" width="3" height="8" fill="#c8302a" opacity="${x % 12 ? .0 : .9}"/>`;
+      for (let x = 4; x < 100; x += 14) s += `<path d="M${x} 62 V48" stroke="#6a6a6a" stroke-width=".8"/><path d="M${x} 48 h5 v3 h-5" fill="#b8243a"/>`; return s; },
+    // a seated-statue memorial with its columns
+    q => { let s = V.sky(q, '#4a6aa8', '#c8d8f0') + V.ground(88, '#d8d4c8');
+      s += `<rect x="6" y="22" width="88" height="10" fill="#f4f2ea"/><rect x="4" y="20" width="92" height="3" fill="#e0ddd2"/><rect x="8" y="80" width="84" height="8" fill="#e8e6de"/><rect x="4" y="84" width="92" height="4" fill="#d8d6ce"/>`;
+      for (let x = 10; x <= 86; x += 8.4) s += `<rect x="${x}" y="32" width="4.4" height="48" fill="#fbfaf4"/><path d="M${x + 3} 33 V79" stroke="#d8d6ce" stroke-width="1"/>`;
+      s += `<rect x="34" y="34" width="32" height="46" fill="#3a3a4a"/><path d="M42 80 V62 Q42 54 50 54 Q58 54 58 62 V80Z" fill="#ece8dc"/><circle cx="50" cy="48" r="5" fill="#ece8dc"/><rect x="40" y="62" width="20" height="5" fill="#d8d4c8"/>`; return s; },
+    // a bald eagle in flight
+    q => { let s = V.sky(q, '#4a90d8', '#d8ecff') + V.cloud(60, 80, 1.4) + V.cloud(4, 30, .9);
+      s += `<path d="M50 52 Q30 30 2 34 Q16 40 18 44 Q8 46 6 52 Q20 50 26 54 Q20 58 22 62 Q36 56 50 60Z" fill="#3a2414"/><path d="M50 52 Q70 30 98 34 Q84 40 82 44 Q92 46 94 52 Q80 50 74 54 Q80 58 78 62 Q64 56 50 60Z" fill="#3a2414"/>`;
+      for (let i = 0; i < 5; i++) s += `<path d="M${6 + i * 5} ${36 + i * 3} l-4 4 M${94 - i * 5} ${36 + i * 3} l4 4" stroke="#1a0e06" stroke-width="1.2"/>`;
+      s += `<ellipse cx="50" cy="60" rx="8" ry="12" fill="#4a2e1a"/><path d="M44 70 L50 82 L56 70Z" fill="#fbfaf4"/><circle cx="50" cy="46" r="7" fill="#fbfaf4"/><path d="M54 46 L62 48 L55 51Z" fill="#f0b818"/><circle cx="52" cy="44" r="1.2" fill="#1a1a1a"/><path d="M46 70 l-2 6 M54 70 l2 6" stroke="#f0b818" stroke-width="2"/>`; return s; },
+    // rowing shells on the river under a stone bridge
+    q => { let s = V.sky(q, '#8ac0ec', '#fff2dc') + V.water(56, '#3a6a9a', '#c8e4f8', 5);
+      s += `<path d="M0 30 H100 V44 H0Z" fill="#d8ccb0"/>`; for (const x of [12, 42, 72]) s += `<path d="M${x} 56 V48 Q${x + 9} 34 ${x + 18} 48 V56Z" fill="#3a6a9a"/>`; s += `<rect y="28" width="100" height="3" fill="#c0b090"/>`; for (let x = 2; x < 100; x += 4) s += `<rect x="${x}" y="24" width="1.6" height="4" fill="#c0b090"/>`;
+      s += `<path d="M10 76 Q50 80 92 76 L90 78 Q50 82 12 78Z" fill="#f4f0e0"/>`; for (let i = 0; i < 4; i++) { const x = 24 + i * 15; s += `<circle cx="${x}" cy="71" r="2.4" fill="#e8b890"/><rect x="${x - 2}" y="72" width="4" height="5" fill="#c82a3a"/><path d="M${x} 74 L${x - 10} 86 M${x} 74 L${x + 4} 62" stroke="#8a6a3a" stroke-width="1"/>`; } return s; }
+  ]},
+  'elpaso|TX': {name:'El Paso', ext:'#5a1a0a', font:"'Sigmar One',sans-serif", gf:'Sigmar One', cap:.74, letters:[
+    // the lit star on the mountain at dusk
+    q => { let s = V.sky(q, '#2a2058', '#e8784a') + `<path d="M-4 70 L20 46 L34 52 L52 28 L70 44 L84 36 L104 56 V100 H-4Z" fill="#4a2a3a"/><path d="M52 28 L70 44 L60 46Z" fill="#6a3a4a"/>`;
+      s += V.star(52, 42, 9, '#fff6c0') + `<circle cx="52" cy="42" r="14" fill="#fff6c0" opacity=".25"/>`; for (let i = 0; i < 40; i++) s += `<circle cx="${(i * 29) % 100}" cy="${78 + (i * 13) % 20}" r=".9" fill="${i % 2 ? '#ffd27a' : '#fff'}"/>`;
+      for (const [x, y] of [[10, 10], [30, 18], [80, 8], [90, 24], [66, 14]]) s += `<circle cx="${x}" cy="${y}" r=".8" fill="#fff"/>`; return s; },
+    // a string of red chile drying on an adobe wall
+    q => { let s = V.sky(q, '#e8b880', '#f8dcb0'); s += `<rect x="0" y="0" width="100" height="100" fill="#d89a60" opacity=".55"/><rect x="0" y="84" width="100" height="16" fill="#b87840"/>`; for (let i = 0; i < 6; i++) s += `<rect x="${14 + i * 14}" y="2" width="4" height="10" fill="#6a3a1a"/>`;
+      s += `<path d="M50 4 V92" stroke="#c8a878" stroke-width="1.4"/>`; for (let i = 0; i < 26; i++) { const y = 12 + i * 3, sd = i % 2 ? 1 : -1, w = 13 - Math.abs(i - 11) * .35; s += `<path d="M50 ${y} Q${50 + sd * w} ${y + 2} ${50 + sd * (w + 3)} ${y + 8} Q${50 + sd * w * .6} ${y + 4} 50 ${y + 2}Z" fill="${i % 3 ? '#c81e10' : '#a01208'}"/><path d="M50 ${y} l${sd * 2} -1.5" stroke="#3a6a1a" stroke-width="1.2"/>`; } return s; },
+    // a mission church with a bell tower
+    q => { let s = V.sky(q, '#4ab0f0', '#fff0c8') + V.sun(84, 16, 7) + V.ground(84, '#d8b078');
+      s += `<path d="M16 84 V46 H44 V34 Q50 28 56 34 V46 H84 V84Z" fill="#f4e2c4"/><path d="M60 84 V46 H84 V84Z" fill="#e0c8a0"/><path d="M40 84 V64 Q50 54 60 64 V84Z" fill="#6a3a1a"/><path d="M48 46 V40 h4 v6" fill="#3a2a1a"/><rect x="49" y="18" width="2" height="12" fill="#5a3a1a"/><rect x="46" y="21" width="8" height="2" fill="#5a3a1a"/>`;
+      s += `<rect x="22" y="56" width="8" height="12" rx="4" fill="#5a4a3a"/><rect x="70" y="56" width="8" height="12" rx="4" fill="#5a4a3a"/>`; for (let x = 4; x < 100; x += 22) s += `<path d="M${x} 84 q2 -10 4 0 q2 -14 4 0 q2 -8 4 0" fill="#6a8a3a"/>`; return s; },
+    // a cowboy boot with a tooled star
+    q => { let s = V.glow(q, '#ffe6b0', '#d8783a', .5, .4) + V.rays(50, 40, 12, '#fff6d0', .3);
+      s += `<path d="M32 6 H60 L62 60 Q64 70 76 72 L90 76 Q96 80 92 88 H38 L36 80 Q30 78 30 68Z" fill="#3a1a0e"/><path d="M32 6 H60 V18 H32Z" fill="#c82a1a"/><path d="M36 80 Q30 78 30 68 H34 Q34 78 40 80 L42 88 H38Z" fill="#1a0c06"/><rect x="30" y="86" width="14" height="8" fill="#1a0c06"/><path d="M42 88 H92 L90 93 H42Z" fill="#1a0c06"/>`;
+      s += V.star(46, 40, 9, '#f0c858') + V.star(46, 40, 4.5, '#c82a1a') + `<path d="M36 56 Q46 64 56 56 M62 64 Q74 74 88 78" stroke="#f0c858" stroke-width="1.2" fill="none" stroke-dasharray="2 1.4"/>`; return s; },
+    // a little streetcar on its line
+    q => { let s = V.sky(q, '#6ac0f0', '#ffe8c0') + `<path d="M-4 54 L18 34 L34 42 L56 24 L78 40 L104 30 V60 H-4Z" fill="#9a7a6a"/>` + V.ground(80, '#8a8a8a');
+      s += `<path d="M0 12 H100" stroke="#3a3a3a" stroke-width=".8"/><path d="M46 12 L50 30 M54 12 L50 30" stroke="#3a3a3a" stroke-width="1"/><rect x="18" y="30" width="64" height="40" rx="5" fill="#e8c858"/><rect x="18" y="56" width="64" height="8" fill="#2a6a3a"/>`;
+      for (let x = 22; x < 80; x += 10) s += `<rect x="${x}" y="36" width="8" height="12" rx="1" fill="#bfe4f4"/>`; s += `<circle cx="30" cy="72" r="5" fill="#2a2a2a"/><circle cx="70" cy="72" r="5" fill="#2a2a2a"/><path d="M0 80 H100 M0 84 H100" stroke="#5a5a5a" stroke-width="1.2"/>`; return s; },
+    // a javelina trotting through the brush
+    q => { let s = V.sky(q, '#7ac4f0', '#ffeccc') + V.ground(70, '#d8a868');
+      s += `<path d="M-4 70 L20 52 L40 60 L60 46 L104 64 V70 Z" fill="#b8906a"/>`; for (const x of [8, 80, 92]) s += `<path d="M${x} 74 Q${x - 6} 60 ${x - 8} 54 M${x} 74 Q${x + 2} 58 ${x + 6} 52 M${x} 74 Q${x - 2} 62 ${x} 56" stroke="#6a8a3a" stroke-width="2" fill="none"/>`;
+      s += `<path d="M24 72 Q22 54 40 50 Q60 46 70 54 L82 58 Q86 62 80 66 Q72 70 66 72 Q50 78 30 76Z" fill="#4a3a32"/><path d="M30 54 Q46 46 66 52" stroke="#2a2018" stroke-width="3" fill="none"/><path d="M34 58 Q48 54 62 58" stroke="#e8e0d0" stroke-width="1.6" fill="none"/>`;
+      s += `<path d="M82 58 l6 2 l-6 4" fill="#2a2018"/><circle cx="74" cy="58" r="1.2" fill="#111"/><path d="M68 52 l2 -5 l3 5" fill="#3a2a22"/>`; for (const x of [32, 40, 60, 66]) s += `<rect x="${x}" y="72" width="3" height="12" fill="#2a2018"/>`; return s; }
+  ]},
+  'lasvegas|NV': {name:'Las Vegas', ext:'#3a0a4a', font:"'Paytone One',sans-serif", gf:'Paytone One', cap:.72, letters:[
+    // a neon starburst sign at night
+    q => { let s = V.sky(q, '#140a2a', '#3a1a5a') + V.rays(50, 40, 18, '#ff4fb0', .18);
+      s += `<path d="M30 92 V70 M70 92 V70" stroke="#8a8a9a" stroke-width="3"/><path d="M14 30 Q50 6 86 30 L80 72 Q50 64 20 72Z" fill="#fff6e0" stroke="#ff3a6a" stroke-width="2.4"/>`;
+      for (let i = 0; i < 18; i++) { const t = i / 17, x = 14 + t * 72, y = 30 - Math.sin(t * Math.PI) * 13; s += `<circle cx="${x.toFixed(1)}" cy="${(y + 1).toFixed(1)}" r="1.4" fill="#ffd84a"/>`; }
+      s += `<rect x="28" y="38" width="44" height="18" rx="3" fill="#ff3a6a"/><path d="M32 47 h36" stroke="#ffe6f0" stroke-width="3" stroke-dasharray="4 2"/>` + V.star(50, 14, 7, '#ffd84a') + `<path d="M50 14 L50 2 M50 14 L60 6 M50 14 L40 6" stroke="#4ae0ff" stroke-width="1.4"/>`; return s; },
+    // two red dice tumbling on green felt
+    q => { let s = V.glow(q, '#2aa05a', '#0a4a2a');
+      const die = (x, y, r, pips) => `<g transform="rotate(${r} ${x + 15} ${y + 15})"><rect x="${x}" y="${y}" width="30" height="30" rx="6" fill="#d81e2a"/><rect x="${x + 2}" y="${y + 2}" width="26" height="22" rx="5" fill="#f04a50"/>${pips.map(([a, b]) => `<circle cx="${x + a}" cy="${y + b}" r="3" fill="#fff"/>`).join('')}</g>`;
+      s += die(12, 46, -16, [[8, 8], [15, 15], [22, 22]]) + die(52, 22, 22, [[8, 8], [22, 8], [8, 22], [22, 22], [15, 15]]); s += `<ellipse cx="30" cy="84" rx="18" ry="3" fill="#0a3a1a" opacity=".5"/>`;
+      for (let i = 0; i < 6; i++) s += `<circle cx="${70 + (i % 3) * 7}" cy="${78 - Math.floor(i / 3) * 3}" r="6" fill="${['#1a3ac8', '#f4f4f4', '#1a1a1a'][i % 3]}" stroke="#ffd84a" stroke-width="1" stroke-dasharray="2 2"/>`; return s; },
+    // cherries and a lucky seven on a slot reel
+    q => { let s = V.sky(q, '#f8d040', '#e8781a');
+      s += `<rect x="12" y="10" width="76" height="80" rx="8" fill="#fff8ec" stroke="#8a1a1a" stroke-width="3"/><path d="M12 30 H88 M12 70 H88" stroke="#e8d8c0" stroke-width="2"/>`;
+      s += `<path d="M50 34 Q40 40 36 52 M50 34 Q56 42 62 54" stroke="#4a6a1a" stroke-width="2" fill="none"/><path d="M50 34 Q60 28 66 34 Q58 38 50 34Z" fill="#5aa02a"/><circle cx="36" cy="58" r="9" fill="#d0101a"/><circle cx="62" cy="60" r="9" fill="#d0101a"/><circle cx="33" cy="55" r="2.4" fill="#ff8a8a"/><circle cx="59" cy="57" r="2.4" fill="#ff8a8a"/>`;
+      s += `<path d="M38 14 H62 L52 28 H46 L54 18 H38Z" fill="#d0101a"/><path d="M38 76 H62 L52 90 H46 L54 80 H38Z" fill="#1a3ac8" opacity=".9"/>`; return s; },
+    // a fan of playing cards
+    q => { let s = V.glow(q, '#7a2a9a', '#2a0a3a') + V.rays(50, 80, 12, '#ffd84a', .15);
+      const card = (r, suit, c) => `<g transform="rotate(${r} 50 92)"><rect x="32" y="20" width="36" height="52" rx="4" fill="#fffdf6" stroke="#c8c0b0" stroke-width=".8"/><text x="36" y="31" font-family="Georgia,serif" font-weight="700" font-size="10" fill="${c}">A</text><text x="50" y="54" text-anchor="middle" font-family="Georgia,serif" font-size="22" fill="${c}">${suit}</text></g>`;
+      s += card(-30, '&#9827;', '#1a1a1a') + card(-10, '&#9830;', '#d0101a') + card(10, '&#9824;', '#1a1a1a') + card(30, '&#9829;', '#d0101a'); return s; },
+    // the curved concrete dam holding back the blue lake
+    q => { let s = V.sky(q, '#4aa8e8', '#e8f4ff') + `<path d="M0 30 L18 20 L22 100 H0Z M100 26 L82 18 L78 100 H100Z" fill="#b8785a"/><path d="M0 40 L14 34 L18 100 H0Z M100 40 L86 32 L82 100 H100Z" fill="#9a5a3a"/>`;
+      s += `<path d="M20 30 Q50 38 80 30 V36 Q50 44 20 36Z" fill="#3a8ad0"/><path d="M22 36 Q50 44 78 36 L70 92 Q50 96 30 92Z" fill="#e8e2d6"/><path d="M26 40 Q50 48 74 40" stroke="#c8c0b0" stroke-width="1.4" fill="none"/>`;
+      for (const x of [34, 64]) s += `<rect x="${x}" y="28" width="4" height="10" fill="#d8d0c0"/>`; s += `<path d="M30 92 Q50 96 70 92 L72 100 H28Z" fill="#2a7aa8"/>` + V.bird(60, 14, .7); return s; },
+    // red sandstone cliffs with a bighorn on the ledge
+    q => { let s = V.sky(q, '#5ab4f0', '#fff0d8') + `<path d="M-4 100 V44 Q10 30 24 36 Q36 20 52 30 Q66 18 82 28 Q94 30 104 40 V100Z" fill="#c8482a"/><path d="M-4 60 Q30 50 60 58 T104 56 V100 H-4Z" fill="#e87a4a"/><path d="M-4 80 Q30 74 104 80 V100 H-4Z" fill="#f4d8b0"/>`;
+      for (let i = 0; i < 5; i++) s += `<path d="M${i * 22} ${40 + i * 3} q8 4 16 0" stroke="#9a2a1a" stroke-width="1.4" fill="none"/>`;
+      s += `<path d="M56 50 Q58 40 70 40 Q80 40 80 48 L76 52 Q66 54 60 54Z" fill="#9a7a5a"/><circle cx="80" cy="42" r="4" fill="#9a7a5a"/><path d="M78 38 Q72 30 78 30 Q84 32 82 40" stroke="#6a5038" stroke-width="2.6" fill="none"/><rect x="60" y="52" width="2" height="8" fill="#6a5038"/><rect x="72" y="52" width="2" height="8" fill="#6a5038"/><ellipse cx="62" cy="50" rx="3" ry="2" fill="#fff"/>`; return s; }
+  ]},
+  'boston|MA': {name:'Boston', ext:'#3a0e0e', font:"'Bowlby One',sans-serif", gf:'Bowlby One', cap:.74, letters:[
+    // a brick rowhouse with a black door and window boxes
+    q => { let s = V.sky(q, '#9ac8ec', '#fff2e0') + `<rect x="8" y="10" width="84" height="90" fill="#a8462a"/>`; for (let y = 12; y < 100; y += 3) s += `<path d="M8 ${y} H92" stroke="#8a3218" stroke-width=".5"/>`;
+      for (const [x, y] of [[16, 18], [42, 18], [68, 18], [16, 46], [68, 46]]) s += `<rect x="${x}" y="${y}" width="16" height="20" fill="#2a3a4a"/><path d="M${x} ${y + 10} H${x + 16} M${x + 8} ${y} V${y + 20}" stroke="#f4f0e4" stroke-width="1.4"/><rect x="${x - 2}" y="${y - 2}" width="20" height="3" fill="#f4f0e4"/><rect x="${x - 1}" y="${y + 20}" width="18" height="4" fill="#5a3a1a"/>` + [3, 8, 13].map(d => `<circle cx="${x + d}" cy="${y + 20}" r="2" fill="${d === 8 ? '#ffd84a' : '#e84a6a'}"/>`).join('');
+      s += `<path d="M42 100 V60 Q50 52 58 60 V100Z" fill="#1a1a1a"/><path d="M42 60 Q50 52 58 60" stroke="#f4f0e4" stroke-width="2" fill="none"/><circle cx="54" cy="80" r="1.2" fill="#d8b040"/><rect x="38" y="94" width="24" height="6" fill="#8a8a8a"/><rect x="0" y="96" width="100" height="4" fill="#6a6a6a"/>`; return s; },
+    // a bright red lobster
+    q => { let s = V.water(0, '#2a6a9a', '#7ab8e0', 7);
+      s += `<g fill="#d8301a"><ellipse cx="50" cy="56" rx="10" ry="18"/>${[0, 1, 2, 3].map(i => `<ellipse cx="50" cy="${76 + i * 5}" rx="${8 - i}" ry="3.4"/>`).join('')}<path d="M42 96 L50 90 L58 96 L50 99Z"/>`;
+      s += `<path d="M44 46 Q30 36 26 24" stroke="#d8301a" stroke-width="4" fill="none"/><path d="M56 46 Q70 36 74 24" stroke="#d8301a" stroke-width="4" fill="none"/><path d="M26 24 Q14 16 18 6 Q26 10 28 18 Q34 8 30 4 Q20 2 18 6"/><path d="M74 24 Q86 16 82 6 Q74 10 72 18 Q66 8 70 4 Q80 2 82 6"/></g>`;
+      for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) s += `<path d="M${50 + sd * 8} ${54 + i * 6} l${sd * 10} ${4 + i * 2}" stroke="#b8200e" stroke-width="1.8"/>`;
+      s += `<path d="M46 40 Q36 20 20 12 M54 40 Q64 20 80 12" stroke="#b8200e" stroke-width="1" fill="none"/><circle cx="46" cy="42" r="1.6" fill="#1a1a1a"/><circle cx="54" cy="42" r="1.6" fill="#1a1a1a"/><path d="M46 60 H54 M45 66 H55" stroke="#a81a0a" stroke-width="1"/>`; return s; },
+    // a swan-shaped pedal boat in the garden pond
+    q => { let s = V.sky(q, '#a8d8f4', '#f0fae8') + V.water(60, '#4a8ab0', '#c8e8f8', 4);
+      for (const x of [0, 18, 74, 90]) s += `<circle cx="${x}" cy="${50 - (x % 3) * 3}" r="14" fill="#3a8a3a"/><rect x="${x - 1}" y="56" width="2" height="6" fill="#5a3a1a"/>`;
+      s += `<path d="M14 72 H76 Q84 72 82 80 L78 86 H20 Q12 84 14 72Z" fill="#2a6a3a"/><rect x="20" y="64" width="44" height="3" fill="#2a6a3a"/>`; for (let x = 22; x < 64; x += 7) s += `<rect x="${x}" y="66" width="5" height="6" fill="#f4d890"/><rect x="${x}" y="67" width="5" height="1" fill="#8a6a3a"/>`;
+      s += `<path d="M66 80 Q62 64 70 56 Q74 46 68 40 Q64 36 70 32 Q80 32 78 42 Q76 52 80 64 Q84 76 74 82Z" fill="#fff"/><path d="M70 32 L62 34 L70 36Z" fill="#f08a1a"/><circle cx="72" cy="35" r="1" fill="#111"/>`; return s; },
+    // a bowl of creamy clam chowder with oyster crackers
+    q => { let s = V.sky(q, '#e8f0f8', '#c8d8e8'); for (let i = 0; i < 100; i += 10) s += `<path d="M${i} 0 V100 M0 ${i} H100" stroke="#3a6aa8" stroke-width="2" opacity=".15"/>`;
+      s += `<ellipse cx="50" cy="62" rx="42" ry="22" fill="#2a4a7a"/><ellipse cx="50" cy="56" rx="40" ry="18" fill="#f8f4ea"/><ellipse cx="50" cy="56" rx="34" ry="14" fill="#f4e8c8"/>`;
+      for (let i = 0; i < 18; i++) s += `<rect x="${24 + (i * 19) % 52}" y="${46 + (i * 7) % 18}" width="4" height="3.4" rx="1" fill="${i % 3 ? '#e8c878' : '#f0a868'}"/>`; for (let i = 0; i < 12; i++) s += `<circle cx="${22 + (i * 29) % 56}" cy="${48 + (i * 11) % 16}" r=".9" fill="#4a8a3a"/>`;
+      for (const [x, y] of [[80, 26], [88, 34], [14, 26], [86, 84]]) s += `<circle cx="${x}" cy="${y}" r="4.4" fill="#f4d8a0" stroke="#d8a868" stroke-width=".8"/><circle cx="${x}" cy="${y}" r=".7" fill="#c89050"/>`;
+      s += `<path d="M74 18 L54 50" stroke="#a8a8b0" stroke-width="3" stroke-linecap="round"/><ellipse cx="53" cy="52" rx="4" ry="3" fill="#a8a8b0"/>`; return s; },
+    // a white church steeple with lanterns
+    q => { let s = V.sky(q, '#2a3a7a', '#e88a5a') + V.bldg(0, 66, 26, 34, '#7a3a2a', '#ffd27a') + V.bldg(74, 60, 26, 40, '#6a2e22', '#ffd27a');
+      s += `<rect x="36" y="56" width="28" height="44" fill="#a8462a"/><rect x="40" y="40" width="20" height="18" fill="#f4f0e4"/><rect x="42" y="26" width="16" height="14" fill="#f4f0e4"/><path d="M42 26 L50 2 L58 26Z" fill="#f4f0e4"/><path d="M50 2 V-2" stroke="#d8b040" stroke-width="1.2"/>`;
+      s += `<rect x="46" y="44" width="8" height="12" rx="4" fill="#ffd84a"/><rect x="47" y="29" width="6" height="9" rx="3" fill="#ffd84a"/><circle cx="50" cy="66" r="4" fill="#f4f0e4"/><path d="M44 100 V84 Q50 78 56 84 V100Z" fill="#2a1a1a"/>` + V.star(16, 18, 2, '#fff') + V.star(84, 12, 1.6, '#fff'); return s; },
+    // a three-masted wooden warship under full sail
+    q => { let s = V.sky(q, '#7ab8e8', '#f4f8ff') + V.water(70, '#1f4a7a', '#a8d0f0', 5);
+      s += `<path d="M10 66 H90 L82 80 H18Z" fill="#1a1a1a"/><path d="M12 70 H88" stroke="#f4f0e4" stroke-width="3"/>`; for (let x = 18; x < 84; x += 6) s += `<rect x="${x}" y="69" width="2.4" height="2" fill="#1a1a1a"/>`;
+      for (const [x, h] of [[30, 50], [50, 58], [70, 48]]) { s += `<path d="M${x} 66 V${66 - h}" stroke="#5a3a1a" stroke-width="1.6"/>`; for (let k = 0; k < 3; k++) { const y = 66 - h + 4 + k * (h / 3.4), w = 10 - k * -1.6; s += `<path d="M${x - w} ${y} Q${x} ${y + 3} ${x + w} ${y} L${x + w - 1} ${y + h / 4} Q${x} ${y + h / 4 + 3} ${x - w + 1} ${y + h / 4}Z" fill="#fbf8ee" stroke="#d8d0bc" stroke-width=".6"/>`; } }
+      s += `<path d="M90 66 L100 54" stroke="#5a3a1a" stroke-width="1.4"/><path d="M50 8 l6 2 l-6 2" fill="#c82a2a"/>`; return s; }
+  ]},
+  'detroit|MI': {name:'Detroit', ext:'#101a2a', font:"'Russo One',sans-serif", gf:'Russo One', cap:.72, letters:[
+    // a chrome-bumpered classic car with tail fins
+    q => { let s = V.sky(q, '#4ac0e8', '#fff0d0') + V.ground(76, '#5a5a62') + `<path d="M0 82 H100" stroke="#f4d84a" stroke-width="1.4" stroke-dasharray="8 6"/>`;
+      s += `<path d="M6 66 Q6 56 18 54 L32 52 Q38 40 54 40 Q66 40 72 52 L90 54 L96 48 L96 66 Q96 72 90 72 H12 Q6 72 6 66Z" fill="#2ab0b0"/><path d="M36 52 Q40 44 54 44 Q64 44 68 52Z" fill="#c8ecf4"/><path d="M52 44 V52" stroke="#2ab0b0" stroke-width="2"/>`;
+      s += `<path d="M6 64 H96" stroke="#f4f4f8" stroke-width="2.4"/><rect x="4" y="66" width="12" height="4" rx="2" fill="#e8e8f0"/><rect x="86" y="66" width="12" height="4" rx="2" fill="#e8e8f0"/><circle cx="10" cy="60" r="2.4" fill="#fff6c0"/><path d="M92 54 l4 -6" stroke="#d81e2a" stroke-width="2"/>`;
+      for (const x of [24, 76]) s += `<circle cx="${x}" cy="72" r="8" fill="#1a1a1a"/><circle cx="${x}" cy="72" r="5" fill="#f4f4f8"/><circle cx="${x}" cy="72" r="2" fill="#a8a8b0"/>`; return s; },
+    // a long green suspension bridge over the river at sunset
+    q => { let s = V.sky(q, '#f88a4a', '#ffe0a0') + V.sun(70, 40, 9) + V.water(66, '#2a4a6a', '#ffc890', 4);
+      s += `<path d="M0 58 H100" stroke="#3a7a5a" stroke-width="3"/>`; for (const x of [24, 76]) s += `<rect x="${x - 3}" y="18" width="6" height="48" fill="#3a7a5a"/><rect x="${x - 4}" y="16" width="8" height="3" fill="#2a5a42"/><rect x="${x - 2.4}" y="28" width="4.8" height="3" fill="#ffd8a0"/>`;
+      s += `<path d="M-4 22 Q12 54 24 20 Q50 60 76 20 Q88 54 104 22" stroke="#2a5a42" stroke-width="1.6" fill="none"/>`; for (let x = 4; x < 100; x += 4) { const yy = x < 24 ? 22 + (x / 24) * 28 : x < 76 ? 20 + Math.sin((x - 24) / 52 * Math.PI) * 30 : 50 - ((x - 76) / 24) * 28; s += `<path d="M${x} ${Math.max(20, yy).toFixed(1)} V58" stroke="#2a5a42" stroke-width=".6"/>`; } return s; },
+    // a coney dog with chili, mustard and onions
+    q => { let s = V.sky(q, '#fff0c0', '#ffcc70') + V.rays(50, 60, 14, '#fff', .3);
+      s += `<path d="M10 58 Q10 80 50 82 Q90 80 90 58Z" fill="#f0c070"/><path d="M14 60 Q16 74 50 76 Q84 74 86 60" fill="#e0a850"/><rect x="8" y="46" width="84" height="14" rx="7" fill="#b8402a"/><rect x="8" y="46" width="84" height="5" rx="2.5" fill="#d8604a"/>`;
+      s += `<path d="M14 46 Q20 34 30 42 Q38 32 48 42 Q58 32 66 42 Q76 34 86 46 Q50 54 14 46Z" fill="#7a3418"/>`; for (let i = 0; i < 16; i++) s += `<circle cx="${18 + (i * 23) % 66}" cy="${40 + (i * 7) % 6}" r="1.4" fill="#5a2008"/>`;
+      s += `<path d="M16 44 Q24 38 32 44 T48 44 T64 44 T84 44" stroke="#f8d020" stroke-width="2.4" fill="none"/>`; for (let i = 0; i < 14; i++) s += `<rect x="${18 + (i * 17) % 64}" y="${36 + (i * 5) % 6}" width="3" height="2.4" fill="#f8f8f0"/>`; return s; },
+    // a vinyl record spinning
+    q => { let s = V.glow(q, '#4a2a7a', '#1a0a2a') + V.rays(50, 50, 16, '#ff8ad0', .14);
+      s += `<circle cx="50" cy="50" r="40" fill="#141414"/>`; for (let r = 16; r < 40; r += 3) s += `<circle cx="50" cy="50" r="${r}" fill="none" stroke="#2a2a2a" stroke-width=".8"/>`;
+      s += `<path d="M30 22 A34 34 0 0 1 70 22" stroke="#6a6a7a" stroke-width="3" fill="none" opacity=".6"/><circle cx="50" cy="50" r="13" fill="#f4c43a"/><circle cx="50" cy="50" r="13" fill="none" stroke="#d81e2a" stroke-width="3"/><circle cx="50" cy="50" r="2" fill="#1a1a1a"/>`;
+      s += `<path d="M90 8 L76 46" stroke="#c8c8d0" stroke-width="3"/><rect x="72" y="44" width="8" height="6" rx="1" fill="#8a8a90"/>`; return s; },
+    // round glass towers on the riverfront
+    q => { let s = V.sky(q, '#7ab8f0', '#e8f4ff') + V.water(82, '#2a5a8a', '#c8e4f8', 3);
+      s += V.bldg(4, 46, 16, 36, '#5a7090', '#d8ecf8') + V.bldg(80, 40, 18, 42, '#4a6080', '#d8ecf8');
+      for (const [x, w, h] of [[30, 14, 52], [56, 14, 52], [44, 16, 70]]) { s += `<rect x="${x}" y="${82 - h}" width="${w}" height="${h}" fill="#3a5a7a"/><rect x="${x}" y="${82 - h}" width="${w * .4}" height="${h}" fill="#7a9ab8"/>`; for (let y = 82 - h + 3; y < 82; y += 3) s += `<path d="M${x} ${y} H${x + w}" stroke="#a8c8e0" stroke-width=".6"/>`; s += `<rect x="${x + 1}" y="${82 - h - 3}" width="${w - 2}" height="3" fill="#2a4a6a"/>`; }
+      return s; },
+    // a factory gear and wrench
+    q => { let s = V.sky(q, '#5a6a7a', '#c8d0d8') + V.rays(50, 50, 10, '#f4d84a', .2);
+      let g = ''; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g += `<rect x="46" y="10" width="8" height="12" fill="#e8a020" transform="rotate(${i * 30} 50 50)"/>`; }
+      s += g + `<circle cx="50" cy="50" r="30" fill="#e8a020"/><circle cx="50" cy="50" r="22" fill="#f8c040"/><circle cx="50" cy="50" r="10" fill="#5a6a7a"/>`; for (let i = 0; i < 6; i++) s += `<circle cx="${(50 + Math.cos(i * Math.PI / 3) * 16).toFixed(1)}" cy="${(50 + Math.sin(i * Math.PI / 3) * 16).toFixed(1)}" r="3" fill="#d89010"/>`;
+      s += `<g transform="rotate(40 50 50)"><rect x="46" y="20" width="8" height="64" rx="3" fill="#b8c0c8"/><path d="M40 14 Q40 4 50 4 Q60 4 60 14 L56 18 V12 H44 V18Z" fill="#b8c0c8"/><rect x="47.5" y="30" width="2" height="44" fill="#e8ecf0"/></g>`; return s; }
+  ]},
+  'louisville|KY': {name:'Louisville', ext:'#1a2a0a', font:"'Titan One',sans-serif", gf:'Titan One', cap:.74, letters:[
+    // a racehorse and jockey at full gallop
+    q => { let s = V.sky(q, '#7ac4f0', '#f4fae8') + V.ground(78, '#8a6a42') + `<path d="M0 74 H100" stroke="#f4f4f4" stroke-width="2"/>`; for (let x = 2; x < 100; x += 8) s += `<rect x="${x}" y="66" width="1.6" height="8" fill="#f4f4f4"/>`;
+      s += `<path d="M18 52 Q24 40 46 40 Q62 40 68 32 L74 24 Q82 22 86 28 L84 34 Q78 34 76 40 Q74 54 64 58 L70 74 L66 76 L58 62 Q46 64 36 62 L24 74 L20 72 L28 58 Q18 60 12 66 L8 64 Q12 56 18 52Z" fill="#6a3a1a"/>`;
+      s += `<path d="M70 26 Q66 30 62 36" stroke="#3a1a0a" stroke-width="3" fill="none"/><circle cx="80" cy="28" r="1.2" fill="#111"/><path d="M18 52 Q8 50 4 56" stroke="#3a1a0a" stroke-width="3" fill="none"/>`;
+      s += `<path d="M48 40 Q48 28 56 26 L60 32 Q56 38 54 40Z" fill="#d81e6a"/><circle cx="58" cy="22" r="4" fill="#f4d020"/><path d="M54 22 h8" stroke="#f4d020" stroke-width="2"/><path d="M50 40 L58 46" stroke="#f4f4f4" stroke-width="2.4"/><path d="M60 30 L72 30" stroke="#6a4a2a" stroke-width=".8"/>`; return s; },
+    // twin white spires over the grandstand
+    q => { let s = V.sky(q, '#4aa8e8', '#e8f4ff') + V.cloud(6, 22) + V.ground(84, '#3a8a3a');
+      s += `<rect x="4" y="56" width="92" height="28" fill="#f4f0e4"/>` + V.win(4, 60, 92, 22, '#2a3a5a', 4, 6, .9) + `<path d="M0 56 H100" stroke="#3a6a3a" stroke-width="3"/>`;
+      for (const x of [36, 64]) s += `<rect x="${x - 5}" y="30" width="10" height="26" fill="#fbfaf4"/><path d="M${x - 6} 30 L${x} 6 L${x + 6} 30Z" fill="#fbfaf4"/><path d="M${x} 6 L${x + 6} 30 H${x}Z" fill="#e0dcd0"/><rect x="${x - 3}" y="36" width="6" height="10" rx="3" fill="#3a6a3a"/><path d="M${x} 6 V0" stroke="#d8b040" stroke-width="1"/>`;
+      s += `<rect x="46" y="44" width="8" height="12" fill="#fbfaf4"/>`; return s; },
+    // a charred oak barrel in a rickhouse
+    q => { let s = V.sky(q, '#4a2a14', '#8a5a2a'); for (let y = 0; y < 100; y += 14) s += `<path d="M0 ${y} H100" stroke="#2a1608" stroke-width="2"/>`;
+      s += `<path d="M24 18 Q16 50 24 82 H76 Q84 50 76 18Z" fill="#a8642a"/>`; for (let x = 30; x < 76; x += 7) s += `<path d="M${x} 18 Q${x - (50 - x) * .12} 50 ${x} 82" stroke="#7a4418" stroke-width="1" fill="none"/>`;
+      for (const y of [26, 40, 60, 74]) s += `<path d="M${y === 26 || y === 74 ? 23 : 20} ${y} Q50 ${y + 3} ${y === 26 || y === 74 ? 77 : 80} ${y}" stroke="#3a3a3a" stroke-width="3" fill="none"/>`;
+      s += `<ellipse cx="50" cy="18" rx="26" ry="5" fill="#c88040"/><ellipse cx="50" cy="18" rx="20" ry="3.4" fill="#5a2a0a"/><circle cx="50" cy="50" r="3" fill="#3a1a08"/>`; return s; },
+    // a giant wooden baseball bat and ball
+    q => { let s = V.sky(q, '#7ac4f0', '#fff4d8') + V.ground(80, '#3a8a3a') + V.bldg(0, 50, 22, 30, '#a8462a', '#ffe6a8') + V.bldg(78, 44, 22, 36, '#8a3a22', '#ffe6a8');
+      s += `<path d="M44 96 L48 30 Q48 6 52 6 Q56 6 56 30 L60 96Z" fill="#d8a860"/><path d="M52 6 Q56 6 56 30 L60 96 H54 Z" fill="#b8884a"/><rect x="42" y="94" width="20" height="4" rx="2" fill="#8a5a2a"/>`;
+      s += `<circle cx="28" cy="28" r="12" fill="#fbf8f0"/><path d="M20 20 Q26 28 20 36 M36 20 Q30 28 36 36" stroke="#d81e2a" stroke-width="1" fill="none" stroke-dasharray="1.6 1.2"/>`; return s; },
+    // a paddlewheel steamboat on the Ohio River
+    q => { let s = V.sky(q, '#f8b070', '#fff0d0') + V.water(70, '#3a6a8a', '#ffd0a0', 4) + `<path d="M0 66 Q50 60 100 66 V70 H0Z" fill="#4a7a3a"/>`;
+      s += `<path d="M12 70 H84 L80 80 H16Z" fill="#fbf8f0"/><rect x="18" y="58" width="58" height="12" fill="#fbf8f0"/><rect x="26" y="48" width="42" height="10" fill="#fbf8f0"/><rect x="36" y="40" width="20" height="8" fill="#fbf8f0"/>`;
+      for (const [y, x1, x2] of [[60, 18, 76], [50, 26, 68]]) s += `<path d="M${x1} ${y + 4} H${x2}" stroke="#c82a2a" stroke-width="1.6"/>` + V.win(x1, y, x2 - x1, 6, '#2a3a5a', 4, 5, .95);
+      for (const x of [38, 54]) s += `<rect x="${x - 2}" y="18" width="4" height="22" fill="#1a1a1a"/><path d="M${x - 4} 18 h8 l-2 4 h-4z" fill="#1a1a1a"/>`; s += `<circle cx="88" cy="70" r="11" fill="#c82a2a"/><circle cx="88" cy="70" r="8" fill="none" stroke="#fbf8f0" stroke-width="1.4"/>`; for (let i = 0; i < 8; i++) s += `<path d="M88 70 l${(Math.cos(i * .785) * 11).toFixed(1)} ${(Math.sin(i * .785) * 11).toFixed(1)}" stroke="#fbf8f0" stroke-width="1.2"/>`; return s; },
+    // a silver julep cup with mint, and red roses
+    q => { let s = V.glow(q, '#f8f0e0', '#c8d8b0', .5, .4);
+      s += `<path d="M30 30 H70 L66 86 Q50 92 34 86Z" fill="#c8ccd4"/><path d="M30 30 H40 L38 88 Q35 87 34 86Z" fill="#eef0f4"/><path d="M60 30 H70 L66 86 Q63 88 60 88Z" fill="#9aa0ac"/><ellipse cx="50" cy="30" rx="20" ry="4" fill="#e0e4ea"/>`;
+      for (let i = 0; i < 9; i++) { const x = 34 + i * 4, y = 22 - (i % 3) * 4; s += `<path d="M${x} 30 Q${x - 4} ${y} ${x} ${y - 6} Q${x + 4} ${y} ${x} 30Z" fill="${i % 2 ? '#3a9a3a' : '#5ab84a'}"/>`; } s += `<path d="M58 30 L66 4" stroke="#f4f0e0" stroke-width="2"/>`;
+      for (const [x, y] of [[12, 76], [86, 70], [18, 90], [84, 90]]) s += `<circle cx="${x}" cy="${y}" r="8" fill="#c81a2a"/><path d="M${x - 4} ${y} q4 -5 8 0 q-4 4 -8 0 M${x - 2} ${y - 2} q2 -2 4 0" stroke="#8a0a18" stroke-width="1" fill="none"/>`; return s; }
+  ]},
+  'portland|OR': {name:'Portland', ext:'#0f2a1f', font:"'Dela Gothic One',sans-serif", gf:'Dela Gothic One', cap:.74, letters:[
+    // the snowy volcano over the city
+    q => { let s = V.sky(q, '#f8a8b8', '#fff0d8') + `<path d="M-4 76 L30 40 Q44 22 50 20 Q56 22 70 40 L104 76Z" fill="#7a8ab8"/><path d="M50 20 Q56 22 70 40 L74 46 Q64 42 60 48 Q56 40 50 44 Q44 38 38 46 Q34 42 28 46 L30 40 Q44 22 50 20Z" fill="#fbfaff"/>`;
+      s += V.bldg(4, 62, 12, 38, '#3a4a6a', '#ffe0a8') + V.bldg(18, 54, 14, 46, '#2a3a5a', '#ffe0a8') + V.bldg(34, 66, 12, 34, '#4a5a7a', '#ffe0a8') + V.bldg(62, 58, 14, 42, '#2a3a5a', '#ffe0a8') + V.bldg(78, 68, 18, 32, '#3a4a6a', '#ffe0a8');
+      s += `<path d="M48 100 V70 H58 V100" fill="#3a4a6a"/><path d="M53 70 L50 62 L56 62Z" fill="#3a4a6a"/>`; return s; },
+    // a full pink rose
+    q => { let s = V.sky(q, '#d8f0c8', '#a8d890');
+      for (const [x, y, r] of [[18, 80, 20], [84, 26, 30], [86, 86, -20]]) s += `<path d="M${x} ${y} q8 -12 18 -4 q-8 12 -18 4Z" fill="#3a8a3a" transform="rotate(${r} ${x} ${y})"/>`;
+      const c = ['#c8285a', '#e04a7a', '#f06a94', '#f890b0']; s += `<circle cx="50" cy="50" r="34" fill="${c[0]}"/>`; for (let k = 0; k < 4; k++) for (let i = 0; i < 6; i++) { const a = i * 60 + k * 30, r = 28 - k * 7; s += `<path d="M50 50 Q${(50 + Math.cos((a - 30) * Math.PI / 180) * r * 1.3).toFixed(1)} ${(50 + Math.sin((a - 30) * Math.PI / 180) * r * 1.3).toFixed(1)} ${(50 + Math.cos(a * Math.PI / 180) * r).toFixed(1)} ${(50 + Math.sin(a * Math.PI / 180) * r).toFixed(1)} Q${(50 + Math.cos((a + 30) * Math.PI / 180) * r * 1.3).toFixed(1)} ${(50 + Math.sin((a + 30) * Math.PI / 180) * r * 1.3).toFixed(1)} 50 50Z" fill="${c[k]}" stroke="#a81a48" stroke-width=".6"/>`; }
+      s += `<path d="M44 50 Q50 40 56 50 Q50 56 44 50Z" fill="#a81a48"/>`; return s; },
+    // a green steel bridge with gothic towers
+    q => { let s = V.sky(q, '#a8d0f0', '#f0f8ff') + `<path d="M0 60 Q30 50 60 58 T100 54 V70 H0Z" fill="#2a6a3a"/>` + V.water(68, '#3a6a8a', '#c8e4f8', 4);
+      for (const x of [26, 74]) s += `<path d="M${x - 6} 68 V20 Q${x} 10 ${x + 6} 20 V68Z" fill="#3a8a6a"/><path d="M${x - 3} 64 V24 Q${x} 18 ${x + 3} 24 V64" fill="#a8d0f0"/><path d="M${x - 7} 34 H${x + 7} M${x - 7} 48 H${x + 7}" stroke="#2a6a4a" stroke-width="2"/>`;
+      s += `<path d="M-4 22 Q12 56 26 20 Q50 64 74 20 Q88 56 104 22" stroke="#2a6a4a" stroke-width="2" fill="none"/><path d="M0 58 H100" stroke="#3a8a6a" stroke-width="3"/>`; for (let x = 4; x < 100; x += 5) s += `<path d="M${x} ${x < 26 ? 40 : x < 74 ? 30 + Math.abs(50 - x) * -0.4 + 20 : 40} V58" stroke="#2a6a4a" stroke-width=".6"/>`; return s; },
+    // a doughnut with pink frosting and sprinkles
+    q => { let s = V.glow(q, '#d8f4ff', '#7ac8e8'); for (let i = 0; i < 8; i++) s += `<circle cx="${(i * 37) % 100}" cy="${(i * 53) % 100}" r="3" fill="#fff" opacity=".4"/>`;
+      s += `<circle cx="50" cy="52" r="36" fill="#d8904a"/><circle cx="50" cy="50" r="34" fill="#e8a860"/><path d="M50 18 Q70 16 80 32 Q88 40 82 50 Q86 60 78 70 Q70 82 56 80 Q48 86 38 80 Q24 80 20 68 Q12 58 18 48 Q14 34 26 26 Q36 16 50 18Z" fill="#f47ab0"/><circle cx="50" cy="50" r="11" fill="#d8904a"/><circle cx="50" cy="50" r="9" fill="#7ac8e8"/>`;
+      const cs = ['#fff', '#ffd84a', '#4ac8f0', '#7ae07a', '#c84af0']; for (let i = 0; i < 34; i++) { const a = i * 2.4, r = 16 + (i * 7) % 16; s += `<rect x="${(50 + Math.cos(a) * r).toFixed(1)}" y="${(50 + Math.sin(a) * r).toFixed(1)}" width="4" height="1.4" rx=".7" fill="${cs[i % 5]}" transform="rotate(${i * 47} ${(50 + Math.cos(a) * r).toFixed(1)} ${(50 + Math.sin(a) * r).toFixed(1)})"/>`; }
+      s += `<path d="M28 34 Q34 26 44 24" stroke="#fff" stroke-width="2" fill="none" opacity=".5"/>`; return s; },
+    // a tall waterfall through mossy forest
+    q => { let s = V.sky(q, '#c8e0d8', '#e8f4ec') + `<path d="M0 0 H38 Q34 50 30 100 H0Z" fill="#3a5a3a"/><path d="M100 0 H62 Q66 50 70 100 H100Z" fill="#3a5a3a"/>`;
+      s += `<path d="M38 0 H62 Q60 50 66 92 H34 Q40 50 38 0Z" fill="#e8f6fc"/>`; for (let x = 40; x < 62; x += 3) s += `<path d="M${x} 0 Q${x - 1} 50 ${x - 2 + (x - 50) * .2} 92" stroke="#a8d4e8" stroke-width=".8" fill="none"/>`;
+      s += `<ellipse cx="50" cy="94" rx="24" ry="6" fill="#fff"/><path d="M38 42 Q50 36 62 42 L60 46 Q50 42 40 46Z" fill="#c8c0b0"/><path d="M40 44 Q50 40 60 44" stroke="#8a8478" stroke-width="1" fill="none"/>`;
+      for (let i = 0; i < 14; i++) { const x = i < 7 ? 2 + i * 5 : 66 + (i - 7) * 5, y = 10 + (i * 13) % 70; s += `<path d="M${x} ${y + 14} L${x + 4} ${y} L${x + 8} ${y + 14}Z" fill="#1f4a2a"/>`; } return s; },
+    // a food cart with a striped awning
+    q => { let s = V.sky(q, '#7ac4f0', '#fff4e0') + V.ground(84, '#7a7a80');
+      s += `<rect x="12" y="38" width="76" height="40" rx="4" fill="#f4c43a"/><rect x="20" y="44" width="40" height="18" fill="#3a3a4a"/><rect x="22" y="46" width="36" height="14" fill="#ffe8a8"/><rect x="18" y="62" width="44" height="4" fill="#c8c8d0"/>`;
+      for (let i = 0; i < 8; i++) s += `<path d="M${12 + i * 9.5} 30 h9.5 v8 q-4.75 4 -9.5 0z" fill="${i % 2 ? '#fff' : '#d8302a'}"/>`; s += `<rect x="66" y="46" width="16" height="10" fill="#2a8a5a"/><path d="M68 50 h12 M68 53 h8" stroke="#fff" stroke-width="1"/>`;
+      s += `<circle cx="28" cy="80" r="6" fill="#2a2a2a"/><circle cx="72" cy="80" r="6" fill="#2a2a2a"/><circle cx="28" cy="80" r="2" fill="#a8a8b0"/><circle cx="72" cy="80" r="2" fill="#a8a8b0"/><path d="M30 50 q4 -4 8 0" stroke="#d8302a" stroke-width="2" fill="none"/><circle cx="44" cy="52" r="3" fill="#8a4a2a"/>`; return s; }
+  ]},
+  'memphis|TN': {name:'Memphis', ext:'#2a0a2a', font:"'Bungee',sans-serif", gf:'Bungee', cap:.72, letters:[
+    // a neon guitar sign over a blues street
+    q => { let s = V.sky(q, '#1a0a2a', '#4a1a4a') + V.bldg(0, 40, 30, 60, '#5a2a1a', '#ffd27a') + V.bldg(70, 34, 30, 66, '#4a2a3a', '#ffb0e0') + V.ground(92, '#2a2230');
+      s += `<g transform="rotate(-20 50 54)" fill="none" stroke-width="2.6"><path d="M50 52 C36 52 36 66 42 70 C32 76 36 92 50 92 C64 92 68 76 58 70 C64 66 64 52 50 52Z" stroke="#ff4fb0"/><path d="M50 52 V18" stroke="#4ae0ff"/><rect x="46" y="10" width="8" height="10" rx="2" stroke="#4ae0ff"/><circle cx="50" cy="72" r="5" stroke="#ffd84a"/></g>`;
+      s += `<circle cx="50" cy="54" r="40" fill="#ff4fb0" opacity=".08"/>`; return s; },
+    // a rack of glazed barbecue ribs
+    q => { let s = V.sky(q, '#f4e0c0', '#e8c090'); for (let i = 0; i < 100; i += 10) s += `<path d="M${i} 0 V100 M0 ${i} H100" stroke="#c83a2a" stroke-width="3" opacity=".2"/>`;
+      s += `<ellipse cx="50" cy="60" rx="46" ry="30" fill="#f4f0e8"/><path d="M10 52 Q12 36 30 36 H76 Q92 38 90 56 Q88 74 70 76 H28 Q8 74 10 52Z" fill="#7a2a10"/><path d="M14 52 Q16 40 30 40 H76 Q88 42 86 54" stroke="#b8481e" stroke-width="5" fill="none"/>`;
+      for (let x = 22; x < 84; x += 10) s += `<path d="M${x} 38 V76" stroke="#4a1808" stroke-width="2"/><rect x="${x - 2}" y="30" width="4" height="9" rx="2" fill="#f4e8d0"/>`; for (let i = 0; i < 12; i++) s += `<circle cx="${18 + (i * 29) % 66}" cy="${46 + (i * 13) % 24}" r="1" fill="#e8b878"/>`; return s; },
+    // a glass pyramid by the Mississippi
+    q => { let s = V.sky(q, '#f8906a', '#ffe0b0') + V.sun(20, 30, 8) + V.water(76, '#4a6a8a', '#ffd0a8', 4);
+      s += `<path d="M14 76 L56 16 L98 76Z" fill="#a8b8d0"/><path d="M56 16 L98 76 H56Z" fill="#7a8aa8"/>`; for (let k = 1; k < 6; k++) { const y = 16 + k * 10, w = k * 7; s += `<path d="M${56 - w} ${y} H${56 + w}" stroke="#d8e4f0" stroke-width=".7"/>`; } for (let k = -3; k <= 3; k++) s += `<path d="M56 16 L${56 + k * 13} 76" stroke="#d8e4f0" stroke-width=".7"/>`;
+      s += `<path d="M56 16 L58 10 L54 10Z" fill="#c8d0e0"/>`; return s; },
+    // a paddle steamer on the big river with a cotton field
+    q => { let s = V.sky(q, '#8ac8f0', '#fff4e0') + `<path d="M0 50 Q50 44 100 50 V58 H0Z" fill="#4a8a3a"/>` + V.water(58, '#5a7a8a', '#d0e4ec', 3) + V.ground(84, '#6a8a3a');
+      for (let i = 0; i < 24; i++) s += `<circle cx="${(i * 17) % 100 + 2}" cy="${88 + (i * 7) % 10}" r="2.4" fill="#fff"/><path d="M${(i * 17) % 100 + 2} ${91 + (i * 7) % 10} v3" stroke="#4a3a1a" stroke-width=".8"/>`;
+      s += `<path d="M22 70 H74 L70 78 H26Z" fill="#fbf8f0"/><rect x="28" y="60" width="40" height="10" fill="#fbf8f0"/>` + V.win(28, 60, 40, 8, '#2a3a5a', 4, 5, .95) + `<rect x="40" y="52" width="16" height="8" fill="#fbf8f0"/><rect x="42" y="36" width="3" height="16" fill="#1a1a1a"/><rect x="51" y="36" width="3" height="16" fill="#1a1a1a"/><circle cx="78" cy="70" r="8" fill="#c82a2a"/>`; for (let i = 0; i < 6; i++) s += `<path d="M78 70 l${(Math.cos(i * 1.05) * 8).toFixed(1)} ${(Math.sin(i * 1.05) * 8).toFixed(1)}" stroke="#fbf8f0" stroke-width="1"/>`; return s; },
+    // a gold saxophone with notes
+    q => { let s = V.glow(q, '#3a2a7a', '#120a2a', .5, .5) + V.rays(50, 50, 12, '#4ae0ff', .12);
+      s += `<path d="M44 8 L48 8 L50 56 Q50 84 66 84 Q80 84 80 68 L78 58 L90 50 L94 56 L86 62 L88 70 Q88 92 66 92 Q42 92 42 60Z" fill="#e8b020"/><path d="M45 10 L46 60 Q46 86 64 88" stroke="#ffe080" stroke-width="2" fill="none"/>`;
+      s += `<path d="M44 8 L36 4 L38 0 L48 6Z" fill="#2a2a2a"/>`; for (let y = 22; y < 66; y += 8) s += `<circle cx="${y < 50 ? 49 : 50}" cy="${y}" r="2.6" fill="#c89010" stroke="#fff4c0" stroke-width=".8"/>`;
+      s += `<path d="M18 30 v-12 l8 -2 v12" stroke="#fff" stroke-width="1.6" fill="none"/><circle cx="16" cy="30" r="2.4" fill="#fff"/><circle cx="24" cy="28" r="2.4" fill="#fff"/><path d="M74 22 v-12" stroke="#ff8ad0" stroke-width="1.6"/><circle cx="72" cy="22" r="2.4" fill="#ff8ad0"/>`; return s; },
+    // ducks marching on a red carpet
+    q => { let s = V.sky(q, '#f4e8d0', '#e8d4b0'); s += `<path d="M0 70 H100 V86 H0Z" fill="#c81e2a"/><path d="M0 70 H100 M0 86 H100" stroke="#d8b040" stroke-width="1.6"/>`; for (let x = 4; x < 100; x += 20) s += `<path d="M${x} 20 v40" stroke="#d8b040" stroke-width="2"/>`;
+      for (let i = 0; i < 4; i++) { const x = 12 + i * 22, y = 72; s += `<ellipse cx="${x}" cy="${y - 8}" rx="9" ry="7" fill="#8a6a42"/><path d="M${x - 8} ${y - 10} q-4 -4 -4 2z" fill="#6a4a2a"/><circle cx="${x + 7}" cy="${y - 18}" r="5" fill="${i ? '#8a6a42' : '#2a7a4a'}"/><path d="M${x + 11} ${y - 18} l5 1 l-5 2z" fill="#f0a020"/><circle cx="${x + 8}" cy="${y - 19}" r=".9" fill="#111"/><path d="M${x + 4} ${y - 14} h6" stroke="#fff" stroke-width="1"/><path d="M${x - 2} ${y - 2} v4 h-2 M${x + 2} ${y - 2} v4 h2" stroke="#f0a020" stroke-width="1.4" fill="none"/>`; } return s; }
+  ]},
+  'baltimore|MD': {name:'Baltimore', ext:'#1a1a2a', font:"'Archivo Black',sans-serif", gf:'Archivo Black', cap:.72, letters:[
+    // a steamed blue crab dusted with spice
+    q => { let s = V.sky(q, '#f4ead8', '#e8d8b8'); for (let i = 0; i < 100; i += 6) s += `<path d="M${i} 0 V100" stroke="#a8946a" stroke-width=".6" opacity=".5"/>`;
+      s += `<g fill="#d8401a">`; for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) s += `<path d="M${50 + sd * 22} ${54 + i * 6} q${sd * 12} ${4 + i * 4} ${sd * 20} ${12 + i * 3}" stroke="#d8401a" stroke-width="3" fill="none"/>`;
+      s += `<path d="M28 48 Q18 34 20 22 L14 18 Q14 8 24 10 Q30 14 26 22 Q30 32 34 42Z"/><path d="M72 48 Q82 34 80 22 L86 18 Q86 8 76 10 Q70 14 74 22 Q70 32 66 42Z"/><path d="M14 50 Q30 36 50 36 Q70 36 86 50 L80 56 Q50 72 20 56Z"/></g>`;
+      s += `<path d="M18 50 Q50 40 82 50" stroke="#f06a3a" stroke-width="3" fill="none"/><circle cx="44" cy="42" r="1.8" fill="#111"/><circle cx="56" cy="42" r="1.8" fill="#111"/>`; for (let i = 0; i < 40; i++) s += `<circle cx="${18 + (i * 29) % 66}" cy="${40 + (i * 13) % 20}" r=".8" fill="#8a2a08"/>`; return s; },
+    // a tall ship moored in the harbor
+    q => { let s = V.sky(q, '#8ac4f0', '#fff0dc') + V.bldg(0, 44, 20, 40, '#8a6a5a', '#ffe0a8') + V.bldg(80, 36, 20, 48, '#6a5a6a', '#ffe0a8') + V.water(80, '#2a5a7a', '#c8e4f8', 4);
+      s += `<path d="M14 72 H86 L80 84 H20Z" fill="#2a2a2a"/><path d="M16 76 H84" stroke="#f4f0e4" stroke-width="2.4"/>`; for (let x = 22; x < 80; x += 7) s += `<rect x="${x}" y="75" width="2.4" height="2" fill="#2a2a2a"/>`;
+      for (const [x, h] of [[34, 56], [54, 62], [72, 44]]) { s += `<path d="M${x} 72 V${72 - h}" stroke="#5a3a1a" stroke-width="1.6"/>`; for (let k = 0; k < 4; k++) s += `<path d="M${x - 10 + k} ${72 - h + 6 + k * 12} H${x + 10 - k}" stroke="#5a3a1a" stroke-width="1"/>`; }
+      s += `<path d="M14 72 L34 16 M54 10 L86 72 M34 16 L54 10" stroke="#5a3a1a" stroke-width=".6"/>`; return s; },
+    // painted rowhouses with white marble steps
+    q => { let s = V.sky(q, '#9ac8ec', '#fff4e4');
+      const cols = ['#c8482a', '#4a7ab0', '#e8c04a', '#6aa86a']; for (let i = 0; i < 4; i++) { const x = i * 25; s += `<rect x="${x}" y="18" width="25" height="82" fill="${cols[i]}"/><rect x="${x}" y="14" width="25" height="5" fill="#2a2a2a"/>`; for (const y of [26, 50]) s += `<rect x="${x + 4}" y="${y}" width="7" height="12" fill="#2a3a4a"/><rect x="${x + 14}" y="${y}" width="7" height="12" fill="#2a3a4a"/><rect x="${x + 3}" y="${y - 2}" width="9" height="2" fill="#f4f0e4"/><rect x="${x + 13}" y="${y - 2}" width="9" height="2" fill="#f4f0e4"/>`;
+        s += `<rect x="${x + 8}" y="72" width="9" height="16" fill="#3a2a1a"/><rect x="${x + 6}" y="88" width="13" height="3" fill="#fbfaf4"/><rect x="${x + 5}" y="91" width="15" height="3" fill="#eeece4"/><rect x="${x + 4}" y="94" width="17" height="3" fill="#fbfaf4"/>`; }
+      s += `<rect y="97" width="100" height="3" fill="#8a8a8a"/>`; return s; },
+    // a star-shaped fort with a huge flag
+    q => { let s = V.sky(q, '#4a90d8', '#e8f4ff') + V.water(70, '#2a5a8a', '#a8d0f0', 4);
+      s += `<path d="M10 72 L30 62 L50 66 L70 62 L90 72 L70 80 L50 76 L30 80Z" fill="#5a8a3a"/><path d="M18 70 L32 64 L50 68 L68 64 L82 70 L68 76 L50 72 L32 76Z" fill="#c8a878"/><path d="M50 68 V12" stroke="#6a6a6a" stroke-width="1.4"/>`;
+      s += `<g transform="translate(51 12)"><rect width="40" height="26" fill="#fff"/>`; for (let k = 0; k < 7; k++) s += `<rect y="${k * 3.7}" width="40" height="1.85" fill="#c8102e"/>`; s += `<rect width="17" height="13" fill="#1a2a6a"/>`; for (let k = 0; k < 9; k++) s += `<circle cx="${2.5 + (k % 3) * 6}" cy="${2.5 + Math.floor(k / 3) * 4}" r=".9" fill="#fff"/>`; return s + '</g>'; },
+    // an orange-and-black oriole on a branch
+    q => { let s = V.sky(q, '#bfe4f8', '#f0fae8') + `<path d="M0 74 Q40 66 100 78" stroke="#5a3a1a" stroke-width="4" fill="none"/>`; for (const [x, y] of [[14, 70], [80, 76], [92, 70]]) s += `<path d="M${x} ${y} q6 -10 14 -6 q-6 10 -14 6z" fill="#4a9a3a"/>`;
+      s += `<path d="M28 60 Q30 40 50 38 Q68 38 72 52 Q70 68 52 72 Q36 74 28 60Z" fill="#f08a1a"/><path d="M50 38 Q66 36 72 52 L56 50 Q48 42 50 38Z" fill="#1a1a1a"/><circle cx="66" cy="36" r="9" fill="#1a1a1a"/><path d="M74 36 L84 38 L74 40Z" fill="#8a8a8a"/><circle cx="68" cy="34" r="1.4" fill="#fff"/>`;
+      s += `<path d="M30 56 L10 66 L14 70 L32 62Z" fill="#1a1a1a"/><path d="M40 48 Q52 50 58 58" stroke="#fff" stroke-width="1.6" fill="none"/><path d="M44 72 v4 M54 72 v4" stroke="#5a5a5a" stroke-width="1.4"/>`; return s; },
+    // a screwpile lighthouse on stilts
+    q => { let s = V.sky(q, '#f8a87a', '#fff0d8') + V.water(70, '#3a6a8a', '#ffd8b8', 5);
+      s += `<path d="M30 70 L36 54 H64 L70 70" stroke="#6a6a6a" stroke-width="2" fill="none"/><path d="M40 70 L42 54 M60 70 L58 54" stroke="#6a6a6a" stroke-width="1.6"/><path d="M26 54 H74 V46 H26Z" fill="#c8302a"/><path d="M30 46 L50 30 L70 46Z" fill="#c8302a"/><rect x="34" y="40" width="32" height="10" fill="#fbf8f0"/>` + V.win(34, 40, 32, 10, '#3a4a5a', 6, 6, .95);
+      s += `<rect x="44" y="22" width="12" height="10" fill="#fbf8f0"/><rect x="46" y="24" width="8" height="6" fill="#ffe066"/><path d="M42 22 L50 14 L58 22Z" fill="#2a2a2a"/>` + V.rays(50, 27, 8, '#fff6c0', .35, 40); return s; }
+  ]},
+  'milwaukee|WI': {name:'Milwaukee', ext:'#0a1a3a', font:"'Rubik Mono One',sans-serif", gf:'Rubik Mono One', cap:.7, letters:[
+    // a white winged museum roof on the lakefront
+    q => { let s = V.sky(q, '#5ab0ec', '#e8f6ff') + V.water(74, '#2a6aa8', '#c8e4f8', 4);
+      s += `<path d="M14 74 H86 L80 64 H20Z" fill="#f4f4f8"/><path d="M30 64 Q40 52 50 50 Q60 52 70 64Z" fill="#e8ecf4"/><path d="M50 50 V20" stroke="#e8ecf4" stroke-width="2"/>`;
+      for (let i = 0; i < 12; i++) { s += `<path d="M50 ${36 + i * 1.4} L${(8 + i * 1.6).toFixed(1)} ${(12 + i * 3.6).toFixed(1)}" stroke="#fbfcff" stroke-width="1.6"/><path d="M50 ${36 + i * 1.4} L${(92 - i * 1.6).toFixed(1)} ${(12 + i * 3.6).toFixed(1)}" stroke="#fbfcff" stroke-width="1.6"/>`; }
+      s += `<path d="M2 74 H98" stroke="#c8d0dc" stroke-width="1.4"/>` + V.bird(20, 60, .7) + V.bird(82, 56, .6); return s; },
+    // a wedge of holey cheese
+    q => { let s = V.glow(q, '#e8f4ff', '#8ac4e8'); for (let i = 0; i < 100; i += 10) s += `<path d="M${i} 0 V100 M0 ${i} H100" stroke="#fff" stroke-width="2.4" opacity=".4"/>`;
+      s += `<path d="M8 64 L70 22 Q84 26 92 40 V82 H8Z" fill="#f8c838"/><path d="M8 64 L70 22 Q84 26 92 40 L30 74Z" fill="#ffe070"/><path d="M8 64 L30 74 V96 L8 82Z" fill="#e8a820"/><path d="M30 74 L92 40 V82 L30 96Z" fill="#f4b828"/>`;
+      for (const [x, y, r] of [[50, 66, 5], [70, 58, 4], [40, 80, 3.4], [80, 70, 3], [62, 78, 2.4], [18, 78, 3]]) s += `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.2}" fill="#d89818"/>`; for (const [x, y] of [[44, 48], [64, 38]]) s += `<ellipse cx="${x}" cy="${y}" rx="4" ry="2" fill="#e8b028"/>`; return s; },
+    // a big touring motorcycle with chrome
+    q => { let s = V.sky(q, '#f8a05a', '#ffe8c0') + V.sun(78, 30, 10) + V.ground(78, '#5a5a62');
+      for (const x of [22, 78]) s += `<circle cx="${x}" cy="72" r="14" fill="#1a1a1a"/><circle cx="${x}" cy="72" r="9" fill="#c8c8d0"/><circle cx="${x}" cy="72" r="3" fill="#6a6a70"/>`;
+      s += `<path d="M22 72 L40 52 H62 L78 72" stroke="#c8c8d0" stroke-width="3" fill="none"/><path d="M36 50 Q42 38 58 40 Q66 42 64 52 H38Z" fill="#1a1a1a"/><path d="M40 48 Q46 42 58 44" stroke="#e8a020" stroke-width="2.4" fill="none"/><path d="M62 40 L72 34 L76 36" stroke="#c8c8d0" stroke-width="2.4" fill="none"/>`;
+      s += `<rect x="40" y="56" width="16" height="12" rx="3" fill="#8a8a90"/><path d="M42 60 h12 M42 64 h12" stroke="#c8c8d0" stroke-width="1"/><path d="M28 70 Q40 74 56 70 H66" stroke="#e8e8f0" stroke-width="2.4" fill="none"/><path d="M20 52 Q24 48 34 50" stroke="#1a1a1a" stroke-width="5" fill="none"/>`; return s; },
+    // a bratwurst in a bun with mustard and kraut
+    q => { let s = V.sky(q, '#3a8a3a', '#2a6a2a'); for (let i = 0; i < 100; i += 10) s += `<path d="M${i} 0 V100" stroke="#fff" stroke-width="5" opacity=".12"/>`;
+      s += `<g transform="rotate(-14 50 54)"><path d="M8 56 Q8 76 50 78 Q92 76 92 56Z" fill="#e8b870"/><rect x="6" y="42" width="88" height="16" rx="8" fill="#9a5a2a"/><rect x="6" y="42" width="88" height="5" rx="2.5" fill="#b8784a"/>`; for (let x = 16; x < 90; x += 12) s += `<path d="M${x} 44 l4 10" stroke="#5a2a0a" stroke-width="1.6"/>`;
+      s += `<path d="M14 46 Q24 40 34 46 T54 46 T74 46 T88 46" stroke="#f8d020" stroke-width="2.4" fill="none"/>`; for (let i = 0; i < 18; i++) s += `<path d="M${16 + (i * 13) % 70} ${38 + (i * 5) % 6} q3 -2 6 0" stroke="#f0e8b0" stroke-width="1.2" fill="none"/>`; return s + '</g>'; },
+    // a sailboat on the big lake with a lighthouse
+    q => { let s = V.sky(q, '#7ac4f4', '#f4faff') + V.cloud(8, 20, 1.2) + V.water(66, '#1a6aa8', '#c8e8f8', 5);
+      s += `<path d="M30 66 L50 10 L50 66Z" fill="#fbfcff"/><path d="M52 18 L52 66 L72 66Z" fill="#e8ecf4"/><path d="M50 10 V70" stroke="#5a3a1a" stroke-width="1.4"/><path d="M26 70 H76 L70 78 H32Z" fill="#c82a2a"/>`;
+      s += `<rect x="84" y="40" width="8" height="28" fill="#c82a2a"/><rect x="83" y="36" width="10" height="5" fill="#2a2a2a"/><rect x="85" y="37" width="6" height="3" fill="#ffe066"/><rect x="80" y="66" width="16" height="4" fill="#8a8a8a"/>`; return s; },
+    // a stein of amber beer with foam
+    q => { let s = V.glow(q, '#fff0c8', '#e8a040') + V.rays(50, 50, 12, '#fff', .2);
+      s += `<path d="M24 26 H68 V90 Q68 94 64 94 H28 Q24 94 24 90Z" fill="#f0a020"/><path d="M28 30 H34 V88 H28Z" fill="#ffd060" opacity=".7"/><path d="M68 36 H80 Q88 36 88 46 V66 Q88 76 80 76 H68 V68 H78 Q80 68 80 66 V46 Q80 44 78 44 H68Z" fill="#e8ecf0"/>`;
+      s += `<path d="M20 28 Q20 14 32 16 Q36 6 48 10 Q58 4 66 12 Q76 12 74 26 Q72 32 64 30 H24 Q20 32 20 28Z" fill="#fffdf4"/><path d="M24 30 Q26 40 30 34 Q34 42 38 32" fill="#fffdf4"/>`; for (let i = 0; i < 12; i++) s += `<circle cx="${32 + (i * 17) % 30}" cy="${44 + (i * 13) % 40}" r="1" fill="#fff4c0"/>`;
+      s += `<path d="M24 26 H68 V90 Q68 94 64 94 H28 Q24 94 24 90Z" stroke="#e8ecf0" stroke-width="2.4" fill="none"/>`; return s; }
+  ]},
+  'albuquerque|NM': {name:'Albuquerque', ext:'#3a1a2a', font:"'Lilita One',sans-serif", gf:'Lilita One', cap:.72, letters:[
+    // hot air balloons rising at dawn
+    q => { let s = V.sky(q, '#4a8ae0', '#ffd8a8') + `<path d="M-4 86 L20 70 L40 78 L64 62 L104 80 V100 H-4Z" fill="#8a5a7a"/>`;
+      const bal = (x, y, k, a, b) => { let t = `<path d="M${x} ${y - 16 * k} C${x - 14 * k} ${y - 16 * k} ${x - 14 * k} ${y + 4 * k} ${x - 4 * k} ${y + 10 * k} H${x + 4 * k} C${x + 14 * k} ${y + 4 * k} ${x + 14 * k} ${y - 16 * k} ${x} ${y - 16 * k}Z" fill="${a}"/>`; for (const d of [-6, 0, 6]) t += `<path d="M${x} ${y - 16 * k} Q${x + d * k * 1.4} ${y - 4 * k} ${x + d * k * .5} ${y + 10 * k}" stroke="${b}" stroke-width="${2.4 * k}" fill="none"/>`; return t + `<rect x="${x - 3 * k}" y="${y + 13 * k}" width="${6 * k}" height="${4 * k}" fill="#7a4a2a"/><path d="M${x - 4 * k} ${y + 10 * k} L${x - 3 * k} ${y + 13 * k} M${x + 4 * k} ${y + 10 * k} L${x + 3 * k} ${y + 13 * k}" stroke="#5a3a1a" stroke-width=".6"/>`; };
+      s += bal(50, 40, 1.7, '#e8302a', '#ffd84a') + bal(16, 28, .8, '#2a8ae0', '#fff') + bal(82, 52, 1, '#4ab84a', '#ffd84a') + bal(84, 16, .55, '#e84ab0', '#fff'); return s; },
+    // pink granite mountains at sunset over the city lights
+    q => { let s = V.sky(q, '#3a3a8a', '#f8a07a') + `<path d="M-4 70 L10 50 L22 54 L34 30 L46 36 L58 20 L72 34 L84 28 L104 48 V80 H-4Z" fill="#e8708a"/><path d="M58 20 L72 34 L64 70 Z M34 30 L46 36 L40 70Z" fill="#c8506a"/>`;
+      s += `<path d="M-4 72 Q50 64 104 72 V100 H-4Z" fill="#2a2a4a"/>`; for (let i = 0; i < 60; i++) s += `<circle cx="${(i * 31) % 100}" cy="${76 + (i * 7) % 22}" r=".8" fill="${i % 3 ? '#ffd27a' : '#fff'}"/>`; s += V.star(16, 14, 1.4, '#fff') + V.star(86, 10, 1.2, '#fff'); return s; },
+    // an aerial tram car climbing its cables
+    q => { let s = V.sky(q, '#5ab4f0', '#fff0dc') + `<path d="M-4 100 V70 L30 40 L60 8 L104 0 V100Z" fill="#b8848a"/><path d="M60 8 L104 0 V100 H70Z" fill="#9a6a72"/>`;
+      s += `<path d="M0 90 L100 6 M0 96 L100 12" stroke="#2a2a2a" stroke-width=".8"/><path d="M48 50 V56" stroke="#2a2a2a" stroke-width="1.6"/><rect x="34" y="56" width="30" height="20" rx="3" fill="#e8302a"/><rect x="38" y="60" width="22" height="8" fill="#bfe4f4"/><path d="M34 70 H64" stroke="#fbfaf4" stroke-width="1.6"/><circle cx="46" cy="50" r="2" fill="#5a5a5a"/><circle cx="52" cy="46" r="2" fill="#5a5a5a"/>`; for (const x of [10, 22, 80, 90]) s += `<path d="M${x} 100 L${x + 4} 88 L${x + 8} 100Z" fill="#2a5a2a"/>`; return s; },
+    // an adobe church with twin towers in the old plaza
+    q => { let s = V.sky(q, '#3aa0f0', '#fff4dc') + V.ground(84, '#c89a68');
+      s += `<rect x="20" y="44" width="60" height="40" fill="#e8c8a0"/><path d="M20 44 Q50 36 80 44" fill="#e8c8a0"/>`; for (const x of [16, 72]) s += `<rect x="${x}" y="24" width="12" height="60" fill="#f0d4ae"/><rect x="${x - 1}" y="22" width="14" height="4" fill="#d8b48a"/><rect x="${x + 3}" y="30" width="6" height="10" rx="3" fill="#5a3a2a"/><path d="M${x + 6} 22 V12 M${x + 3} 15 H${x + 9}" stroke="#5a3a2a" stroke-width="1.4"/>`;
+      s += `<path d="M42 84 V62 Q50 54 58 62 V84Z" fill="#6a3a1a"/><circle cx="50" cy="52" r="4" fill="#5a3a2a"/>`; for (let x = 0; x < 100; x += 6) s += `<circle cx="${x}" cy="84" r="1.6" fill="#c84a2a"/>`; return s; },
+    // a neon motel sign on the old highway
+    q => { let s = V.sky(q, '#1a1a4a', '#e8704a') + V.ground(82, '#3a3a3a') + `<path d="M0 90 H100" stroke="#f4d84a" stroke-width="1.4" stroke-dasharray="8 6"/>`;
+      s += `<rect x="44" y="50" width="4" height="32" fill="#8a8a90"/><path d="M14 14 H74 L66 50 H22Z" fill="#1a3a5a" stroke="#4ae0ff" stroke-width="2"/><text x="44" y="38" text-anchor="middle" font-family="'Lilita One',sans-serif" font-size="16" fill="#ff4f7a">MOTEL</text>`;
+      s += `<path d="M70 14 Q90 8 92 26 Q84 22 76 30" stroke="#ffd84a" stroke-width="2.4" fill="none"/>` + V.star(90, 8, 4, '#ffd84a') + `<rect x="58" y="54" width="20" height="8" rx="1.6" fill="#1a1a1a" stroke="#7aff7a" stroke-width="1.4"/><path d="M61 58 h14" stroke="#7aff7a" stroke-width="1.4" stroke-dasharray="2 1.4"/>`; return s; },
+    // roasted green chile peppers
+    q => { let s = V.glow(q, '#fff0c0', '#e8903a') + V.rays(50, 50, 14, '#fff8dc', .3);
+      for (const [x, y, r, c] of [[30, 50, -30, '#3a8a2a'], [56, 46, 10, '#4aa032'], [44, 64, -60, '#2e7a24'], [70, 62, 40, '#3a8a2a']]) s += `<g transform="rotate(${r} ${x} ${y})"><path d="M${x - 4} ${y - 22} Q${x + 8} ${y - 20} ${x + 6} ${y} Q${x + 4} ${y + 18} ${x - 2} ${y + 26} Q${x - 8} ${y + 10} ${x - 8} ${y - 8} Q${x - 9} ${y - 20} ${x - 4} ${y - 22}Z" fill="${c}"/><path d="M${x - 4} ${y - 16} Q${x - 4} ${y} ${x - 2} ${y + 14}" stroke="#8ad06a" stroke-width="2" fill="none" opacity=".7"/><path d="M${x - 2} ${y - 22} q-2 -6 4 -8" stroke="#5a7a2a" stroke-width="2.4" fill="none"/><path d="M${x + 2} ${y - 8} q2 4 0 8" stroke="#1a3a10" stroke-width="1.4" fill="none" opacity=".6"/></g>`; return s; }
+  ]},
+  'fresno|CA': {name:'Fresno', ext:'#2a1a3a', font:"'Luckiest Guy',sans-serif", gf:'Luckiest Guy', cap:.74, letters:[
+    // a cluster of purple grapes on the vine
+    q => { let s = V.sky(q, '#b8e0f8', '#f4f8e0') ; for (let x = 0; x < 100; x += 20) s += `<path d="M${x} 100 V70" stroke="#6a4a2a" stroke-width="2"/>`; s += `<path d="M0 24 H100" stroke="#6a4a2a" stroke-width="3"/>`;
+      s += `<path d="M30 14 Q14 10 10 26 Q22 22 26 32 Q30 20 42 24 Q40 12 30 14Z" fill="#4a9a3a"/><path d="M70 16 Q86 12 90 28 Q78 24 74 34 Q70 22 58 26 Q60 14 70 16Z" fill="#3a8a2e"/><path d="M50 24 V34" stroke="#6a4a2a" stroke-width="2"/>`;
+      const rows = [[6, 36], [6, 44], [5, 52], [5, 60], [4, 68], [3, 76], [2, 84]]; for (const [n, y] of rows) for (let i = 0; i < n; i++) { const x = 50 + (i - (n - 1) / 2) * 8.4; s += `<circle cx="${x}" cy="${y}" r="5" fill="${(i + y) % 3 ? '#6a2a8a' : '#7a3a9a'}"/><circle cx="${x - 1.6}" cy="${y - 1.6}" r="1.4" fill="#b88ad0"/>`; } return s; },
+    // a giant sequoia trunk in the forest
+    q => { let s = V.sky(q, '#bfe4c8', '#f4fae8') + `<path d="M0 0 H20 V100 H0Z M80 0 H100 V100 H80Z" fill="#2a5a32"/>`;
+      s += `<path d="M30 100 Q34 60 36 0 H64 Q66 60 70 100Z" fill="#b8502a"/>`; for (let x = 38; x < 64; x += 4) s += `<path d="M${x} 0 Q${x - 1} 50 ${x - (50 - x) * .3} 100" stroke="#8a3618" stroke-width="1.4" fill="none"/>`;
+      s += `<path d="M26 100 Q30 92 34 90 M74 100 Q70 92 66 90" stroke="#8a3618" stroke-width="4" fill="none"/><path d="M0 10 Q20 4 40 12 M60 6 Q80 2 100 12" stroke="#2a5a32" stroke-width="10" fill="none"/>`; for (const x of [6, 88]) s += `<path d="M${x - 6} 100 L${x} 70 L${x + 6} 100Z" fill="#1f4a28"/>`; s += `<rect x="40" y="86" width="2" height="8" fill="#2a2a2a"/><circle cx="41" cy="84" r="1.6" fill="#e8b890"/>`; return s; },
+    // a granite dome above a valley of pines
+    q => { let s = V.sky(q, '#5ab0f0', '#eef8ff') + V.cloud(8, 18) ;
+      s += `<path d="M10 80 L22 40 Q30 18 52 16 Q66 18 70 30 L72 80Z" fill="#b8b8c0"/><path d="M70 30 Q72 50 72 80 H62 Q66 50 70 30Z" fill="#8a8a96"/><path d="M30 30 Q34 50 30 70 M46 20 Q50 40 46 70" stroke="#d8d8e0" stroke-width="1.2" fill="none"/><path d="M72 40 L100 54 V80 H70Z" fill="#9a9aa6"/>`;
+      for (let x = -2; x < 104; x += 6) s += `<path d="M${x} 100 L${x + 4} ${78 + (x * 7) % 10} L${x + 8} 100Z" fill="${x % 12 ? '#2a5a32' : '#1f4a28'}"/>`; return s; },
+    // pink almond blossoms in an orchard
+    q => { let s = V.sky(q, '#a8d8f8', '#fff4f8') + V.ground(74, '#8ac86a');
+      for (const x of [18, 50, 82]) { s += `<path d="M${x} 90 V58 M${x} 66 L${x - 8} 52 M${x} 62 L${x + 8} 50" stroke="#5a3a2a" stroke-width="2.4"/><circle cx="${x}" cy="44" r="16" fill="#fbe0ec"/>`; for (let i = 0; i < 10; i++) s += V.flower(x - 12 + (i * 7) % 24, 34 + (i * 5) % 20, 2, '#fff', '#e84a8a', 5) + `<circle cx="${x - 12 + (i * 7) % 24}" cy="${34 + (i * 5) % 20}" r=".8" fill="#e84a8a"/>`; }
+      for (let i = 0; i < 14; i++) s += `<ellipse cx="${(i * 23) % 100}" cy="${78 + (i * 11) % 20}" rx="1.4" ry=".9" fill="#fff"/>`; return s; },
+    // a red tractor in a furrowed field
+    q => { let s = V.sky(q, '#7ac4f0', '#fff4d8') + V.sun(80, 18, 7) + V.ground(66, '#a87a48'); for (let y = 70; y < 100; y += 5) s += `<path d="M0 ${y} Q50 ${y - 3} 100 ${y}" stroke="#8a5a32" stroke-width="1.6" fill="none"/>`;
+      s += `<rect x="20" y="48" width="36" height="16" fill="#d8302a"/><rect x="48" y="30" width="20" height="24" fill="#d8302a"/><rect x="51" y="33" width="14" height="10" fill="#bfe4f4"/><rect x="28" y="38" width="3" height="10" fill="#3a3a3a"/>`;
+      s += `<circle cx="62" cy="66" r="14" fill="#2a2a2a"/><circle cx="62" cy="66" r="7" fill="#f4c43a"/><circle cx="26" cy="70" r="8" fill="#2a2a2a"/><circle cx="26" cy="70" r="4" fill="#f4c43a"/>`; for (let i = 0; i < 8; i++) s += `<path d="M62 66 l${(Math.cos(i * .785) * 13).toFixed(1)} ${(Math.sin(i * .785) * 13).toFixed(1)}" stroke="#4a4a4a" stroke-width="1"/>`; return s; },
+    // golden peaches with leaves
+    q => { let s = V.glow(q, '#fff8e0', '#f8c890');
+      for (const [x, y, r] of [[34, 58, 22], [66, 64, 20]]) s += `<circle cx="${x}" cy="${y}" r="${r}" fill="#f8a040"/><path d="M${x} ${y - r} Q${x + r} ${y - r} ${x + r} ${y} Q${x + r * .6} ${y + r * .6} ${x} ${y + r * .4}Z" fill="#e85a3a" opacity=".7"/><path d="M${x} ${y - r + 2} Q${x - 6} ${y} ${x - 2} ${y + r - 4}" stroke="#d8602a" stroke-width="1.4" fill="none"/><circle cx="${x - r * .4}" cy="${y - r * .3}" r="${r * .2}" fill="#ffd8a0" opacity=".6"/>`;
+      s += `<path d="M34 36 Q40 24 52 22 Q48 34 34 36Z" fill="#4a9a3a"/><path d="M34 36 Q24 26 16 28 Q22 38 34 36Z" fill="#3a8a2e"/><path d="M34 36 q2 -6 0 -10" stroke="#5a3a1a" stroke-width="1.6" fill="none"/><path d="M66 44 Q74 34 84 36 Q78 46 66 44Z" fill="#4a9a3a"/>`; return s; }
+  ]},
+  'sacramento|CA': {name:'Sacramento', ext:'#2a1a0a', font:"'Alfa Slab One',serif", gf:'Alfa Slab One', cap:.72, letters:[
+    // the domed state capitol among palms
+    q => { let s = V.sky(q, '#6ab4ec', '#f4f8ff') + V.ground(84, '#4a8a3a');
+      s += `<rect x="12" y="60" width="76" height="24" fill="#f4f0e4"/>` + V.win(12, 62, 76, 20, '#b8b4a8', 5, 6, .9) + `<rect x="36" y="50" width="28" height="10" fill="#f4f0e4"/>`; for (let x = 38; x < 62; x += 4) s += `<rect x="${x}" y="50" width="1.6" height="10" fill="#d8d4c8"/>`;
+      s += `<rect x="40" y="38" width="20" height="12" fill="#f4f0e4"/><path d="M40 38 Q50 22 60 38Z" fill="#e8c84a"/><rect x="47" y="18" width="6" height="8" fill="#f4f0e4"/><path d="M47 18 Q50 12 53 18Z" fill="#e8c84a"/>`; s += V.palm(8, 84, 44, 2) + V.palm(92, 84, 40, -2); return s; },
+    // a golden lift bridge over the river
+    q => { let s = V.sky(q, '#8ac8f0', '#fff4dc') + V.water(68, '#3a6a8a', '#d0e8f4', 4);
+      for (const x of [24, 76]) s += `<rect x="${x - 7}" y="14" width="14" height="54" fill="#e8b830"/><rect x="${x - 4}" y="18" width="8" height="46" fill="#f8d860"/><path d="M${x - 7} 26 L${x + 7} 40 M${x + 7} 26 L${x - 7} 40 M${x - 7} 44 L${x + 7} 58 M${x + 7} 44 L${x - 7} 58" stroke="#c8981a" stroke-width="1.2"/><rect x="${x - 8}" y="10" width="16" height="5" fill="#c8981a"/>`;
+      s += `<rect x="31" y="54" width="38" height="6" fill="#e8b830"/><path d="M31 54 L40 60 L50 54 L60 60 L69 54" stroke="#c8981a" stroke-width="1.2" fill="none"/><path d="M0 60 H17 M83 60 H100" stroke="#c8981a" stroke-width="3"/>`; return s; },
+    // a gold pan with shining nuggets
+    q => { let s = V.water(0, '#5a8aa8', '#c8e0ec', 8) ; s += `<path d="M0 80 Q50 72 100 80 V100 H0Z" fill="#a88a68"/>`;
+      s += `<ellipse cx="50" cy="56" rx="40" ry="26" fill="#4a4a50"/><ellipse cx="50" cy="54" rx="34" ry="20" fill="#6a6a72"/><ellipse cx="50" cy="56" rx="20" ry="11" fill="#7a7a82"/>`; for (let i = 0; i < 30; i++) s += `<circle cx="${30 + (i * 23) % 40}" cy="${48 + (i * 7) % 14}" r=".8" fill="#9a8a72"/>`;
+      for (const [x, y, r] of [[46, 54, 4], [56, 58, 3], [52, 50, 2.4], [40, 60, 2]]) s += `<path d="M${x - r} ${y} L${x - r * .4} ${y - r} L${x + r} ${y - r * .6} L${x + r * .8} ${y + r * .6} L${x} ${y + r}Z" fill="#f8c830"/><circle cx="${x - r * .3}" cy="${y - r * .3}" r="${r * .3}" fill="#fff6c0"/>`; s += V.star(60, 46, 2.4, '#fff') + V.star(42, 52, 1.6, '#fff'); return s; },
+    // a steam locomotive with its tender
+    q => { let s = V.sky(q, '#f8b070', '#fff0d0') + V.ground(84, '#8a7a6a') + `<path d="M0 86 H100 M0 90 H100" stroke="#5a5a5a" stroke-width="1.4"/>`;
+      s += `<rect x="20" y="52" width="46" height="22" rx="10" fill="#2a2a2a"/><rect x="58" y="40" width="22" height="34" fill="#c82a2a"/><rect x="62" y="44" width="14" height="10" fill="#ffd890"/><rect x="56" y="36" width="26" height="5" fill="#1a1a1a"/>`;
+      s += `<rect x="26" y="34" width="8" height="18" fill="#1a1a1a"/><path d="M22 34 h16 l-3 -6 h-10z" fill="#1a1a1a"/><circle cx="44" cy="50" r="4" fill="#e8b830"/><path d="M8 74 L20 62 V74Z" fill="#c82a2a"/>`; for (const [x, r] of [[30, 8], [50, 8], [72, 6], [14, 4]]) s += `<circle cx="${x}" cy="${84 - r}" r="${r}" fill="#c82a2a"/><circle cx="${x}" cy="${84 - r}" r="${r * .4}" fill="#2a2a2a"/>`;
+      s += `<path d="M30 76 H72" stroke="#c8c8d0" stroke-width="2"/>`; for (const [x, y, r] of [[28, 26, 5], [22, 16, 7], [12, 6, 9]]) s += `<circle cx="${x}" cy="${y}" r="${r}" fill="#f4f0ec" opacity=".85"/>`; return s; },
+    // ripe tomatoes on the vine
+    q => { let s = V.sky(q, '#e8f4d8', '#c8e0a8'); for (let i = 0; i < 100; i += 12) s += `<path d="M${i} 0 V100" stroke="#fff" stroke-width="5" opacity=".25"/>`;
+      s += `<path d="M10 14 Q50 4 90 18" stroke="#3a7a2a" stroke-width="3" fill="none"/>`; for (const [x, y, r] of [[28, 44, 16], [64, 40, 18], [46, 74, 17], [84, 72, 11]]) s += `<path d="M${x} ${y - r * .2} v${-r * .9 + y * 0}" stroke="#3a7a2a" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${r}" fill="#e02a1a"/><ellipse cx="${x - r * .4}" cy="${y - r * .4}" rx="${r * .25}" ry="${r * .15}" fill="#ff8a7a"/>` + V.star(x, y - r + 2, r * .4, '#3a8a2a');
+      return s; },
+    // a riverboat paddlewheeler moored at the old waterfront
+    q => { let s = V.sky(q, '#7ab8e8', '#fff4e0') + V.bldg(0, 40, 22, 40, '#a8784a', '#ffe0a8') + V.bldg(22, 48, 18, 32, '#8a5a3a', '#ffe0a8') + V.water(76, '#3a6a8a', '#c8e0f0', 4);
+      s += `<rect x="40" y="56" width="56" height="10" fill="#fbf8f0"/><rect x="44" y="46" width="48" height="10" fill="#fbf8f0"/>` + V.win(44, 46, 48, 8, '#3a4a6a', 4, 5, .95) + V.win(40, 56, 56, 8, '#3a4a6a', 4, 5, .95) + `<path d="M36 66 H98 L94 76 H40Z" fill="#fbf8f0"/><path d="M36 70 H98" stroke="#c82a2a" stroke-width="2"/><rect x="56" y="30" width="3" height="16" fill="#1a1a1a"/><rect x="66" y="30" width="3" height="16" fill="#1a1a1a"/>`; return s; }
+  ]},
+  'atlanta|GA': {name:'Atlanta', ext:'#2a0a1a', font:"'Paytone One',sans-serif", gf:'Paytone One', cap:.72, letters:[
+    // a ripe peach with a leaf
+    q => { let s = V.glow(q, '#fff4d8', '#f8b878') + V.rays(50, 50, 14, '#fff', .25);
+      s += `<circle cx="50" cy="56" r="34" fill="#f8a048"/><path d="M50 22 Q84 22 84 56 Q78 80 50 90 Q70 60 50 22Z" fill="#e8503a" opacity=".8"/><path d="M50 24 Q38 50 46 88" stroke="#d8582a" stroke-width="2.4" fill="none"/><ellipse cx="34" cy="44" rx="7" ry="10" fill="#ffd8a0" opacity=".6"/>`;
+      s += `<path d="M50 24 Q48 14 52 8" stroke="#5a3a1a" stroke-width="3" fill="none"/><path d="M52 14 Q66 2 82 10 Q70 24 52 14Z" fill="#4a9a3a"/><path d="M54 14 Q66 10 78 11" stroke="#2a6a2a" stroke-width="1" fill="none"/>`; return s; },
+    // the skyline with its round-topped tower at dusk
+    q => { let s = V.sky(q, '#2a3a8a', '#f8907a') + V.ground(90, '#2a3a2a');
+      s += V.bldg(4, 54, 14, 36, '#3a3a5a', '#ffe0a8') + V.bldg(20, 40, 14, 50, '#2a2a4a', '#ffe0a8') + V.bldg(68, 46, 12, 44, '#3a3a5a', '#ffe0a8') + V.bldg(82, 58, 16, 32, '#2a2a4a', '#ffe0a8');
+      s += `<rect x="38" y="30" width="12" height="60" fill="#2a2a4a"/>` + V.win(38, 34, 12, 56, '#ffe0a8') + `<path d="M38 30 L44 18 L50 30Z" fill="#e8c84a"/><path d="M44 18 V8" stroke="#e8c84a" stroke-width="1"/>`;
+      s += `<rect x="54" y="20" width="12" height="70" fill="#4a4a6a"/><path d="M54 20 Q60 12 66 20Z" fill="#c8c8d8"/>` + V.win(54, 24, 12, 64, '#ffe0a8'); return s; },
+    // a creamy magnolia bloom
+    q => { let s = V.sky(q, '#2a6a3a', '#3a8a4a');
+      for (const [x, y, r] of [[10, 20, 30], [86, 18, -30], [14, 84, -20], [88, 84, 30]]) s += `<path d="M${x} ${y} q16 -10 28 4 q-14 14 -28 -4z" fill="#1f5a2a" transform="rotate(${r} ${x} ${y})"/><path d="M${x} ${y} l28 4" stroke="#3a8a4a" stroke-width=".8" transform="rotate(${r} ${x} ${y})"/>`;
+      for (let i = 0; i < 6; i++) { const a = i * 60 - 90; s += `<path d="M50 52 Q${(50 + Math.cos((a - 25) * Math.PI / 180) * 44).toFixed(1)} ${(52 + Math.sin((a - 25) * Math.PI / 180) * 44).toFixed(1)} ${(50 + Math.cos(a * Math.PI / 180) * 38).toFixed(1)} ${(52 + Math.sin(a * Math.PI / 180) * 38).toFixed(1)} Q${(50 + Math.cos((a + 25) * Math.PI / 180) * 44).toFixed(1)} ${(52 + Math.sin((a + 25) * Math.PI / 180) * 44).toFixed(1)} 50 52Z" fill="${i % 2 ? '#fbf6ea' : '#fffdf6'}" stroke="#e8dcc0" stroke-width=".8"/>`; }
+      s += `<ellipse cx="50" cy="52" rx="6" ry="9" fill="#c8d870"/>`; for (let i = 0; i < 10; i++) s += `<circle cx="${47 + (i % 3) * 3}" cy="${46 + Math.floor(i / 3) * 4}" r=".9" fill="#8a7a3a"/>`; return s; },
+    // a spotted whale shark in a big blue tank
+    q => { let s = V.sky(q, '#1a5aa8', '#0a2a5a'); for (let i = 0; i < 6; i++) s += `<path d="M${i * 20} 0 L${i * 20 + 10} 100" stroke="#7ac8f8" stroke-width="6" opacity=".08"/>`;
+      s += `<path d="M6 54 Q20 34 58 36 Q80 38 90 46 L100 34 L98 58 L100 74 L88 60 Q74 70 50 70 Q20 70 6 54Z" fill="#3a5a7a"/><path d="M8 56 Q30 68 60 66 Q78 62 88 58" fill="#d8e4ec"/><path d="M6 54 Q14 52 22 56" stroke="#1a2a3a" stroke-width="2" fill="none"/><path d="M46 36 L54 22 L60 37Z" fill="#3a5a7a"/><path d="M40 64 L34 80 L50 68Z" fill="#3a5a7a"/>`;
+      for (let i = 0; i < 26; i++) s += `<circle cx="${20 + (i * 17) % 64}" cy="${42 + (i * 7) % 18}" r="1.2" fill="#e8f0f8"/>`; for (let i = 0; i < 4; i++) s += `<path d="M${28 + i * 4} 48 v10" stroke="#2a4a6a" stroke-width="1"/>`; for (let i = 0; i < 8; i++) s += `<circle cx="${10 + i * 12}" cy="${10 + (i * 13) % 30}" r="${1 + i % 2}" fill="none" stroke="#a8d8f8" stroke-width=".6"/>`; return s; },
+    // a big Ferris wheel by the park
+    q => { let s = V.sky(q, '#6ab8f0', '#fff0dc') + V.ground(88, '#4a8a3a');
+      s += `<path d="M38 88 L50 50 L62 88" stroke="#e8e8f0" stroke-width="3" fill="none"/><circle cx="50" cy="50" r="36" fill="none" stroke="#e8e8f0" stroke-width="2.4"/><circle cx="50" cy="50" r="30" fill="none" stroke="#e8e8f0" stroke-width="1"/>`;
+      for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, x = 50 + Math.cos(a) * 36, y = 50 + Math.sin(a) * 36; s += `<path d="M50 50 L${x.toFixed(1)} ${y.toFixed(1)}" stroke="#e8e8f0" stroke-width=".8"/><rect x="${(x - 3.4).toFixed(1)}" y="${y.toFixed(1)}" width="6.8" height="6" rx="1.6" fill="${['#e8302a', '#f4c43a', '#2a8ae0', '#4ab84a'][i % 4]}"/>`; }
+      s += `<circle cx="50" cy="50" r="4" fill="#c8c8d0"/>`; return s; },
+    // a silver train gliding over the city on an elevated line
+    q => { let s = V.sky(q, '#7ac0f0', '#fff4e4') + V.bldg(0, 34, 18, 66, '#6a7a9a', '#ffe8b8') + V.bldg(70, 28, 30, 72, '#5a6a8a', '#ffe8b8') + V.ground(92, '#4a8a3a');
+      s += `<rect x="0" y="70" width="100" height="6" fill="#a8a8b0"/>`; for (const x of [16, 50, 84]) s += `<rect x="${x - 3}" y="76" width="6" height="16" fill="#a8a8b0"/>`;
+      s += `<rect x="4" y="50" width="92" height="20" rx="6" fill="#d8dce4"/><rect x="4" y="62" width="92" height="3" fill="#e8302a"/><rect x="4" y="58" width="92" height="2" fill="#f4c43a"/>`; for (let x = 10; x < 90; x += 10) s += `<rect x="${x}" y="52" width="7" height="6" rx="1" fill="#3a4a6a"/>`; return s; }
+  ]},
+  'mesa|AZ': {name:'Mesa', ext:'#4a1a0a', font:"'Sigmar One',sans-serif", gf:'Sigmar One', cap:.74, letters:[
+    // jagged desert peaks glowing at sunset
+    q => { let s = V.sky(q, '#6a3a8a', '#f8a04a') + V.sun(50, 52, 12, '#fff0a0', '#ffb84a') + `<path d="M-4 80 L10 56 L18 62 L28 36 L36 44 L44 30 L52 42 L60 34 L70 50 L80 44 L104 70 V100 H-4Z" fill="#7a2a3a"/><path d="M28 36 L36 44 L32 80Z M44 30 L52 42 L46 80Z" fill="#9a3a4a"/>`;
+      s += V.ground(86, '#c8784a'); for (const x of [14, 82]) s += `<path d="M${x} 86 V66 M${x} 74 q-5 0 -5 -6 M${x} 72 q5 0 5 -7" stroke="#2a4a2a" stroke-width="3" fill="none" stroke-linecap="round"/>`; return s; },
+    // a spring-training ball field in the sun
+    q => { let s = V.sky(q, '#4ab0f0', '#e8f6ff') + V.ground(50, '#4aa04a');
+      for (let i = 0; i < 6; i++) s += `<path d="M${i * 20} 50 L${i * 20 + 10} 100 H${i * 20 + 20} L${i * 20 + 10} 50Z" fill="#5ab05a"/>`;
+      s += `<path d="M50 96 L20 70 L50 50 L80 70Z" fill="#c8844a"/><path d="M50 90 L28 70 L50 56 L72 70Z" fill="#4aa04a"/><circle cx="50" cy="71" r="4" fill="#c8844a"/>`; for (const [x, y] of [[50, 94], [22, 70], [50, 51], [78, 70]]) s += `<rect x="${x - 2}" y="${y - 2}" width="4" height="4" fill="#fff" transform="rotate(45 ${x} ${y})"/>`;
+      s += `<path d="M0 40 H100 V50 H0Z" fill="#2a5a3a"/>` + V.palm(10, 40, 30, 1) + V.palm(90, 40, 28, -1) + `<circle cx="70" cy="22" r="5" fill="#fff"/><path d="M67 18 q3 4 0 8 M73 18 q-3 4 0 8" stroke="#d81e2a" stroke-width=".8" fill="none"/>`; return s; },
+    // a sliced orange from the citrus groves
+    q => { let s = V.glow(q, '#fff8e0', '#a8d890');
+      s += `<circle cx="38" cy="40" r="26" fill="#f8901a"/><circle cx="32" cy="32" r="6" fill="#ffc060" opacity=".6"/><path d="M38 14 q2 -6 8 -8 q4 6 -4 10" fill="#4a9a3a"/>`;
+      s += `<circle cx="64" cy="66" r="28" fill="#f8b040"/><circle cx="64" cy="66" r="24" fill="#fff0c0"/><circle cx="64" cy="66" r="22" fill="#f8a020"/>`; for (let i = 0; i < 10; i++) { const a = i * 36 * Math.PI / 180; s += `<path d="M64 66 L${(64 + Math.cos(a) * 21).toFixed(1)} ${(66 + Math.sin(a) * 21).toFixed(1)}" stroke="#fff0c0" stroke-width="1.6"/>`; } s += `<circle cx="64" cy="66" r="3" fill="#fff0c0"/>`; return s; },
+    // tubing down the river past cliffs
+    q => { let s = V.sky(q, '#5ab4f0', '#fff0d8') + `<path d="M0 0 V60 Q10 40 20 46 Q26 20 34 0Z M100 0 V56 Q90 40 82 44 Q76 20 66 0Z" fill="#b8603a"/>` + V.water(56, '#2a8aa8', '#c8ecf8', 5);
+      for (const [x, y, c] of [[34, 70, '#1a1a1a'], [66, 80, '#e8302a']]) s += `<ellipse cx="${x}" cy="${y}" rx="14" ry="5" fill="${c}"/><ellipse cx="${x}" cy="${y - 1}" rx="7" ry="2.4" fill="#2a8aa8"/><circle cx="${x}" cy="${y - 9}" r="3.4" fill="#e8b890"/><path d="M${x - 2} ${y - 6} h4 v4 h-4z" fill="${c === '#1a1a1a' ? '#f4c43a' : '#4ae0ff'}"/><path d="M${x - 5} ${y - 12} h10" stroke="#3a3a3a" stroke-width="1.6"/>`;
+      s += `<path d="M20 46 Q10 52 0 60 M82 44 Q92 48 100 56" stroke="#5a8a3a" stroke-width="3" fill="none"/>`; return s; },
+    // a flat-topped mesa under a big sky
+    q => { let s = V.sky(q, '#3a90e8', '#fff0d0') + V.cloud(8, 22, 1.4) + V.cloud(66, 14) + V.ground(76, '#d8a060');
+      s += `<path d="M14 76 L24 40 H76 L86 76Z" fill="#c8603a"/><path d="M24 40 H76 L78 46 H22Z" fill="#e8885a"/><path d="M60 40 H76 L86 76 H66Z" fill="#a84a2a"/>`; for (let y = 50; y < 76; y += 7) s += `<path d="M${22 - (y - 40) * .2} ${y} H${80 + (y - 40) * .15}" stroke="#a84a2a" stroke-width="1"/>`;
+      for (const x of [6, 92, 46]) s += `<circle cx="${x}" cy="84" r="4" fill="#7a8a3a"/>`; return s; },
+    // a beaded Gila monster on a warm rock
+    q => { let s = V.sky(q, '#f8d890', '#f0b060') + `<ellipse cx="50" cy="80" rx="52" ry="20" fill="#b8805a"/>`;
+      s += `<path d="M8 66 Q20 54 40 58 Q60 54 72 60 Q84 58 92 66 Q84 72 72 70 Q60 76 40 72 Q22 76 8 66Z" fill="#1a1a1a"/>`; for (let i = 0; i < 9; i++) s += `<path d="M${18 + i * 8} 60 q3 6 0 12" stroke="#f08a3a" stroke-width="3.4" fill="none"/>`; for (let i = 0; i < 20; i++) s += `<circle cx="${14 + (i * 23) % 74}" cy="${61 + (i * 7) % 10}" r=".9" fill="#f4b8a0"/>`;
+      s += `<path d="M92 66 L98 64 L96 68Z" fill="#1a1a1a"/><circle cx="86" cy="63" r="1.2" fill="#f4e0c0"/>`; for (const x of [24, 40, 58, 74]) s += `<path d="M${x} 72 l-3 6 h6" stroke="#1a1a1a" stroke-width="3" fill="none"/>`; return s; }
+  ]},
+  'kansascity|MO': {name:'Kansas City', ext:'#3a0a0a', font:"'Holtwood One SC',serif", gf:'Holtwood One SC', cap:.74, letters:[
+    // smoked burnt ends on butcher paper with sauce
+    q => { let s = V.sky(q, '#f0e4cc', '#dcc8a4'); for (let i = 0; i < 100; i += 4) s += `<path d="M0 ${i} H100" stroke="#c8b48a" stroke-width=".4"/>`;
+      for (let i = 0; i < 14; i++) { const x = 16 + (i % 5) * 14 + (i > 9 ? 7 : 0), y = 40 + Math.floor(i / 5) * 14; s += `<rect x="${x}" y="${y}" width="13" height="12" rx="3" fill="#3a1408"/><rect x="${x + 1.4}" y="${y + 1.4}" width="10" height="4" rx="2" fill="#8a3010"/><rect x="${x + 3}" y="${y + 6}" width="7" height="3" fill="#b8604a"/>`; }
+      s += `<path d="M10 20 H30 L28 36 H12Z" fill="#c8301a"/><rect x="14" y="12" width="12" height="9" fill="#e8e0c8"/><path d="M12 26 H28" stroke="#f4d84a" stroke-width="2"/><path d="M70 14 q8 -8 16 0 q-8 6 -16 0" stroke="#fff" stroke-width="1.4" fill="none" opacity=".7"/>`; return s; },
+    // a splashing fountain in the plaza
+    q => { let s = V.sky(q, '#6ab4f0', '#f4fbff') + V.ground(80, '#d8d0c0');
+      s += `<ellipse cx="50" cy="80" rx="44" ry="10" fill="#8ab8d8"/><ellipse cx="50" cy="78" rx="44" ry="8" fill="#a8d0ec"/><path d="M6 78 Q50 92 94 78 V84 Q50 98 6 84Z" fill="#c8c0b0"/>`;
+      for (let i = -4; i <= 4; i++) s += `<path d="M50 72 Q${50 + i * 6} ${20 + Math.abs(i) * 4} ${50 + i * 11} 76" stroke="#e8f6ff" stroke-width="2" fill="none" opacity=".9"/>`;
+      s += `<path d="M44 76 V60 H56 V76" fill="#c8c0b0"/><path d="M50 60 V10" stroke="#e8f6ff" stroke-width="3"/>`; for (const [x, k] of [[26, 1], [74, -1]]) s += `<path d="M${x} 74 Q${x - k * 4} 60 ${x + k * 4} 52 L${x + k * 10} 60 Q${x + k * 2} 64 ${x + k * 2} 74Z" fill="#5a7a6a"/><path d="M${x + k * 8} 56 Q${x + k * 18} 48 ${x + k * 24} 66" stroke="#e8f6ff" stroke-width="1.6" fill="none"/>`; return s; },
+    // the grand station hall with its big clock
+    q => { let s = V.sky(q, '#f8b07a', '#fff0d8') + V.ground(86, '#8a8a8a');
+      s += `<rect x="4" y="40" width="92" height="46" fill="#d8c8a0"/><rect x="4" y="36" width="92" height="5" fill="#c8b488"/>`; for (const x of [14, 40, 66]) s += `<path d="M${x} 86 V54 Q${x + 10} 40 ${x + 20} 54 V86Z" fill="#3a4a6a"/>` + V.win(x, 54, 20, 30, '#ffe0a8', 3, 4, .9);
+      s += `<rect x="4" y="44" width="92" height="3" fill="#b8a478"/><circle cx="50" cy="26" r="10" fill="#fbf8ee" stroke="#5a4a2a" stroke-width="2"/><path d="M50 26 V19 M50 26 L55 28" stroke="#1a1a1a" stroke-width="1.4"/><path d="M46 36 V40 M54 36 V40" stroke="#5a4a2a" stroke-width="1.6"/>`; return s; },
+    // a jazz saxophone and a trumpet under a spotlight
+    q => { let s = V.glow(q, '#7a2a5a', '#1a0a1a', .5, .2) + `<path d="M30 0 L0 100 H100 L70 0Z" fill="#fff6c0" opacity=".1"/>`;
+      s += `<path d="M40 10 L44 10 L46 56 Q46 82 60 82 Q72 82 72 68 L70 58 L80 52 L84 58 L78 62 L80 70 Q80 90 60 90 Q38 90 38 60Z" fill="#e8b020"/>`; for (let y = 22; y < 66; y += 9) s += `<circle cx="45" cy="${y}" r="2.4" fill="#c89010" stroke="#fff4c0" stroke-width=".8"/>`;
+      s += `<g transform="rotate(-24 30 70)"><path d="M6 70 H40 L52 62 V80 L40 72 H6Z" fill="#f8c838"/><rect x="18" y="62" width="10" height="8" fill="none" stroke="#f8c838" stroke-width="1.6"/><circle cx="20" cy="62" r="1.4" fill="#f8c838"/><circle cx="24" cy="62" r="1.4" fill="#f8c838"/></g>`; for (const [x, y] of [[76, 22], [86, 32]]) s += `<path d="M${x} ${y} v-10 l5 -1" stroke="#fff" stroke-width="1.4" fill="none"/><circle cx="${x - 1.6}" cy="${y}" r="2.2" fill="#fff"/>`; return s; },
+    // a tall memorial tower with its flame on a hill
+    q => { let s = V.sky(q, '#4a6ac8', '#f8b0a0') + `<path d="M-4 84 Q50 66 104 84 V100 H-4Z" fill="#4a8a3a"/>`;
+      s += `<path d="M44 76 L46 18 H54 L56 76Z" fill="#e8dcc0"/><path d="M50 18 H54 L56 76 H50Z" fill="#c8b890"/><rect x="42" y="14" width="16" height="6" fill="#d8c8a0"/><path d="M50 14 Q44 6 50 0 Q56 6 50 14Z" fill="#f8a020"/><path d="M50 13 Q47 8 50 4 Q53 8 50 13Z" fill="#ffe066"/>`;
+      s += `<rect x="20" y="70" width="60" height="8" fill="#e8dcc0"/><path d="M50 0 L20 -10 M50 0 L80 -10" stroke="#fff" stroke-width="0"/>`; for (const x of [24, 72]) s += `<rect x="${x}" y="62" width="6" height="8" fill="#d8c8a0"/>`; return s; },
+    // a longhorn steer in the stockyard
+    q => { let s = V.sky(q, '#7ac4f0', '#fff4dc') + V.ground(72, '#c8a868'); for (let x = 0; x < 100; x += 14) s += `<rect x="${x}" y="64" width="2" height="16" fill="#7a5a3a"/>`; s += `<path d="M0 68 H100 M0 74 H100" stroke="#7a5a3a" stroke-width="2"/>`;
+      s += `<path d="M30 60 Q30 46 46 46 H72 Q82 46 82 58 L80 70 H34Z" fill="#a8582a"/><path d="M50 50 Q60 60 70 50" stroke="#f4e8d8" stroke-width="5" fill="none"/>`; for (const x of [36, 44, 70, 78]) s += `<rect x="${x}" y="68" width="4" height="16" fill="#7a3a1a"/>`;
+      s += `<path d="M22 52 Q16 44 24 40 H34 Q40 44 36 54 Q30 60 24 58Z" fill="#a8582a"/><path d="M26 42 Q10 40 2 30 M32 42 Q46 38 52 28" stroke="#f4e8d0" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="26" cy="48" r="1.2" fill="#111"/><path d="M80 52 q8 6 6 16" stroke="#7a3a1a" stroke-width="1.6" fill="none"/>`; return s; }
+  ]},
+  'raleigh|NC': {name:'Raleigh', ext:'#0a2a1a', font:"'Patua One',serif", gf:'Patua One', cap:.72, letters:[
+    // a giant acorn
+    q => { let s = V.glow(q, '#f8f0d0', '#c8e0a0') + V.rays(50, 50, 12, '#fff', .3);
+      s += `<path d="M24 46 Q24 92 50 94 Q76 92 76 46Z" fill="#c88a3a"/><path d="M30 50 Q32 86 50 88" stroke="#e8b060" stroke-width="4" fill="none"/><path d="M18 48 Q18 22 50 20 Q82 22 82 48 Q50 54 18 48Z" fill="#7a4a1e"/>`;
+      for (let y = 26; y < 48; y += 5) for (let x = 22; x < 80; x += 6) s += `<path d="M${x} ${y + 3} l3 -3 l3 3" stroke="#5a3010" stroke-width="1" fill="none"/>`; s += `<path d="M50 20 Q50 10 56 6" stroke="#5a3010" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M56 8 Q72 0 86 10 Q72 20 56 8Z" fill="#4a8a2a"/>`; return s; },
+    // a spreading live oak
+    q => { let s = V.sky(q, '#7ac4f0', '#f4fae8') + V.ground(82, '#5aa04a');
+      s += `<path d="M44 84 Q46 60 40 48 M56 84 Q54 60 62 46 M50 70 Q30 56 16 52 M50 66 Q70 56 86 54" stroke="#5a3a1a" stroke-width="5" fill="none"/><path d="M42 84 H58 L54 60 H46Z" fill="#5a3a1a"/>`;
+      for (const [x, y, r] of [[20, 40, 16], [40, 28, 20], [62, 26, 20], [82, 40, 16], [50, 44, 16], [30, 48, 12], [72, 48, 12]]) s += `<circle cx="${x}" cy="${y}" r="${r}" fill="#2f7a34"/><circle cx="${x - r * .3}" cy="${y - r * .3}" r="${r * .5}" fill="#4a9a44"/>`; s += `<ellipse cx="50" cy="84" rx="34" ry="3" fill="#3a7a32"/>`; return s; },
+    // a red cardinal on a pine bough
+    q => { let s = V.sky(q, '#d8ecf8', '#f4f8ff') + `<path d="M0 72 Q50 64 100 76" stroke="#5a3a1a" stroke-width="4" fill="none"/>`; for (let x = 4; x < 100; x += 4) s += `<path d="M${x} ${72 - x * .04} l-4 8 M${x} ${72 - x * .04} l4 8" stroke="#2a6a3a" stroke-width="1.2"/>`;
+      s += `<path d="M30 64 Q28 42 46 36 L54 24 L58 34 Q72 40 70 58 Q66 72 48 72 Q34 72 30 64Z" fill="#d81e1a"/><path d="M58 40 L70 44 L60 48Z" fill="#f8a020"/><path d="M54 38 Q60 44 62 50 Q56 50 52 44Z" fill="#1a1a1a"/><circle cx="58" cy="41" r="1.2" fill="#fff"/>`;
+      s += `<path d="M34 58 Q42 52 52 60 Q44 66 34 58Z" fill="#a81410"/><path d="M30 62 L12 74 L16 78 L34 68Z" fill="#a81410"/><path d="M44 72 v4 M52 72 v4" stroke="#5a5a5a" stroke-width="1.4"/>`; return s; },
+    // a granite capitol with a copper dome
+    q => { let s = V.sky(q, '#6ab4ec', '#f4f8ff') + V.ground(84, '#4a8a3a');
+      s += `<rect x="14" y="54" width="72" height="30" fill="#b8b0a4"/>` + V.win(14, 56, 72, 26, '#4a4a5a', 5, 7, .9) + `<path d="M36 54 L50 44 L64 54Z" fill="#c8c0b4"/>`; for (let x = 38; x < 63; x += 4) s += `<rect x="${x}" y="54" width="2" height="14" fill="#d8d0c4"/>`;
+      s += `<rect x="40" y="34" width="20" height="10" fill="#b8b0a4"/><path d="M40 34 Q50 18 60 34Z" fill="#4a9a8a"/><rect x="48" y="16" width="4" height="4" fill="#4a9a8a"/>`; for (const x of [10, 90]) s += `<circle cx="${x}" cy="66" r="10" fill="#2f7a34"/><rect x="${x - 1}" y="72" width="2" height="12" fill="#5a3a1a"/>`; return s; },
+    // white dogwood blossoms
+    q => { let s = V.sky(q, '#7a9ac8', '#c8d8f0') ; s += `<path d="M0 90 Q40 60 100 20" stroke="#4a2a1a" stroke-width="3" fill="none"/>`;
+      for (const [x, y, k] of [[30, 64, 1.2], [66, 36, 1], [80, 72, .9], [16, 26, .8]]) { for (let i = 0; i < 4; i++) { const a = i * 90 + 45; s += `<g transform="rotate(${a} ${x} ${y})"><path d="M${x} ${y} Q${x - 8 * k} ${y - 10 * k} ${x - 2 * k} ${y - 18 * k} Q${x} ${y - 16 * k} ${x + 2 * k} ${y - 18 * k} Q${x + 8 * k} ${y - 10 * k} ${x} ${y}Z" fill="#fbf8f0"/><path d="M${x - 1.6 * k} ${y - 17 * k} q${1.6 * k} 2 ${3.2 * k} 0" stroke="#c8506a" stroke-width="1.2" fill="none"/></g>`; } s += `<circle cx="${x}" cy="${y}" r="${3 * k}" fill="#a8c83a"/><circle cx="${x}" cy="${y}" r="${1.4 * k}" fill="#6a8a2a"/>`; } return s; },
+    // a tall longleaf pine
+    q => { let s = V.sky(q, '#f8c07a', '#fff4dc') + V.sun(24, 30, 8) + V.ground(86, '#c8a868');
+      s += `<path d="M48 100 L50 12 L52 100Z" fill="#6a3a1a"/>`; for (let y = 16; y < 62; y += 8) { const w = 10 + (y - 16) * .4; s += `<path d="M50 ${y} Q${50 - w} ${y + 2} ${50 - w - 6} ${y + 8}" stroke="#2a6a2a" stroke-width="3.4" fill="none"/><path d="M50 ${y} Q${50 + w} ${y + 2} ${50 + w + 6} ${y + 8}" stroke="#2a6a2a" stroke-width="3.4" fill="none"/>`; for (let k = 0; k < 5; k++) s += `<path d="M${50 - w - 4 + k * 2} ${y + 6} l-2 6 M${50 + w + 4 - k * 2} ${y + 6} l2 6" stroke="#3a8a3a" stroke-width=".8"/>`; }
+      s += `<ellipse cx="62" cy="92" rx="5" ry="3" fill="#8a5a2a"/><path d="M58 92 h8 M59 90 h6" stroke="#5a3010" stroke-width=".8"/>`; return s; }
+  ]},
+  'coloradosprings|CO': {name:'Colorado Springs', ext:'#2a0a0a', font:"'Titan One',sans-serif", gf:'Titan One', cap:.74, letters:[
+    // the big snowy peak over the foothills
+    q => { let s = V.sky(q, '#3a90e8', '#e8f4ff') + `<path d="M-4 76 L22 50 L40 30 L56 16 L72 32 L86 42 L104 60 V100 H-4Z" fill="#7a6a8a"/><path d="M56 16 L72 32 L78 40 L68 36 L62 42 L56 34 L50 40 L44 32 L40 30Z" fill="#fbfaff"/>`;
+      s += `<path d="M-4 80 Q30 64 60 74 T104 70 V100 H-4Z" fill="#3a6a3a"/>`; for (let x = 0; x < 100; x += 6) s += `<path d="M${x} 90 L${x + 3} ${78 + (x * 3) % 8} L${x + 6} 90Z" fill="#2a5a2a"/>`; return s; },
+    // red sandstone fins
+    q => { let s = V.sky(q, '#5ab4f0', '#fff0dc') + `<path d="M-4 70 Q30 60 60 66 T104 64 V100 H-4Z" fill="#6a8a3a"/>`;
+      s += `<path d="M14 80 L18 30 Q22 18 28 26 L34 80Z" fill="#c84a2a"/><path d="M36 80 L42 20 Q50 6 58 22 L64 80Z" fill="#d8582a"/><path d="M66 80 L70 40 Q76 30 82 42 L86 80Z" fill="#c84a2a"/><path d="M50 10 Q56 14 58 22 L64 80 H56Z" fill="#a83a1e"/>`;
+      for (let y = 30; y < 80; y += 8) s += `<path d="M40 ${y} H62 M18 ${y + 4} H32" stroke="#a83a1e" stroke-width=".8"/>`; s += V.ground(86, '#c8a068'); return s; },
+    // a cog railway car climbing the mountain
+    q => { let s = V.sky(q, '#7ac4f0', '#f4fbff') + `<path d="M-4 100 L-4 80 L100 20 L104 20 V100Z" fill="#8a7a6a"/>`; for (let x = 0; x < 100; x += 8) s += `<path d="M${x} ${82 - x * .6} L${x + 4} ${92 - x * .6} L${x + 8} ${82 - x * .6 - 4}Z" fill="#2a5a2a"/>`;
+      s += `<path d="M0 84 L100 24" stroke="#4a4a4a" stroke-width="2"/><g transform="rotate(-31 50 54)"><rect x="26" y="34" width="48" height="20" rx="4" fill="#e8302a"/><rect x="26" y="46" width="48" height="3" fill="#fbf8f0"/>`; for (let x = 30; x < 72; x += 8) s += `<rect x="${x}" y="37" width="6" height="7" rx="1" fill="#bfe4f4"/>`; s += `<circle cx="34" cy="56" r="3" fill="#2a2a2a"/><circle cx="66" cy="56" r="3" fill="#2a2a2a"/></g>`; return s; },
+    // a chapel of tall aluminum spires
+    q => { let s = V.sky(q, '#4a8ae8', '#eef6ff') + `<path d="M-4 70 L20 50 L40 58 L60 40 L80 52 L104 44 V80 H-4Z" fill="#6a7a9a"/>` + V.ground(84, '#d8d8d8');
+      for (let i = 0; i < 9; i++) { const x = 14 + i * 8; s += `<path d="M${x} 84 L${x + 4} 22 L${x + 8} 84Z" fill="${i % 2 ? '#c8ccd8' : '#e8ecf4'}"/><path d="M${x + 4} 22 L${x + 8} 84 H${x + 4}Z" fill="#a8acb8"/>`; }
+      s += `<path d="M14 72 H86" stroke="#4a6ab8" stroke-width="2"/><path d="M14 60 H86" stroke="#c8a84a" stroke-width="1" opacity=".6"/>`; return s; },
+    // three jets streaking past in formation
+    q => { let s = V.sky(q, '#2a7ae0', '#cfe6ff') + V.cloud(6, 86, 1.6) + V.cloud(62, 92, 1.2);
+      const jet = (x, y) => `<path d="M${x} ${y} L${x + 18} ${y - 3} L${x + 22} ${y} L${x + 18} ${y + 3}Z" fill="#e8ecf4"/><path d="M${x + 8} ${y} L${x + 4} ${y - 10} L${x + 12} ${y}Z M${x + 8} ${y} L${x + 4} ${y + 10} L${x + 12} ${y}Z" fill="#c8ccd8"/><path d="M${x + 1} ${y} L${x - 2} ${y - 5} L${x + 4} ${y}Z" fill="#c8ccd8"/><path d="M${x + 15} ${y - 1.4} q2 0 3 1.4" stroke="#2a4a8a" stroke-width="1.4" fill="none"/>`;
+      for (const [x, y] of [[60, 30], [40, 46], [62, 62]]) s += `<path d="M${x - 64} ${y} H${x}" stroke="#fff" stroke-width="3" opacity=".7"/>` + jet(x, y); return s; },
+    // a bull elk bugling in the meadow
+    q => { let s = V.sky(q, '#f8b07a', '#fff0d8') + `<path d="M-4 60 L20 40 L44 52 L70 30 L104 50 V70 H-4Z" fill="#8a7a9a"/>` + V.ground(66, '#c8b060');
+      s += `<path d="M30 70 Q30 56 46 56 H66 Q74 56 74 66 L72 74 H34Z" fill="#8a5a32"/><path d="M66 56 Q74 54 76 44 L80 38 Q86 38 86 44 L84 50 Q80 56 74 60Z" fill="#5a3a1e"/><path d="M84 42 l8 -2" stroke="#3a2a1a" stroke-width="2"/>`;
+      s += `<path d="M80 38 Q74 24 62 14 M76 30 l-8 -2 M72 24 l-6 -6 M68 20 l2 -8 M82 38 Q88 24 96 18 M86 30 l6 -6" stroke="#e8dcc0" stroke-width="1.8" fill="none" stroke-linecap="round"/>`; for (const x of [36, 44, 64, 70]) s += `<rect x="${x}" y="72" width="3" height="16" fill="#5a3a1e"/>`; s += `<ellipse cx="34" cy="64" rx="5" ry="6" fill="#e8d0a0"/><path d="M92 36 q4 -2 6 2" stroke="#fff" stroke-width="1" fill="none"/>`; return s; }
+  ]},
+  'omaha|NE': {name:'Omaha', ext:'#2a1408', font:"'Ultra',Georgia,serif", gf:'Ultra', cap:.72, letters:[
+    // a thick sizzling steak with grill marks
+    q => { let s = V.glow(q, '#4a3a3a', '#1a1414'); for (let i = 0; i < 100; i += 10) s += `<path d="M${i} 0 V100" stroke="#6a6a6a" stroke-width="3" opacity=".25"/>`;
+      s += `<path d="M14 54 Q12 26 44 24 Q74 20 86 40 Q94 60 76 74 Q50 88 26 76 Q14 68 14 54Z" fill="#7a2a14"/><path d="M18 54 Q16 30 44 28 Q70 24 82 42 Q88 58 74 70 Q50 82 28 72 Q18 66 18 54Z" fill="#9a3a1e"/><path d="M72 30 Q90 40 84 62" stroke="#f4e8d0" stroke-width="5" fill="none"/>`;
+      for (let i = 0; i < 5; i++) s += `<path d="M${22 + i * 12} 30 L${36 + i * 12} 74" stroke="#3a0e04" stroke-width="3"/>`; s += `<path d="M30 46 Q40 42 48 48" stroke="#f4e8d0" stroke-width="1.6" fill="none" opacity=".7"/>`; for (const x of [30, 50, 70]) s += `<path d="M${x} 18 q-4 -6 0 -12 q4 -6 0 -10" stroke="#fff" stroke-width="1.4" fill="none" opacity=".5"/>`; return s; },
+    // golden ears of corn
+    q => { let s = V.sky(q, '#7ac4f0', '#fff4d0') + V.ground(84, '#6a8a3a');
+      for (const [x, r] of [[32, -14], [66, 12]]) { s += `<g transform="rotate(${r} ${x} 56)"><path d="M${x - 12} 92 Q${x - 18} 60 ${x - 6} 34 L${x} 70Z" fill="#4a9a3a"/><path d="M${x + 12} 92 Q${x + 18} 60 ${x + 6} 34 L${x} 70Z" fill="#3a8a2e"/><ellipse cx="${x}" cy="54" rx="9" ry="28" fill="#f8c830"/>`; for (let y = 30; y < 82; y += 4) for (let k = -2; k <= 2; k++) s += `<circle cx="${x + k * 3.4}" cy="${y + (k % 2 ? 2 : 0)}" r="1.6" fill="${k % 2 ? '#e8b020' : '#ffe060'}"/>`; s += `<path d="M${x} 26 q-4 -10 -2 -16 M${x} 26 q4 -10 2 -16" stroke="#d8a878" stroke-width="1.4" fill="none"/></g>`; } return s; },
+    // a curving cable footbridge over the Missouri
+    q => { let s = V.sky(q, '#f8a87a', '#fff0d8') + V.sun(78, 34, 9) + V.water(70, '#4a6a8a', '#ffd8b8', 4);
+      s += `<path d="M48 70 L50 10 L52 70Z" fill="#e8ecf4"/>`; for (let i = 0; i < 9; i++) s += `<path d="M50 ${14 + i * 4} L${4 + i * 4} 60 M50 ${14 + i * 4} L${96 - i * 4} 60" stroke="#e8ecf4" stroke-width=".7"/>`;
+      s += `<path d="M0 62 Q50 54 100 62" stroke="#e8ecf4" stroke-width="3" fill="none"/><path d="M0 66 Q50 58 100 66" stroke="#a8acb8" stroke-width="1.2" fill="none"/>`; return s; },
+    // a glass geodesic dome of the zoo's desert
+    q => { let s = V.sky(q, '#6ab8f0', '#f4fbff') + V.ground(80, '#4a8a3a');
+      s += `<path d="M10 80 A40 40 0 0 1 90 80Z" fill="#a8d0e8"/><path d="M50 40 A40 40 0 0 1 90 80 H50Z" fill="#88b8d8"/>`; for (let k = 1; k < 5; k++) { const y = 80 - k * 9, w = Math.sqrt(1600 - (k * 9) ** 2); s += `<path d="M${(50 - w).toFixed(1)} ${y} H${(50 + w).toFixed(1)}" stroke="#e8f4ff" stroke-width="1"/>`; } for (let a = 0; a <= 180; a += 20) { const r = a * Math.PI / 180; s += `<path d="M50 80 L${(50 + Math.cos(r) * 40).toFixed(1)} ${(80 - Math.sin(r) * 40).toFixed(1)}" stroke="#e8f4ff" stroke-width=".8"/>`; }
+      s += `<path d="M28 80 V66 M28 72 q-4 0 -4 -5 M28 70 q4 0 4 -6" stroke="#3a7a3a" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M66 80 Q66 66 72 62 Q78 66 78 80" fill="#c88a4a"/>`; return s; },
+    // sandhill cranes in flight over the river
+    q => { let s = V.sky(q, '#f8906a', '#ffe8c0') + V.sun(26, 66, 12) + V.water(78, '#6a7a9a', '#ffd0b0', 3) + `<path d="M0 76 Q50 70 100 76 V80 H0Z" fill="#6a5a3a"/>`;
+      const crane = (x, y, k) => `<path d="M${x} ${y} L${x + 18 * k} ${y - 4 * k}" stroke="#7a7a8a" stroke-width="${2.6 * k}"/><path d="M${x + 4 * k} ${y - 1 * k} Q${x + 8 * k} ${y - 16 * k} ${x + 2 * k} ${y - 22 * k} M${x + 6 * k} ${y - 1 * k} Q${x + 12 * k} ${y + 12 * k} ${x + 4 * k} ${y + 18 * k}" stroke="#8a8a9a" stroke-width="${3 * k}" fill="none"/><path d="M${x + 18 * k} ${y - 4 * k} l${4 * k} -1" stroke="#d81e2a" stroke-width="${2.4 * k}"/><path d="M${x} ${y} l${-10 * k} ${2 * k}" stroke="#5a5a6a" stroke-width="${1 * k}"/>`;
+      s += crane(46, 30, 1.4) + crane(20, 46, .9) + crane(70, 54, .8) + crane(76, 18, .6); return s; },
+    // a long freight train crossing the prairie
+    q => { let s = V.sky(q, '#7ac4f0', '#fff4dc') + V.ground(64, '#c8b868') + `<path d="M0 64 Q50 58 100 64 V68 H0Z" fill="#a89848"/><path d="M0 84 H100 M0 88 H100" stroke="#5a5a5a" stroke-width="1.4"/>`;
+      s += `<path d="M60 52 H96 V82 H60Z" fill="#f4c43a"/><rect x="64" y="56" width="10" height="8" fill="#bfe4f4"/><path d="M60 72 H96" stroke="#c82a2a" stroke-width="3"/><rect x="70" y="46" width="12" height="6" fill="#4a4a4a"/>`;
+      for (let i = 0; i < 3; i++) { const x = 2 + i * 19; s += `<rect x="${x}" y="58" width="17" height="24" fill="${['#8a3a2a', '#3a5a8a', '#5a6a3a'][i]}"/>`; for (let y = 62; y < 80; y += 4) s += `<path d="M${x} ${y} h17" stroke="#000" stroke-width=".4" opacity=".4"/>`; }
+      for (let x = 6; x < 96; x += 9.5) s += `<circle cx="${x}" cy="84" r="2.6" fill="#2a2a2a"/>`; return s; }
+  ]},
   'tucson|AZ': {name:'Tucson', ext:'#5a2a12', font:"'Ultra',Georgia,serif", gf:'Ultra', cap:.72, letters:[
     // T: a saguaro in bloom, ribbed and shaded, with a Gila woodpecker at its nest hole
     q => {
