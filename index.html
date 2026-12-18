@@ -685,7 +685,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
     <p class="askq" id="askQ"></p>
     <p class="aska" id="askA" aria-live="polite"></p>
     <form id="askForm" class="askform"><input type="text" id="askInput" enterkeyhint="send" autocomplete="off" placeholder="Or type your question"><button class="btn" type="submit" aria-label="Send">Ask</button></form>
-    <div class="row askbtns"><button class="btn" id="askAgain" type="button">Ask again</button><button class="btn" id="askClose" type="button">Done</button></div>
+    <div class="row askbtns"><button class="btn" id="askAgain" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg> Speak</button><button class="btn" id="askClose" type="button">Done</button></div>
   </div>
 </div>
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -1745,18 +1745,64 @@ function askClose(){
   stopSpeech(); $('askSheet').hidden = true; $('askSheet').classList.remove('listening');
   asking = false; quietUntil = Date.now() + 5000;
 }
-function askListen(){
+const MIC_BLOCKED = 'Your microphone is blocked for Fieldlog. In Chrome, tap the icon to the left of the web address, then Permissions, and turn on Microphone. If Fieldlog is installed on your home screen, long-press its icon, tap App info, then Permissions. You can type your question meanwhile.';
+function askSay(q, a){ $('askSheet').classList.toggle('listening', q === 'Listening'); $('askQ').textContent = q; $('askA').textContent = a; }
+function askNoVoice(msg){ askSay('', msg); try { $('askInput').focus(); } catch (e) {} }
+async function micState(){
+  try { return (await navigator.permissions.query({name:'microphone'})).state; } catch (e) { return 'unknown'; }
+}
+// Opens the microphone once so the phone shows its permission prompt, then lets go of it before recognition starts
+// (on Android, holding the mic here would stop speech recognition from getting it).
+async function micAsk(){
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return 'ok';
+  try { const s = await navigator.mediaDevices.getUserMedia({audio:true}); s.getTracks().forEach(t => t.stop()); return 'ok'; }
+  catch (e) { return e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'denied' : e && e.name === 'NotFoundError' ? 'none' : 'busy'; }
+}
+async function askListen(tries){
+  tries = tries || 0;
+  const tok = askToken;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { $('askQ').textContent = ''; $('askA').textContent = 'Voice input isn\'t available in this browser. Type your question instead.'; $('askInput').focus(); return; }
+  if (!SR) { askNoVoice('Voice questions aren\'t available in this browser. Type your question instead, or open Fieldlog in Chrome.'); return; }
   try { askRec && askRec.abort(); } catch (e) {}
-  const rec = askRec = new SR(); const tok = askToken;
-  rec.lang = S.lang === 'en' ? 'en-US' : S.lang; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
-  let finalQ = '';
-  $('askSheet').classList.add('listening'); $('askQ').textContent = 'Listening'; $('askA').textContent = '';
-  rec.onresult = e => { let t = ''; for (const r of e.results) { t += r[0].transcript; if (r.isFinal) finalQ = t; } $('askQ').textContent = t; };
-  rec.onerror = e => { if (tok !== askToken) return; $('askSheet').classList.remove('listening'); if (e.error === 'not-allowed' || e.error === 'service-not-allowed') $('askA').textContent = 'Fieldlog needs microphone permission to hear you. You can type instead.'; else if (e.error === 'no-speech') { $('askQ').textContent = ''; $('askA').textContent = 'I didn\'t catch that. Tap Ask again, or type.'; } };
-  rec.onend = () => { if (tok !== askToken) return; $('askSheet').classList.remove('listening'); const q = (finalQ || '').trim(); if (q) askAnswer(q); else if (/Listening/.test($('askQ').textContent)) $('askQ').textContent = ''; };
-  try { rec.start(); } catch (e) { $('askSheet').classList.remove('listening'); $('askQ').textContent = ''; }
+  if (!navigator.onLine) { askNoVoice('Voice questions need an internet connection. Type your question instead.'); return; }
+  askSay('Listening', 'Starting the microphone…');
+  const st = await micState();
+  if (tok !== askToken) return;
+  if (st === 'denied') { askNoVoice(MIC_BLOCKED); return; }
+  if (st !== 'granted') {
+    $('askA').textContent = 'Allow the microphone when your phone asks.';
+    const m = await micAsk();
+    if (tok !== askToken) return;
+    if (m === 'denied') { askNoVoice(MIC_BLOCKED); return; }
+    if (m === 'none') { askNoVoice('No microphone was found on this device. Type your question instead.'); return; }
+  }
+  // give the phone a moment to release the speaker and mic (narration was just stopped)
+  await sleep(tries ? 700 : 300);
+  if (tok !== askToken) return;
+  const rec = askRec = new SR();
+  const nl = (navigator.language || '').toLowerCase().startsWith('en') ? navigator.language : 'en-US';
+  rec.lang = S.lang === 'en' ? nl : S.lang; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
+  let finalQ = '', heard = '', failed = false;
+  rec.onstart = () => { if (tok === askToken) askSay('Listening', 'Speak now.'); };
+  rec.onresult = e => { if (tok !== askToken) return; let t = ''; for (const r of e.results) { t += r[0].transcript; if (r.isFinal) finalQ = t; } heard = t; $('askQ').textContent = t; $('askA').textContent = ''; };
+  rec.onerror = e => {
+    if (tok !== askToken) return; failed = true;
+    const err = e.error;
+    if ((err === 'audio-capture' || err === 'aborted') && tries < 1) { askListen(tries + 1); return; }
+    if (err === 'not-allowed' || err === 'service-not-allowed') askNoVoice(MIC_BLOCKED);
+    else if (err === 'no-speech') askSay('', 'I didn\'t hear anything. Tap Speak to try again, or type.');
+    else if (err === 'audio-capture') askNoVoice('I couldn\'t open the microphone. Another app may be using it. Tap Speak to try again, or type.');
+    else if (err === 'network') askNoVoice('Voice questions need an internet connection. Type your question instead.');
+    else if (err === 'language-not-supported') askNoVoice('Voice questions aren\'t available in this language. Type your question instead.');
+    else askSay('', 'Voice input stopped (' + (err || 'unknown') + '). Tap Speak to try again, or type.');
+  };
+  rec.onend = () => {
+    if (tok !== askToken || failed) return;
+    const q = (finalQ || heard || '').trim();
+    if (q) askAnswer(q); else askSay('', 'I didn\'t hear anything. Tap Speak to try again, or type.');
+  };
+  try { rec.start(); }
+  catch (e) { askSay('', 'Voice input couldn\'t start. Tap Speak to try again, or type.'); }
 }
 async function askAnswer(q){
   const tok = ++askToken;
