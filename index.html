@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-title" content="Roadlore">
+<meta name="apple-mobile-web-app-title" content="Fieldlog">
 <meta name="theme-color" content="#f4f3ff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
-<title>Roadlore</title>
-<meta name="description" content="Your hands-free audio guide, powered by Wikipedia. Start moving and Roadlore reads aloud the stories behind the places you pass.">
+<title>Fieldlog</title>
+<meta name="description" content="Your hands-free audio guide, powered by Wikipedia. Start moving and Fieldlog reads aloud the stories behind the places you pass.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Outfit:wght@500;600;700;800&family=Nunito:wght@500;600;700;800&family=Libre+Caslon+Text:wght@400;700&display=swap">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
@@ -233,42 +233,29 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.6s ease;transform:scale(1.04)}
 .slides img.show{opacity:1;animation:kb 9s ease-out both}
 @keyframes kb{from{transform:scale(1.04)}to{transform:scale(1.12)}}
-.slides .cap{position:absolute;left:10px;bottom:28px;z-index:2;font-size:12px;padding:3px 9px;max-width:calc(100% - 20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .slides .pics{position:absolute;inset:0}
-/* circle style: photos in a ringed circle half off the left edge, map left visible beside it */
-.slides.lens{background:transparent;pointer-events:none}
-.slides.lens .cap{display:none}
-.slides.lens .pics{inset:auto;left:calc(var(--cx) - var(--r));top:calc(var(--cy) - var(--r));width:calc(var(--r) * 2);height:calc(var(--r) * 2);border-radius:50%;overflow:hidden;background:#111;pointer-events:auto;cursor:pointer;
- box-shadow:0 0 0 4px var(--rim),0 0 0 7px #fff,0 0 0 13px var(--red),0 0 0 30px var(--ox),0 0 0 33px var(--rim),0 10px 40px 30px var(--shadow);transform:translateX(-115%);transition:transform .55s cubic-bezier(.2,1.15,.35,1)}
-.slides.lens.on .pics{transform:none}
-.slides.lens img{width:150%;max-width:none;inset:0 auto auto 0;transform:none;transition:none;opacity:0;animation:none}
-.slides.lens img.was{opacity:1;z-index:0}
-.slides.lens img.show{opacity:1;z-index:1;animation:slin .42s cubic-bezier(.2,.8,.2,1) both,pan 9s linear .42s both}
+.slides.slide img{transition:none;opacity:0;animation:none;width:130%;max-width:none;inset:0 auto auto 0;transform:none}
+.slides.slide img.was{opacity:1;z-index:0}
+.slides.slide img.show{opacity:1;z-index:1;animation:slin .42s cubic-bezier(.2,.8,.2,1) both,pan 9s linear .42s both}
 @keyframes slin{from{transform:translateX(-100%)}to{transform:none}}
-@keyframes pan{from{left:0}to{left:-50%}}
-.slides .tags{display:none}
-.slides.lens .tags{display:block;position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer}
-.slides .tg{position:absolute;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:700 13px/1 var(--ttl);background:var(--j2);color:var(--ox);padding:5px 10px 5px 14px;box-shadow:2px 2px 0 color-mix(in srgb,var(--rim) 35%,transparent);transform:translateX(-300px);opacity:0;transition:transform .45s cubic-bezier(.2,1.2,.35,1),opacity .3s}
-.slides.on .tg{transform:none;opacity:1}
-[data-theme=dark] .slides .tg{background:var(--ox);color:var(--on-ox)}
-.slides .tg.sel{background:var(--rim);color:#fff;font-size:17px;line-height:1.1;white-space:normal;padding:7px 14px 7px 16px;box-shadow:3px 3px 0 var(--red)}
-.slides .tg.cr{font:700 10.5px/1.1 var(--old)}
-.slides .tg.dots{letter-spacing:3px}
-:root{--rim:#1b1640}:root[data-theme=dark]{--rim:#000}
-@media (prefers-reduced-motion:reduce){.slides img.show,.slides.lens img.show{animation:none}.slides.lens .pics,.slides .tg{transition:none}}
+@keyframes pan{from{left:0}to{left:-30%}}
+/* nothing to read while photos show: logo, Follow me and credits step aside */
+.slides.on ~ .overlay{visibility:hidden}
+.creds{font-size:13px;color:var(--mute);margin:6px 0 0}
+@media (prefers-reduced-motion:reduce){.slides img.show,.slides.slide img.show{animation:none}}
 .pocket .pk{position:absolute;left:var(--px,10%);top:var(--py,35%);max-width:80vw;transition:left 20s linear,top 20s linear}
 .pocket .pk b{display:block;font:700 26px/1.15 var(--ttl);color:#a8946a}
 .pocket .pk span{font-size:14px}
 .slam{position:fixed;inset:0;z-index:1400;display:grid;place-items:center;pointer-events:none}
 .slam[hidden]{display:none}
-.slam .card{pointer-events:auto;position:relative;width:min(62vw,260px);padding:18px 18px 14px;border-radius:18px;background:linear-gradient(180deg,var(--j2),var(--j));box-shadow:0 10px 40px var(--shadow),inset 0 0 0 4px var(--j2),inset 0 0 0 5px var(--rule);text-align:center;animation:slamCard .26s ease-out both}
+.slam .card{pointer-events:auto;position:relative;width:min(64vw,270px);text-align:center;animation:slamCard .26s ease-out both}
 .slam .card.out{animation:slamOut .4s ease-in forwards}
-.slam .st{position:relative;line-height:0}
+.slam .st{position:relative;line-height:0;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--j2) 92%,transparent) 0 58%,color-mix(in srgb,var(--j2) 55%,transparent) 66%,transparent 72%)}
 .slam .st svg{width:100%;height:auto;mix-blend-mode:multiply;transform-origin:50% 60%;animation:slamDown .5s cubic-bezier(.5,0,.75,0) both}
 [data-theme=dark] .slam .st svg{mix-blend-mode:normal}
 .slam .st::before{content:'';position:absolute;inset:8%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--rule) 30%,transparent),transparent 68%);opacity:0;animation:slamBlot .9s .27s ease-out both}
-.slam .cap{margin-top:8px;font:700 15px var(--ttl);letter-spacing:.04em}
-.slam .cap small{display:block;font:400 13px var(--old);color:var(--mute);letter-spacing:0;margin-top:2px}
+.slam .cap{margin-top:4px;font:800 17px var(--ttl);letter-spacing:.04em;color:var(--ink);text-shadow:0 0 6px var(--j2),0 0 3px var(--j2),0 0 12px var(--j2)}
+.slam .cap small{display:block;font:600 14px var(--old);color:var(--ink);letter-spacing:0;margin-top:2px}
 .slam.shake .card{animation:slamShake .22s ease-out}
 @keyframes slamCard{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
 @keyframes slamOut{to{opacity:0;transform:translateY(10px) scale(.96)}}
@@ -337,7 +324,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
   <div class="view" id="v-guide">
     <div class="mapbox">
       <div id="map" aria-label="Map of stories around you"></div>
-      <div class="slides" id="slides" role="button" aria-label="Pictures of this place. Tap to show the map."><div class="pics" id="slidePics"></div><div class="tags" id="slideTags"></div><span class="tag cap" id="slideCap">Photos: Wikimedia Commons · tap for map</span></div>
+      <div class="slides" id="slides" role="button" aria-label="Pictures of this place. Tap to show the map."><div class="pics" id="slidePics"></div></div>
       <div class="postcard" id="postcard" hidden role="button" aria-label="Postcard. Tap to put it away."></div>
       <div class="mapempty" id="mapEmpty"><div><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2"><circle cx="50" cy="50" r="34" stroke-dasharray="3 5"/><path d="M50 10 L57 50 L50 90 L43 50z" fill="currentColor"/><path d="M10 50 L50 57 L90 50 L50 43z"/></svg><p class="sc">Your map appears once the tour starts</p></div></div>
       <div class="navbar" id="navBar" hidden>
@@ -347,7 +334,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
         <button class="nv-b" id="nvEnd" aria-label="End directions">✕</button>
       </div>
       <div class="overlay">
-        <span class="tag brand">Roadlore</span>
+        <span class="tag brand">Fieldlog</span>
         <div class="tags">
           <button class="tag sc" id="recenter" hidden>follow me</button>
         </div>
@@ -403,13 +390,13 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
       <section>
         <h3>App</h3>
         <div class="field" id="installBox">
-          <button class="mini wide" id="installBtn">Install Roadlore on this phone</button>
-          <span class="hint" id="installHint">Adds Roadlore to your home screen and app drawer so it opens full screen, like any other app.</span>
+          <button class="mini wide" id="installBtn">Install Fieldlog on this phone</button>
+          <span class="hint" id="installHint">Adds Fieldlog to your home screen and app drawer so it opens full screen, like any other app.</span>
         </div>
         <div class="field">
           <label class="lab" for="claudeKey">Claude key for questions (optional)</label>
           <input id="claudeKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste a Claude API key">
-          <span class="hint">The Ask button answers questions about the story you just heard or the place you're in. Without a key it reads back the best-matching passage from Wikipedia. With a Claude API key from console.anthropic.com it gives a real answer, at a fraction of a cent per question. The key stays on this phone and in your backups, so anyone using this phone's Roadlore can spend from it.</span>
+          <span class="hint">The Ask button answers questions about the story you just heard or the place you're in. Without a key it reads back the best-matching passage from Wikipedia. With a Claude API key from console.anthropic.com it gives a real answer, at a fraction of a cent per question. The key stays on this phone and in your backups, so anyone using this phone's Fieldlog can spend from it.</span>
         </div>
         <div class="field">
           <span class="lab">Backup and restore</span>
@@ -419,7 +406,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
         </div>
         <div class="field">
           <span class="lab">Reset</span>
-          <button class="mini wide danger" id="resetBtn">Reset Roadlore</button>
+          <button class="mini wide danger" id="resetBtn">Reset Fieldlog</button>
           <span class="hint">Erases your Passport, stars and settings on this phone and starts fresh. Back up first if you might want them.</span>
         </div>
       </section>
@@ -441,16 +428,16 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
       <div class="field">
         <span class="lab">Photos while a story plays</span>
         <div class="seg" id="slidesSeg" role="group" aria-label="Photos while a story plays">
-          <button data-v="full">Over the map</button><button data-v="lens">Inaba style</button><button data-v="off">None</button>
+          <button data-v="slide">Slide</button><button data-v="fade">Fade</button><button data-v="off">None</button>
         </div>
-        <span class="hint">Over the map: photos fill the map while the place is described. Inaba style: photos play in a ringed circle on the left, with the place's name and details on tags beside it, and the map stays in view. Tap the photos to put them away.</span>
+        <span class="hint">Photos fill the map while a place is described. Slide: each photo slides in and drifts sideways. Fade: photos melt into each other with a slow zoom. Tap the photos to see the map. Photo credits are under Show story text.</span>
       </div>
       <div class="field">
         <span class="lab">Save ahead for no signal</span>
         <div class="seg" id="offlineSeg" role="group" aria-label="Save ahead for no signal">
           <button data-v="all">Stories and photos</button><button data-v="text">Stories only</button><button data-v="off">Off</button>
         </div>
-        <span class="hint">While you have signal, Roadlore quietly saves the stories, photos and map around you and up the road, so it keeps talking when reception drops. Stories only uses much less data.</span>
+        <span class="hint">While you have signal, Fieldlog quietly saves the stories, photos and map around you and up the road, so it keeps talking when reception drops. Stories only uses much less data.</span>
       </div>
     </section>
 
@@ -468,9 +455,9 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
       <h3>How you're travelling</h3>
       <div class="field">
         <div class="seg" id="modeSeg" role="group" aria-label="Travel mode">
-          <button data-v="auto">Auto</button><button data-v="walk">Walk</button><button data-v="bike">Ride</button><button data-v="drive">Drive</button>
+          <button data-v="auto">Auto</button><button data-v="walk">Walk</button><button data-v="bike">Bike</button><button data-v="drive">Drive</button>
         </div>
-        <span class="hint">Auto switches by your speed. It changes how far ahead Roadlore looks and how far away a place can be when it's announced.</span>
+        <span class="hint">Walk, Bike (bicycle or scooter) and Drive set how far ahead Fieldlog looks and how far away a place can be when it's announced. Auto picks one from your speed.</span>
       </div>
       <div class="field">
         <span class="lab">What to tell you about</span>
@@ -483,7 +470,9 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
         <div class="seg" id="stampSeg" role="group" aria-label="Stamp when you earn one">
           <button data-v="off">Off</button><button data-v="quiet">Silent</button><button data-v="on">With sound</button>
         </div>
-        <span class="hint">A new passport stamp or milestone thumps onto the screen. The sound waits for a pause between sentences so it never talks over the story.</span>
+        <label class="lab" for="stampSnd" style="margin-top:10px;display:block">Stamp sound</label>
+        <select id="stampSnd"></select>
+        <span class="hint">A new passport stamp or milestone lands on the screen. The sound waits for a pause between sentences so it never talks over the story.</span>
       </div>
       <div class="field">
         <span class="lab">Point things out as you pass</span>
@@ -503,7 +492,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 
     <section>
       <h3>Interests</h3>
-      <p class="hint" style="margin:0 0 6px">Roadlore is US-first for now: some interests, like Shadowlands reports, cover only the United States. More places are coming as it grows.</p>
+      <p class="hint" style="margin:0 0 6px">Fieldlog is US-first for now: some interests, like Shadowlands reports, cover only the United States. More places are coming as it grows.</p>
       <ul class="list" id="srcList"></ul>
       <div class="field" style="margin-top:14px">
         <span class="lab">Welcome when you arrive</span>
@@ -523,7 +512,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 
     <section>
       <h3>More offbeat stops</h3>
-      <p class="note" style="margin-top:0">For quirky roadside attractions (giant statues, odd museums, oddities by the highway), try <a href="https://www.roadsideamerica.com/" target="_blank" rel="noopener">RoadsideAmerica.com</a> and <a href="https://www.roadsideamerica.com/mobile/" target="_blank" rel="noopener">its apps</a>. They're a separate service and aren't built into Roadlore.</p>
+      <p class="note" style="margin-top:0">For quirky roadside attractions (giant statues, odd museums, oddities by the highway), try <a href="https://www.roadsideamerica.com/" target="_blank" rel="noopener">RoadsideAmerica.com</a> and <a href="https://www.roadsideamerica.com/mobile/" target="_blank" rel="noopener">its apps</a>. They're a separate service and aren't built into Fieldlog.</p>
       <p class="note">For outdoor puzzle trails, try <a href="https://labs.geocaching.com/" target="_blank" rel="noopener">Geocaching Adventure Lab</a>, with apps for <a href="https://apps.apple.com/app/id1412140803" target="_blank" rel="noopener">iPhone</a> and <a href="https://play.google.com/store/search?q=Adventure%20Lab%20Geocaching&amp;c=apps" target="_blank" rel="noopener">Android</a>. It's also a separate service.</p>
     </section>
 
@@ -583,7 +572,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
     <section>
       <h3>Memory</h3>
       <button class="mini" id="resetPlayed" style="width:100%">Allow already-heard places to play again</button>
-      <p class="note">Keep the screen on while touring: phones stop web pages from talking when they're locked. Roadlore asks your phone to keep the screen awake while the tour runs. Turn the brightness down and drop the phone in a pocket or a dash mount.</p>
+      <p class="note">Keep the screen on while touring: phones stop web pages from talking when they're locked. Fieldlog asks your phone to keep the screen awake while the tour runs. Turn the brightness down and drop the phone in a pocket or a dash mount.</p>
     </section>
     </div>
   </div>
@@ -594,7 +583,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
   <button role="tab" data-v="history" aria-selected="false">Passport</button>
   <button role="tab" data-v="settings" aria-selected="false">Settings</button>
 </nav>
- <div class="pocket" id="pocket" role="button" aria-label="Wake screen"><div class="pk" id="pk"><b id="pkT">Roadlore</b><span id="pkS">Listening for stories. Tap to wake.</span></div></div>
+ <div class="pocket" id="pocket" role="button" aria-label="Wake screen"><div class="pk" id="pk"><b id="pkT">Fieldlog</b><span id="pkS">Listening for stories. Tap to wake.</span></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="slam" id="slam" hidden aria-live="polite"><div class="card" id="slamCard"><div class="st" id="slamSt"></div><div class="cap" id="slamCap"></div></div></div>
 <div class="ask" id="navSheet" hidden role="dialog" aria-modal="true" aria-labelledby="navTitle">
@@ -602,7 +591,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
     <h3 id="navTitle">Directions</h3>
     <p class="asksub" id="navSub"></p>
     <div class="seg" id="navModeSeg" role="group" aria-label="Travel by" style="margin-bottom:12px"><button data-v="drive">Drive</button><button data-v="bike">Bike</button><button data-v="walk">Walk</button></div>
-    <button class="btn big" id="navHere" type="button" style="width:100%"><span>Directions in Roadlore</span></button>
+    <button class="btn big" id="navHere" type="button" style="width:100%"><span>Directions in Fieldlog</span></button>
     <p class="asksub" style="margin-top:14px">Or open it in another app</p>
     <div class="navapps" id="navApps"></div>
     <div class="row askbtns" style="margin-top:12px"><button class="btn" id="navCopy" type="button">Copy coordinates</button><button class="btn" id="navClose" type="button">Close</button></div>
@@ -626,7 +615,7 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('wt.'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('wt.'+k, JSON.stringify(v)); }catch(e){} }
 };
-const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'120', theme:'auto', units:'auto', style:'lantern', welcome:'all', passing:'on', stampFx:'on', postcards:'on', navVoice:true, slides:'full', offline:'all'}, store.get('settings', {}));
+const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'120', theme:'auto', units:'auto', style:'lantern', welcome:'all', passing:'on', stampFx:'on', stampSnd:'chime', postcards:'on', navVoice:true, slides:'slide', offline:'all'}, store.get('settings', {}));
 const stampQ = []; let slamBusy = false, slamCtx = null, slamTimer = 0;
 S.sources = Object.assign({wp:true, ghost:false, shadow:true, events:true}, S.sources || {});
 S.excludeWords = S.excludeWords || '';
@@ -644,6 +633,7 @@ delete S.exclude;
 if (S.ghost === 'off') S.sources.ghost = false;
 if (!['0','120','300','600'].includes(String(S.dim))) S.dim = '120';
 delete S.ytKey;
+if (S.slides === 'full' || S.slides === 'lens') S.slides = 'slide';
 const saveS = () => store.set('settings', S);
 let history = store.get('history', []);
 let played = new Set(store.get('played', []));
@@ -651,7 +641,7 @@ let played = new Set(store.get('played', []));
 /* ---------- tuning ---------- */
 const MODES = {
   walk:  {label:'Walking', search:1200, announce:450,  decay:300,  refetch:250},
-  bike:  {label:'Riding',  search:3000, announce:1200, decay:800,  refetch:700},
+  bike:  {label:'Biking',  search:3000, announce:1200, decay:800,  refetch:700},
   drive: {label:'Driving', search:10000,announce:4000, decay:2500, refetch:2000}
 };
 const PICK = {high:1.6, mid:0.8, all:0};
@@ -1057,7 +1047,7 @@ async function layersNearby(at, radius){
     } })));
   const res = await Promise.allSettled(jobs);
   if (jobs.length && res.every(r => r.status === 'rejected')) throw res[0].reason;
-  res.filter(r => r.status === 'rejected').forEach(r => console.warn('Roadlore layer failed', r.reason));
+  res.filter(r => r.status === 'rejected').forEach(r => console.warn('Fieldlog layer failed', r.reason));
   return [...map.values()];
 }
 // for a themed layer: a short intro, then the sentences of the article that tell that part of the story
@@ -1191,7 +1181,7 @@ async function fetchNearby(){
       if (anyLayerOn()) for (const q of candidates.values()) { const n = (q.layers || []).length; tagLayers(q); if ((q.layers || []).length !== n) q.base = baseScore(q); }
       renderNext();
     };
-    await Promise.allSettled(SOURCES.filter(s => s.enabled()).map(s => s.nearby(at, m.search).then(list => { savePlaces(list); try { merge(list, s.id); } catch (e) { srcStatus[s.id] = 'error (' + e.message + ')'; console.error(e); } }, e => { failed++; srcStatus[s.id] = 'failed (' + (e && e.message || e) + ')'; console.warn('Roadlore source failed', e); })));
+    await Promise.allSettled(SOURCES.filter(s => s.enabled()).map(s => s.nearby(at, m.search).then(list => { savePlaces(list); try { merge(list, s.id); } catch (e) { srcStatus[s.id] = 'error (' + e.message + ')'; console.error(e); } }, e => { failed++; srcStatus[s.id] = 'failed (' + (e && e.message || e) + ')'; console.warn('Fieldlog source failed', e); })));
     if (gen !== fetchGen) return;
     // a source couldn't be reached (no signal): add the places saved for this area while there was one
     const saved = failed ? await loadPlacesNear(at, m.search) : [];
@@ -1232,7 +1222,7 @@ async function fetchStory(p){
 /* ---------- offline: keep talking with no signal ----------
    While there's signal, the places, stories and photo lists around you and up the road are saved on the phone
    (Cache Storage), photos and map tiles are warmed into the service worker's caches, and when reception drops
-   Roadlore plays from what it saved. */
+   Fieldlog plays from what it saved. */
 const OFF = 'roadlore-offline', OFF_BASE = new URL('__offline/', location.href).href, CELL = 0.05; // ~5 km squares
 let offlineNow = false, offlineToldAt = 0;
 async function offGet(k){
@@ -1473,7 +1463,7 @@ async function nvDownload(){
     const s = nvSaved(); s.add(nvKey(sel)); store.set('voicesReady', [...s]);
     const sp = store.get('voiceSpeed', {}); sp[nvKey(sel)] = r.rtf || 0; store.set('voiceSpeed', sp);
     NV.loading = null; loadVoices();
-    if (nvParse(S.voice) && nvKey(nvParse(S.voice)) === nvKey(sel)) speak(sel.engine === 'kokoro' || sel.voice.startsWith('en') ? 'This is how your Roadlore guide will sound.' : 'Roadlore.');
+    if (nvParse(S.voice) && nvKey(nvParse(S.voice)) === nvKey(sel)) speak(sel.engine === 'kokoro' || sel.voice.startsWith('en') ? 'This is how your Fieldlog guide will sound.' : 'Fieldlog.');
   } catch (e) {
     NV.loading = null; NV.err = navigator.onLine ? 'The download stopped. Tap to try again.' : 'No signal. Connect and tap to try again.'; nvRender();
   }
@@ -1659,7 +1649,7 @@ function askListen(){
   let finalQ = '';
   $('askSheet').classList.add('listening'); $('askQ').textContent = 'Listening'; $('askA').textContent = '';
   rec.onresult = e => { let t = ''; for (const r of e.results) { t += r[0].transcript; if (r.isFinal) finalQ = t; } $('askQ').textContent = t; };
-  rec.onerror = e => { if (tok !== askToken) return; $('askSheet').classList.remove('listening'); if (e.error === 'not-allowed' || e.error === 'service-not-allowed') $('askA').textContent = 'Roadlore needs microphone permission to hear you. You can type instead.'; else if (e.error === 'no-speech') { $('askQ').textContent = ''; $('askA').textContent = 'I didn\'t catch that. Tap Ask again, or type.'; } };
+  rec.onerror = e => { if (tok !== askToken) return; $('askSheet').classList.remove('listening'); if (e.error === 'not-allowed' || e.error === 'service-not-allowed') $('askA').textContent = 'Fieldlog needs microphone permission to hear you. You can type instead.'; else if (e.error === 'no-speech') { $('askQ').textContent = ''; $('askA').textContent = 'I didn\'t catch that. Tap Ask again, or type.'; } };
   rec.onend = () => { if (tok !== askToken) return; $('askSheet').classList.remove('listening'); const q = (finalQ || '').trim(); if (q) askAnswer(q); else if (/Listening/.test($('askQ').textContent)) $('askQ').textContent = ''; };
   try { rec.start(); } catch (e) { $('askSheet').classList.remove('listening'); $('askQ').textContent = ''; }
 }
@@ -1682,7 +1672,7 @@ async function askClaude(q, ctx){
     headers:{'content-type':'application/json', 'x-api-key':S.claudeKey, 'anthropic-version':'2026-10-21', 'anthropic-beta':'server-side-fallback-2026-07-01', 'anthropic-dangerous-direct-browser-access':'true'},
     body: JSON.stringify({
       model:'claude-opus-5-5', max_tokens:4000, output_config:{effort:'low'}, fallbacks:'default',
-      system:`You are Roadlore, a hands-free audio tour guide. The listener is travelling and hears your answer read aloud, so answer in two to four plain spoken sentences, with no lists, markdown, links or emoji. Use the story and location below when the question refers to "this", "it" or "here". If you are not sure of a fact, say so briefly rather than guessing.\n\nLocation: ${where}.\nNearby places: ${ctx.near.join('; ') || 'none known'}.\n${story}`,
+      system:`You are Fieldlog, a hands-free audio tour guide. The listener is travelling and hears your answer read aloud, so answer in two to four plain spoken sentences, with no lists, markdown, links or emoji. Use the story and location below when the question refers to "this", "it" or "here". If you are not sure of a fact, say so briefly rather than guessing.\n\nLocation: ${where}.\nNearby places: ${ctx.near.join('; ') || 'none known'}.\n${story}`,
       messages:[{role:'user', content:q}]
     })
   });
@@ -1791,58 +1781,29 @@ async function placeImagesLive(p){
   }
   return out.slice(0, 14);
 }
-function slideKind(p){
-  if (p.haunted || p.unverified || p.src === 'shadow' || p.src === 'ghost') return 'Paranormal';
-  if (p.event) return 'Historical event';
-  const l = LAYERS.find(x => (p.layers || []).includes(x.id));
-  return l ? l.name : 'Landmark';
-}
-// circle size and place, from the map's size
-function lensGeo(){
-  const m = document.querySelector('.mapbox'), w = m.clientWidth, h = m.clientHeight, r = Math.round(Math.min(h * 0.38, w * 0.52));
-  return {w, h, r, cx: -Math.round(r * 0.32), cy: Math.round(h * 0.42)};
-}
-const lensOn = () => S.slides === 'lens' && $('slides').classList.contains('on');
-const lensPad = () => { if (!lensOn()) return 40; const g = lensGeo(); return g.cx + g.r + 33 + 24; };
-function lensTags(p, k, n, cap){
-  const g = lensGeo(), box = $('slides'), R = g.r + 33 - 8;
-  box.style.setProperty('--r', g.r + 'px'); box.style.setProperty('--cx', g.cx + 'px'); box.style.setProperty('--cy', g.cy + 'px');
-  const d = p.lat != null && pos ? dist(pos, p) : p.d;
-  const where = d != null ? (d < 60 ? 'Right here' : fmtDist(d) + (direction(p) ? ' ' + direction(p) : '')) : '';
-  const name = String(p.title || '').replace(/\s*\(.*?\)/g, '').trim();
-  const rows = [['', slideKind(p)], ['sel', name], ['', where], n > 1 ? ['dots', Array.from({length: Math.min(n, 9)}, (_, i) => i === k % 9 ? '●' : '○').join('')] : null, ['cr', cap.replace(/^Photo: /, '')]].filter(r => r && r[1]);
-  let y = g.cy + g.r * 0.02;
-  $('slideTags').innerHTML = rows.map(([c, t], i) => {
-    const hgt = c === 'sel' ? (t.length > 16 ? 52 : 33) : c === 'cr' ? 23 : 25, mid = y + hgt / 2;
-    const x = Math.round(g.cx + Math.sqrt(Math.max(0, R * R - (mid - g.cy) ** 2)) - (c === 'sel' ? 16 : 0));
-    const out = `<div class="tg ${c}" style="left:${x}px;top:${Math.round(y)}px;max-width:${Math.max(80, g.w - x - 8)}px;transition-delay:${i * 60}ms">${esc(t)}</div>`;
-    y += hgt + 4; return out;
-  }).join('');
-}
 async function slidesFor(p){
   const tok = ++slideToken; slidesHidden = false;
   if (S.slides === 'off') return;
   const imgs = await placeImages(p);
   if (tok !== slideToken || !speaking || !imgs.length) return;
-  const box = $('slides'), pics = $('slidePics'), lens = S.slides === 'lens';
-  box.classList.toggle('lens', lens);
+  const box = $('slides'), pics = $('slidePics');
+  box.classList.toggle('slide', S.slides !== 'fade');
+  if (current && current.key === p.key) { current.photoCreds = [...new Set(imgs.map(x => x.cap.replace(/^Photo: /, '')))]; if (showText) renderNow(); }
   pics.innerHTML = '';
   imgs.forEach(x => { const im = new Image(); im.alt = ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.src = x.src; im.dataset.cap = x.cap; im.onerror = () => im.remove(); pics.appendChild(im); });
   let i = 0;
   const show = () => {
     const list = pics.querySelectorAll('img'); if (!list.length) { slidesOff(); return; }
-    const k = i % list.length, cap = list[k].dataset.cap || 'Photo';
+    const k = i % list.length;
     list.forEach((x, n) => { x.classList.toggle('was', x.classList.contains('show') && n !== k); x.classList.toggle('show', n === k); });
-    $('slideCap').textContent = cap + ' · tap for map';
-    if (lens) lensTags(p, k, list.length, cap);
     i++;
   };
   show();
-  if (!slidesHidden) { box.classList.add('on'); if (lens) mapFrame(); }
+  if (!slidesHidden) box.classList.add('on');
   clearInterval(slideTimer); slideTimer = setInterval(show, 7000);
 }
-function slidesOff(){ slideToken++; clearInterval(slideTimer); const was = lensOn(); $('slides').classList.remove('on'); if (was) mapFrame(); }
-$('slides').addEventListener('click', () => { const was = lensOn(); slidesHidden = true; $('slides').classList.remove('on'); if (was) mapFrame(); });
+function slidesOff(){ slideToken++; clearInterval(slideTimer); $('slides').classList.remove('on'); }
+$('slides').addEventListener('click', () => { slidesHidden = true; $('slides').classList.remove('on'); });
 
 /* ---------- passing by: "On your left is …" ----------
    While moving, a place close enough to the road to be seen gets called out as you draw level with it.
@@ -3492,9 +3453,12 @@ async function queueWelcome(kind, name){
   if (toldTowns.has(tk)) { welcomeQueue = welcomeQueue.filter(w => w.kind !== kind); welcomeQueue.push({kind, name, text, sub, url, pc}); tick(); return; }
   toldTowns.add(tk); store.set('toldTowns', [...toldTowns].slice(-2000));
   try {
-    const obj = await nomi(kind === 'city' ? 10 : 15, {extratags:1});
-    const tags = obj.extratags || {}, wp = wpTitleFromTag(tags.wikipedia);
+    let obj = await nomi(kind === 'city' ? 10 : 15, {extratags:1});
+    // at city zoom, a small town inside a metro often comes back as the big city or the county: look closer for the town itself
+    if (kind === 'city' && norm(obj.name) !== norm(name)) { await new Promise(r => setTimeout(r, 1100)); const near = await nomi(13, {extratags:1}).catch(() => null); if (near && norm(near.name) === norm(name)) obj = near; }
     const sameName = norm(obj.name) === norm(name);
+    // facts (population, founding, who was born here) only when the lookup found this exact town, never a neighbour or the county
+    const tags = sameName ? (obj.extratags || {}) : {}, wp = wpTitleFromTag(tags.wikipedia);
     if (kind === 'city') {
       const f = tags.wikidata ? await wdFacts(tags.wikidata) : {};
       const pop = f.pop || (tags.population ? Number(String(tags.population).replace(/[^\d]/g, '')) : null);
@@ -3568,7 +3532,7 @@ function start(){
   slamAudio();
   running = true; paused = false; lastTouch = Date.now();
   // unlock speech on iOS: first utterance must come from the tap
-  speak(S.sim ? `Roadlore is on. Let's explore ${S.sim.name}.` : 'Roadlore is on. Start moving and I will tell you about the places around you.', () => { quietUntil = Date.now() + 1500; });
+  speak(S.sim ? `Fieldlog is on. Let's explore ${S.sim.name}.` : 'Fieldlog is on. Start moving and I will tell you about the places around you.', () => { quietUntil = Date.now() + 1500; });
   startGeo(); keepAwake();
   tickTimer = setInterval(tick, 2500);
   renderControls();
@@ -3633,7 +3597,7 @@ function renderNow(){
       <div class="kick sc">${badge(current.cls, 0, current.event)}<span>${esc(fmtDist(d))}${d >= 60 ? ' ' + esc(direction(current)) : ''}</span></div>
       <div class="titlerow"><h2>${esc(current.title)}</h2>${history.some(h => h.key === current.key) ? starBtn(current.key, !!(history.find(h => h.key === current.key) || {}).fav, current.title) : ''}</div>
       ${current.desc ? `<div class="desc">${esc(current.desc)}</div>` : ''}
-      ${showText ? `<div class="text">${current.text ? esc(current.text) : 'Opening the story…'}</div>` : ''}
+      ${showText ? `<div class="text">${current.text ? esc(current.text) : 'Opening the story…'}</div>${current.photoCreds && current.photoCreds.length ? `<p class="creds">Photos: ${esc(current.photoCreds.join('; '))}</p>` : ''}` : ''}
       <div class="acts"><button type="button" class="mini" id="textTog" aria-expanded="${showText}">${showText ? 'Hide story text' : 'Show story text'}</button>${navBtn(current)}</div>
       ${current.url ? `<p class="more"><a href="${esc(current.url)}" target="_blank" rel="noopener">Read the full article</a></p>` : ''}
       ${ytHtml(current)}`;
@@ -3665,32 +3629,47 @@ function slamAudio(){
   if (slamCtx.state === 'suspended') slamCtx.resume().catch(() => {});
   return slamCtx;
 }
-function stampSound(at, milestone){
+// Stamp sounds, all made on the phone (works offline). S.stampSnd picks one.
+const STAMP_SOUNDS = {chime:'Soft chime', pop:'Pop', press:'Paper press', bell:'Desk bell', pluck:'Music box'};
+function stampSound(at, milestone, kind){
   const ac = slamAudio(); if (!ac) return;
-  const t = ac.currentTime + Math.max(0, at), out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination);
-  // body: a low thud that drops in pitch, like a stamp hitting a desk
-  const o = ac.createOscillator(), g = ac.createGain();
-  o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(48, t + .14);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + .004); g.gain.exponentialRampToValueAtTime(.001, t + .22);
-  o.connect(g).connect(out); o.start(t); o.stop(t + .25);
-  // slap: a short burst of filtered noise for the rubber and paper
-  const len = Math.floor(ac.sampleRate * .09), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
-  const n = ac.createBufferSource(), f = ac.createBiquadFilter(), ng = ac.createGain();
-  n.buffer = buf; f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = .7; ng.gain.value = .75;
-  n.connect(f).connect(ng).connect(out); n.start(t);
-  // wooden handle knock
-  const k = ac.createOscillator(), kg = ac.createGain();
-  k.type = 'triangle'; k.frequency.setValueAtTime(620, t); k.frequency.exponentialRampToValueAtTime(380, t + .04);
-  kg.gain.setValueAtTime(.35, t); kg.gain.exponentialRampToValueAtTime(.001, t + .06);
-  k.connect(kg).connect(out); k.start(t); k.stop(t + .08);
-  // milestones get a small bright two-note ring after the thump
-  if (milestone) [784, 1175].forEach((hz, j) => {
-    const c = ac.createOscillator(), cg = ac.createGain(), s0 = t + .16 + j * .11;
-    c.type = 'sine'; c.frequency.value = hz;
-    cg.gain.setValueAtTime(0, s0); cg.gain.linearRampToValueAtTime(.22, s0 + .01); cg.gain.exponentialRampToValueAtTime(.001, s0 + .6);
-    c.connect(cg).connect(out); c.start(s0); c.stop(s0 + .65);
-  });
+  kind = kind || S.stampSnd || 'chime';
+  const t = ac.currentTime + Math.max(0, at), out = ac.createGain(); out.gain.value = .8; out.connect(ac.destination);
+  const tone = (hz, start, dur, vol, type) => {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.value = hz;
+    g.gain.setValueAtTime(0, start); g.gain.linearRampToValueAtTime(vol, start + .008); g.gain.exponentialRampToValueAtTime(.0008, start + dur);
+    o.connect(g).connect(out); o.start(start); o.stop(start + dur + .05); return o;
+  };
+  const noise = (start, dur, hz, q, vol, type) => {
+    const len = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4);
+    const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    n.buffer = buf; f.type = type || 'bandpass'; f.frequency.value = hz; f.Q.value = q; g.gain.value = vol;
+    n.connect(f).connect(g).connect(out); n.start(start);
+  };
+  if (kind === 'chime') {
+    // two soft bell notes (a rising fifth); milestones add a third
+    [[659, 0], [988, .09]].concat(milestone ? [[1319, .2]] : []).forEach(([hz, dt]) => { tone(hz, t + dt, 1.1, .22); tone(hz * 2.76, t + dt, .35, .03); });
+  } else if (kind === 'pop') {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(980, t + .07);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.5, t + .005); g.gain.exponentialRampToValueAtTime(.001, t + .12);
+    o.connect(g).connect(out); o.start(t); o.stop(t + .15);
+    if (milestone) tone(1175, t + .14, .5, .15);
+  } else if (kind === 'press') {
+    // a soft, papery press with no boom: muffled tap and a little crinkle
+    noise(t, .07, 500, .6, .9, 'lowpass');
+    noise(t + .01, .05, 3200, 1.2, .18);
+    if (milestone) { tone(784, t + .16, .6, .12); tone(1175, t + .27, .7, .12); }
+  } else if (kind === 'bell') {
+    // a hotel desk bell: bright partials that ring out
+    [[1568, .2], [1568 * 2.01, .07], [1568 * 2.97, .04]].forEach(([hz, v]) => tone(hz, t, 1.4, v));
+    if (milestone) [[2093, .14], [2093 * 2.01, .05]].forEach(([hz, v]) => tone(hz, t + .22, 1.4, v));
+  } else if (kind === 'pluck') {
+    // music box: three quick plucked notes
+    [[1047, 0], [1319, .08], [1568, .16]].concat(milestone ? [[2093, .26]] : []).forEach(([hz, dt]) => { tone(hz, t + dt, .7, .16, 'triangle'); tone(hz * 2, t + dt, .25, .04); });
+  }
 }
 // play now if nothing is being read; otherwise speak() plays it at the next sentence break
 function stampSoon(){ clearTimeout(slamTimer); slamTimer = setTimeout(() => { if (!speaking) stampFlush(true); }, 60); }
@@ -3701,7 +3680,7 @@ function stampFlush(all, then){
   const card = $('slamCard'), box = $('slam');
   if (q.mile) { $('slamSt').innerHTML = milestoneStamp(q.mile, 997); $('slamCap').innerHTML = `Milestone<small>${esc(q.mile.name)}: ${esc(q.mile.text.toLowerCase())}</small>`; }
   else if (q.h) { $('slamSt').innerHTML = inkStamp(q.h, 998); $('slamCap').innerHTML = `Stamped<small>${esc(cleanName(q.h.title))}</small>`; }
-  else { $('slamSt').innerHTML = inkStamp({title:'Roadlore', key:'demo', at:Date.now(), layer:'odd'}, 999); $('slamCap').innerHTML = 'Stamped<small>This is how a new stamp arrives</small>'; }
+  else { $('slamSt').innerHTML = inkStamp({title:'Fieldlog', key:'demo', at:Date.now(), layer:'odd'}, 999); $('slamCap').innerHTML = 'Stamped<small>This is how a new stamp arrives</small>'; }
   card.classList.remove('out'); box.classList.remove('shake'); box.hidden = false;
   void card.offsetWidth; // restart the animations
   const impact = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : .27;
@@ -4025,7 +4004,7 @@ function mapFrame_(){
   if (map._animatingZoom) { clearTimeout(mapFrame_.t); mapFrame_.t = setTimeout(mapFrame, 350); return; }
   map.invalidateSize({pan:false});
   const p = speaking && current && current.lat != null ? current : null;
-  if (p) map.fitBounds(L.latLngBounds([[pos.lat, pos.lon], [p.lat, p.lon]]), {paddingTopLeft:[lensPad(), nav ? 120 : 70], paddingBottomRight:[40, 50], maxZoom:17, animate:true});
+  if (p) map.fitBounds(L.latLngBounds([[pos.lat, pos.lon], [p.lat, p.lon]]), {paddingTopLeft:[40, nav ? 120 : 70], paddingBottomRight:[40, 50], maxZoom:17, animate:true});
   else if (nav && nav.coords) {
     const s = nav.steps[nav.i], T = NAVT[nav.prof];
     if (s && dist(pos, s) < T.far * 2) map.fitBounds(L.latLngBounds([[pos.lat, pos.lon], [s.lat, s.lon]]), {paddingTopLeft:[40, 120], paddingBottomRight:[40, 50], maxZoom:18, animate:true});
@@ -4148,6 +4127,9 @@ segBind('welcomeSeg', 'welcome');
 segBind('passSeg', 'passing');
 segBind('pcSeg', 'postcards', () => { if (S.postcards === 'on') showPostcard({name:curCountry === 'US' && curCity ? curCity : 'Santa Fe', st:curCountry === 'US' && curStateCode ? curStateCode : 'NM', lat:pos ? pos.lat : 35.69, lon:pos ? pos.lon : -105.94, pop:0, demo:true}); });
 segBind('stampSeg', 'stampFx', () => { if (S.stampFx !== 'off') { stampQ.push({demo:true}); stampFlush(true); } });
+$('stampSnd').innerHTML = Object.entries(STAMP_SOUNDS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+$('stampSnd').value = STAMP_SOUNDS[S.stampSnd] ? S.stampSnd : 'chime';
+$('stampSnd').addEventListener('change', e => { S.stampSnd = e.target.value; saveS(); if (S.stampFx === 'off') { S.stampFx = 'on'; saveS(); renderSettings(); } if (S.stampFx === 'quiet') stampSound(0, false); else { stampQ.push({demo:true}); stampFlush(true); } });
 $('claudeKey').addEventListener('change', e => { S.claudeKey = e.target.value.trim(); saveS(); });
 segBind('unitSeg', 'units', () => { renderNow(); renderNext(); renderStats(); });
 segBind('dimSeg', 'dim', poke);
@@ -4170,7 +4152,7 @@ $('exWords').addEventListener('input', e => { S.excludeWords = e.target.value; s
 $('voice').addEventListener('change', e => { S.voice = e.target.value; saveS(); NV.err = ''; nvRender(); const sel = nvActive(); if (sel) nvAsk({type:'load', engine:sel.engine, voice:sel.voice, warm:true}).catch(() => {}); });
 $('rate').addEventListener('input', e => { S.rate = +e.target.value; saveS(); renderSettings(); });
 $('gap').addEventListener('input', e => { S.gap = +e.target.value; saveS(); renderSettings(); });
-$('testVoice').addEventListener('click', () => speak('This is how your Roadlore guide will sound.'));
+$('testVoice').addEventListener('click', () => speak('This is how your Fieldlog guide will sound.'));
 $('resetPlayed').addEventListener('click', () => { played.clear(); store.set('played', []); renderNext(); toast('Places you’ve heard can play again.'); });
 async function setSim(){
   const q = $('simPlace').value.trim();
@@ -4233,7 +4215,7 @@ function pocketTick(){
   const full = level >= 1;
   pk.style.setProperty('--dz', level.toFixed(3));
   pk.classList.toggle('on', full); pk.classList.toggle('fading', !full);
-  $('pkT').textContent = current ? current.title : 'Roadlore';
+  $('pkT').textContent = current ? current.title : 'Fieldlog';
   $('pkS').textContent = current ? 'Last story. Tap to wake.' : 'Listening for stories. Tap to wake.';
   if (now - (pk.movedAt || 0) >= 20000) { // the title drifts so it never sits on the same pixels
     pk.movedAt = now;
@@ -4263,12 +4245,12 @@ const standalone = () => matchMedia('(display-mode: standalone)').matches || nav
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function renderInstall(){
   const b = $('installBtn'), h = $('installHint');
-  if (standalone()) { b.hidden = true; h.textContent = 'Roadlore is installed. You are using the app version.'; return; }
+  if (standalone()) { b.hidden = true; h.textContent = 'Fieldlog is installed. You are using the app version.'; return; }
   b.hidden = false;
   if (!installEvt && isIOS) h.textContent = 'On iPhone: tap the Share button in Safari, then "Add to Home Screen".';
 }
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
-window.addEventListener('appinstalled', () => { installEvt = null; toast('Roadlore is installed. Find it on your home screen.'); renderInstall(); });
+window.addEventListener('appinstalled', () => { installEvt = null; toast('Fieldlog is installed. Find it on your home screen.'); renderInstall(); });
 $('installBtn').addEventListener('click', async () => {
   if (installEvt) { installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; renderInstall(); return; }
   if (isIOS) toast('In Safari, tap Share, then "Add to Home Screen".');
@@ -4282,7 +4264,7 @@ $('backupBtn').addEventListener('click', () => {
   const blob = new Blob([JSON.stringify(data, null, 1)], {type:'application/json'});
   const a = document.createElement('a');
   const d = new Date(), pad = n => String(n).padStart(2,'0');
-  a.href = URL.createObjectURL(blob); a.download = `roadlore-backup-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;
+  a.href = URL.createObjectURL(blob); a.download = `fieldlog-backup-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast(`Backed up ${history.length} stories and your settings.`);
 });
@@ -4291,24 +4273,24 @@ $('restoreFile').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
     const data = JSON.parse(await f.text());
-    if (data.app !== 'roadlore' || !Array.isArray(data.history)) throw new Error('not a Roadlore backup');
+    if (data.app !== 'roadlore' || !Array.isArray(data.history)) throw new Error('not a Fieldlog backup');
     store.set('settings', data.settings || {}); store.set('history', data.history); store.set('played', data.played || []); if (data.stats) store.set('stats', data.stats); if (data.postcards) store.set('postcards', data.postcards);
     toast(`Restored ${data.history.length} stories. Reloading…`);
     setTimeout(() => location.reload(), 1200);
-  } catch (err) { toast("That file isn't a Roadlore backup."); }
+  } catch (err) { toast("That file isn't a Fieldlog backup."); }
 });
 let resetArmed = false;
 $('resetBtn').addEventListener('click', async e => {
   const b = e.currentTarget;
-  if (!resetArmed) { resetArmed = true; b.classList.add('armed'); b.textContent = 'Tap again to erase everything'; setTimeout(() => { resetArmed = false; b.classList.remove('armed'); b.textContent = 'Reset Roadlore'; }, 4000); return; }
+  if (!resetArmed) { resetArmed = true; b.classList.add('armed'); b.textContent = 'Tap again to erase everything'; setTimeout(() => { resetArmed = false; b.classList.remove('armed'); b.textContent = 'Reset Fieldlog'; }, 4000); return; }
   stop();
   try { Object.keys(localStorage).filter(k => k.startsWith('wt.')).forEach(k => localStorage.removeItem(k)); } catch (err) {}
   try { for (const c of ['roadlore-data', 'roadlore-offline', 'roadlore-tiles', 'roadlore-img', 'roadlore-api', 'roadlore-voices', 'roadlore-voicejs', 'kokoro-voices', 'transformers-cache']) await caches.delete(c); } catch (err) {}
-  toast('Roadlore has been reset. Reloading…');
+  toast('Fieldlog has been reset. Reloading…');
   setTimeout(() => location.reload(), 1000);
 });
 
-/* ---------- Navigate: turn-by-turn directions inside Roadlore ----------
+/* ---------- Navigate: turn-by-turn directions inside Fieldlog ----------
    Routes come from the FOSSGIS OSRM servers (routing.openstreetmap.de; no key), with the OSRM
    demo server as a fallback for driving. Turns are spoken between story sentences, so stories keep playing.
    "Other apps" hands the place to the person's own maps app instead. */
@@ -4386,7 +4368,7 @@ function navOpen(lat, lon, name){
 function renderNavSheet(){
   const t = navTarget, la = t.lat.toFixed(6), lo = t.lon.toFixed(6), n = encodeURIComponent(t.title);
   $('navModeSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === navMode)));
-  $('navHere').querySelector('span').textContent = nav && nav.dest.lat === t.lat && nav.dest.lon === t.lon ? 'Restart directions' : 'Directions in Roadlore';
+  $('navHere').querySelector('span').textContent = nav && nav.dest.lat === t.lat && nav.dest.lon === t.lon ? 'Restart directions' : 'Directions in Fieldlog';
   const gm = {drive:'driving', bike:'bicycling', walk:'walking'}[navMode], am = {drive:'d', bike:'c', walk:'w'}[navMode];
   const om = {drive:'vehicle', bike:'bicycle', walk:'pedestrian'}[navMode];
   const from = pos ? `${pos.lat.toFixed(6)},${pos.lon.toFixed(6)}` : '';
