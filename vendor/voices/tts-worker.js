@@ -106,20 +106,29 @@ async function loadPiper(voice, id){
   piper = {id:voice, cfg, sess};
   return piper;
 }
-function phonemize(text, lang){
-  return new Promise((resolve, reject) => {
-    let done = false;
-    phon.create({
-      print: d => { if (done) return; try { done = true; resolve(JSON.parse(d).phoneme_ids); } catch (e) { reject(e); } },
-      printErr: () => {},
-      wasmBinary: phon.wasm,
-      getPreloadedPackage: () => phon.data,
-      locateFile: u => u,
-    }).then(m => {
-      m.callMain(['-l', lang, '--input', JSON.stringify([{text}]), '--espeak_data', '/espeak-ng-data']);
-      if (!done) reject(new Error('phonemizer gave nothing'));
-    }, reject);
-  });
+// one phonemizer for the whole session: making a fresh one per sentence copied 18 MB each time,
+// which ran phones out of memory partway through a story (short directions still got through)
+let phonMod = null, phonOut = [];
+async function phonemizer(){
+  if (!phonMod) phonMod = phon.create({
+    print: d => phonOut.push(d),
+    printErr: () => {},
+    wasmBinary: phon.wasm,
+    getPreloadedPackage: () => phon.data,
+    locateFile: u => u,
+    noExitRuntime: true,
+  }).catch(e => { phonMod = null; throw e; });
+  return phonMod;
+}
+async function phonemize(text, lang){
+  const m = await phonemizer();
+  phonOut = [];
+  try { m.callMain(['-l', lang, '--input', JSON.stringify([{text}]), '--espeak_data', '/espeak-ng-data']); }
+  catch (e) { phonMod = null; throw e; }
+  const ids = [];
+  for (const line of phonOut) { try { const j = JSON.parse(line); if (j.phoneme_ids) ids.push(...j.phoneme_ids); } catch (e) {} }
+  if (!ids.length) { phonMod = null; throw new Error('phonemizer gave nothing'); }
+  return ids;
 }
 async function piperSay(p, text, rate){
   const ids = await phonemize(text, p.cfg.espeak.voice);

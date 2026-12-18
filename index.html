@@ -1440,7 +1440,8 @@ const nvKey = sel => sel.engine === 'kokoro' ? 'kokoro' : 'piper:' + sel.voice;
 const nvLang = sel => sel.engine === 'kokoro' ? 'en' : sel.voice.slice(0, 2);
 const nvName = sel => { const l = sel.engine === 'kokoro' ? KOKORO_VOICES : (PIPER_VOICES[nvLang(sel)] || []); const f = l.find(x => x[0] === sel.voice); return (sel.engine === 'kokoro' ? 'Kokoro' : 'Piper') + (f ? ' ' + f[1].split(',')[0] : ''); };
 const nvSaved = () => new Set(store.get('voicesReady', []));
-const NV = {worker:null, seq:0, pend:new Map(), loading:null, prog:0, err:'', audio:null, held:null, navQ:[], playing:false, slow:0};
+const nvFail = why => { NV.fail = {why, at:Date.now()}; nvRender(); };
+const NV = {fail:null, worker:null, seq:0, pend:new Map(), loading:null, prog:0, err:'', audio:null, held:null, navQ:[], playing:false, slow:0};
 function nvWorker(){
   if (NV.worker) return NV.worker;
   const w = NV.worker = new Worker('vendor/voices/tts-worker.js', {type:'module'});
@@ -1450,7 +1451,7 @@ function nvWorker(){
     NV.pend.delete(m.id);
     if (m.type === 'error') p.reject(new Error(m.msg)); else p.resolve(m);
   };
-  w.onerror = e => { for (const p of NV.pend.values()) p.reject(new Error(e.message || 'voice engine failed')); NV.pend.clear(); try { w.terminate(); } catch (x) {} NV.worker = null; };
+  w.onerror = e => { nvFail('the voice engine stopped (' + (e.message || 'out of memory?') + ')'); for (const p of NV.pend.values()) p.reject(new Error(e.message || 'voice engine failed')); NV.pend.clear(); try { w.terminate(); } catch (x) {} NV.worker = null; };
   return w;
 }
 function nvAsk(msg, onProg){
@@ -1509,6 +1510,7 @@ function nvRender(){
   const wrongLang = nvLang(sel) !== S.lang;
   $('nvStat').textContent = busy ? `Downloading ${nvName(sel)}… ${Math.round(NV.prog * 100)}%`
     : NV.err && !have ? NV.err
+    : have && NV.fail && Date.now() - NV.fail.at < 3600000 && !wrongLang ? `${nvName(sel)} is on this phone, but just now the phone's voice had to fill in: ${NV.fail.why}.`
     : have ? (wrongLang ? `${nvName(sel)} is on this phone, but it doesn't speak the Wikipedia language you picked, so the phone's voice reads for now.` : `${nvName(sel)} is on this phone and works with no signal.` + nvSlowNote(sel))
     : `${nvName(sel)} needs a one-time download, ${size}. Until then the phone's own voice reads.`;
   $('nvBar').hidden = !busy; $('nvBar').firstElementChild.style.width = Math.round(NV.prog * 100) + '%';
@@ -1560,7 +1562,7 @@ function nvPlay(r, done, fallbackText){
     a.src = URL.createObjectURL(pcmWav(r.pcm, r.sr)); a.playbackRate = 1;
     let over = false; const end = () => { if (over) return; over = true; NV.playing = false; a.onended = a.onerror = null; done(); };
     a.onended = end; a.onerror = end; NV.playing = true;
-    a.play().catch(() => { if (over) return; over = true; NV.playing = false; a.onended = a.onerror = null; phoneSay(fallbackText, done); });
+    a.play().catch(e => { nvFail('the phone blocked the sound (' + (e && e.name || 'play failed') + ')'); if (over) return; over = true; NV.playing = false; a.onended = a.onerror = null; phoneSay(fallbackText, done); });
   };
   if (paused) NV.held = start; else start();
 }
@@ -1590,7 +1592,7 @@ function speak(text, onDone){
   }, []).map(s => s.trim()).filter(Boolean);
   // downloaded voice: the next sentence is made while this one plays
   const made = [];
-  const want = k => { if (nv && k < chunks.length && !made[k]) made[k] = nvSynth(nv, chunks[k], token).catch(() => null); return made[k]; };
+  const want = k => { if (nv && k < chunks.length && !made[k]) made[k] = nvSynth(nv, chunks[k], token).catch(e => { nvFail(String(e && e.message || e)); return null; }); return made[k]; };
   let i = 0, phoneOnly = false;
   if (nv) want(0);
   speaking = true; document.body.classList.add('speaking'); wakeForSpeech(); mapFrame();
@@ -1608,7 +1610,7 @@ function speak(text, onDone){
     if (nv && !phoneOnly) {
       want(k + 1);
       // a slow phone may pause between sentences; only if one takes over a minute does the phone's voice take over this story
-      let late = false; const timer = setTimeout(() => { late = true; phoneOnly = true; if (token === speakToken) phoneSay(chunks[k], next); }, 60000);
+      let late = false; const timer = setTimeout(() => { late = true; nvFail('a sentence took over a minute to make'); phoneOnly = true; if (token === speakToken) phoneSay(chunks[k], next); }, 60000);
       want(k).then(r => { clearTimeout(timer); if (late || token !== speakToken) return; if (r && r.pcm) nvPlay(r, next, chunks[k]); else phoneSay(chunks[k], next); });
       return;
     }
