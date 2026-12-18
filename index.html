@@ -261,14 +261,14 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .pocket .pk span{font-size:14px}
 .slam{position:fixed;inset:0;z-index:1400;display:grid;place-items:center;pointer-events:none}
 .slam[hidden]{display:none}
-.slam .card{pointer-events:auto;position:relative;width:min(62vw,260px);padding:18px 18px 14px;border-radius:18px;background:linear-gradient(180deg,var(--j2),var(--j));box-shadow:0 10px 40px var(--shadow),inset 0 0 0 4px var(--j2),inset 0 0 0 5px var(--rule);text-align:center;animation:slamCard .26s ease-out both}
+.slam .card{pointer-events:auto;position:relative;width:min(64vw,270px);text-align:center;animation:slamCard .26s ease-out both}
 .slam .card.out{animation:slamOut .4s ease-in forwards}
-.slam .st{position:relative;line-height:0}
+.slam .st{position:relative;line-height:0;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--j2) 92%,transparent) 0 58%,color-mix(in srgb,var(--j2) 55%,transparent) 66%,transparent 72%)}
 .slam .st svg{width:100%;height:auto;mix-blend-mode:multiply;transform-origin:50% 60%;animation:slamDown .5s cubic-bezier(.5,0,.75,0) both}
 [data-theme=dark] .slam .st svg{mix-blend-mode:normal}
 .slam .st::before{content:'';position:absolute;inset:8%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--rule) 30%,transparent),transparent 68%);opacity:0;animation:slamBlot .9s .27s ease-out both}
-.slam .cap{margin-top:8px;font:700 15px var(--ttl);letter-spacing:.04em}
-.slam .cap small{display:block;font:400 13px var(--old);color:var(--mute);letter-spacing:0;margin-top:2px}
+.slam .cap{margin-top:4px;font:800 17px var(--ttl);letter-spacing:.04em;color:var(--ink);text-shadow:0 0 6px var(--j2),0 0 3px var(--j2),0 0 12px var(--j2)}
+.slam .cap small{display:block;font:600 14px var(--old);color:var(--ink);letter-spacing:0;margin-top:2px}
 .slam.shake .card{animation:slamShake .22s ease-out}
 @keyframes slamCard{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
 @keyframes slamOut{to{opacity:0;transform:translateY(10px) scale(.96)}}
@@ -483,7 +483,9 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
         <div class="seg" id="stampSeg" role="group" aria-label="Stamp when you earn one">
           <button data-v="off">Off</button><button data-v="quiet">Silent</button><button data-v="on">With sound</button>
         </div>
-        <span class="hint">A new passport stamp or milestone thumps onto the screen. The sound waits for a pause between sentences so it never talks over the story.</span>
+        <label class="lab" for="stampSnd" style="margin-top:10px;display:block">Stamp sound</label>
+        <select id="stampSnd"></select>
+        <span class="hint">A new passport stamp or milestone lands on the screen. The sound waits for a pause between sentences so it never talks over the story.</span>
       </div>
       <div class="field">
         <span class="lab">Point things out as you pass</span>
@@ -626,7 +628,7 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('wt.'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('wt.'+k, JSON.stringify(v)); }catch(e){} }
 };
-const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'120', theme:'auto', units:'auto', style:'lantern', welcome:'all', passing:'on', stampFx:'on', postcards:'on', navVoice:true, slides:'full', offline:'all'}, store.get('settings', {}));
+const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'120', theme:'auto', units:'auto', style:'lantern', welcome:'all', passing:'on', stampFx:'on', stampSnd:'chime', postcards:'on', navVoice:true, slides:'full', offline:'all'}, store.get('settings', {}));
 const stampQ = []; let slamBusy = false, slamCtx = null, slamTimer = 0;
 S.sources = Object.assign({wp:true, ghost:false, shadow:true, events:true}, S.sources || {});
 S.excludeWords = S.excludeWords || '';
@@ -3663,32 +3665,47 @@ function slamAudio(){
   if (slamCtx.state === 'suspended') slamCtx.resume().catch(() => {});
   return slamCtx;
 }
-function stampSound(at, milestone){
+// Stamp sounds, all made on the phone (works offline). S.stampSnd picks one.
+const STAMP_SOUNDS = {chime:'Soft chime', pop:'Pop', press:'Paper press', bell:'Desk bell', pluck:'Music box'};
+function stampSound(at, milestone, kind){
   const ac = slamAudio(); if (!ac) return;
-  const t = ac.currentTime + Math.max(0, at), out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination);
-  // body: a low thud that drops in pitch, like a stamp hitting a desk
-  const o = ac.createOscillator(), g = ac.createGain();
-  o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(48, t + .14);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + .004); g.gain.exponentialRampToValueAtTime(.001, t + .22);
-  o.connect(g).connect(out); o.start(t); o.stop(t + .25);
-  // slap: a short burst of filtered noise for the rubber and paper
-  const len = Math.floor(ac.sampleRate * .09), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
-  const n = ac.createBufferSource(), f = ac.createBiquadFilter(), ng = ac.createGain();
-  n.buffer = buf; f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = .7; ng.gain.value = .75;
-  n.connect(f).connect(ng).connect(out); n.start(t);
-  // wooden handle knock
-  const k = ac.createOscillator(), kg = ac.createGain();
-  k.type = 'triangle'; k.frequency.setValueAtTime(620, t); k.frequency.exponentialRampToValueAtTime(380, t + .04);
-  kg.gain.setValueAtTime(.35, t); kg.gain.exponentialRampToValueAtTime(.001, t + .06);
-  k.connect(kg).connect(out); k.start(t); k.stop(t + .08);
-  // milestones get a small bright two-note ring after the thump
-  if (milestone) [784, 1175].forEach((hz, j) => {
-    const c = ac.createOscillator(), cg = ac.createGain(), s0 = t + .16 + j * .11;
-    c.type = 'sine'; c.frequency.value = hz;
-    cg.gain.setValueAtTime(0, s0); cg.gain.linearRampToValueAtTime(.22, s0 + .01); cg.gain.exponentialRampToValueAtTime(.001, s0 + .6);
-    c.connect(cg).connect(out); c.start(s0); c.stop(s0 + .65);
-  });
+  kind = kind || S.stampSnd || 'chime';
+  const t = ac.currentTime + Math.max(0, at), out = ac.createGain(); out.gain.value = .8; out.connect(ac.destination);
+  const tone = (hz, start, dur, vol, type) => {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.value = hz;
+    g.gain.setValueAtTime(0, start); g.gain.linearRampToValueAtTime(vol, start + .008); g.gain.exponentialRampToValueAtTime(.0008, start + dur);
+    o.connect(g).connect(out); o.start(start); o.stop(start + dur + .05); return o;
+  };
+  const noise = (start, dur, hz, q, vol, type) => {
+    const len = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4);
+    const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    n.buffer = buf; f.type = type || 'bandpass'; f.frequency.value = hz; f.Q.value = q; g.gain.value = vol;
+    n.connect(f).connect(g).connect(out); n.start(start);
+  };
+  if (kind === 'chime') {
+    // two soft bell notes (a rising fifth); milestones add a third
+    [[659, 0], [988, .09]].concat(milestone ? [[1319, .2]] : []).forEach(([hz, dt]) => { tone(hz, t + dt, 1.1, .22); tone(hz * 2.76, t + dt, .35, .03); });
+  } else if (kind === 'pop') {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(980, t + .07);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.5, t + .005); g.gain.exponentialRampToValueAtTime(.001, t + .12);
+    o.connect(g).connect(out); o.start(t); o.stop(t + .15);
+    if (milestone) tone(1175, t + .14, .5, .15);
+  } else if (kind === 'press') {
+    // a soft, papery press with no boom: muffled tap and a little crinkle
+    noise(t, .07, 500, .6, .9, 'lowpass');
+    noise(t + .01, .05, 3200, 1.2, .18);
+    if (milestone) { tone(784, t + .16, .6, .12); tone(1175, t + .27, .7, .12); }
+  } else if (kind === 'bell') {
+    // a hotel desk bell: bright partials that ring out
+    [[1568, .2], [1568 * 2.01, .07], [1568 * 2.97, .04]].forEach(([hz, v]) => tone(hz, t, 1.4, v));
+    if (milestone) [[2093, .14], [2093 * 2.01, .05]].forEach(([hz, v]) => tone(hz, t + .22, 1.4, v));
+  } else if (kind === 'pluck') {
+    // music box: three quick plucked notes
+    [[1047, 0], [1319, .08], [1568, .16]].concat(milestone ? [[2093, .26]] : []).forEach(([hz, dt]) => { tone(hz, t + dt, .7, .16, 'triangle'); tone(hz * 2, t + dt, .25, .04); });
+  }
 }
 // play now if nothing is being read; otherwise speak() plays it at the next sentence break
 function stampSoon(){ clearTimeout(slamTimer); slamTimer = setTimeout(() => { if (!speaking) stampFlush(true); }, 60); }
@@ -4146,6 +4163,9 @@ segBind('welcomeSeg', 'welcome');
 segBind('passSeg', 'passing');
 segBind('pcSeg', 'postcards', () => { if (S.postcards === 'on') showPostcard({name:curCountry === 'US' && curCity ? curCity : 'Santa Fe', st:curCountry === 'US' && curStateCode ? curStateCode : 'NM', lat:pos ? pos.lat : 35.69, lon:pos ? pos.lon : -105.94, pop:0, demo:true}); });
 segBind('stampSeg', 'stampFx', () => { if (S.stampFx !== 'off') { stampQ.push({demo:true}); stampFlush(true); } });
+$('stampSnd').innerHTML = Object.entries(STAMP_SOUNDS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+$('stampSnd').value = STAMP_SOUNDS[S.stampSnd] ? S.stampSnd : 'chime';
+$('stampSnd').addEventListener('change', e => { S.stampSnd = e.target.value; saveS(); if (S.stampFx === 'off') { S.stampFx = 'on'; saveS(); renderSettings(); } if (S.stampFx === 'quiet') stampSound(0, false); else { stampQ.push({demo:true}); stampFlush(true); } });
 $('claudeKey').addEventListener('change', e => { S.claudeKey = e.target.value.trim(); saveS(); });
 segBind('unitSeg', 'units', () => { renderNow(); renderNext(); renderStats(); });
 segBind('dimSeg', 'dim', poke);
