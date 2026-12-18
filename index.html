@@ -219,11 +219,8 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .postcard.out{opacity:0;transition:opacity .4s ease}
 @keyframes pcDrop{from{transform:translateX(-50%) translateY(-70px) scale(.8) rotate(-8deg);opacity:0}to{transform:translateX(-50%);opacity:1}}
 @media (prefers-reduced-motion:reduce){.postcard.go{animation:none}.postcard.out{transition:none}}
-.pclist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:16px 12px}
-.pclist li{display:flex;flex-direction:column;align-items:center;gap:6px}
-.pclist button{all:unset;cursor:pointer;display:block;width:100%;filter:drop-shadow(0 3px 6px var(--shadow))}
-.pclist button:focus-visible{outline:3px solid var(--rule);outline-offset:3px}
-.pclist .pcbig{grid-column:1/-1;padding:18px 6px 10px}
+.pclist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:18px 14px}
+.pclist li{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 6px 4px}
 .pclist svg{display:block;width:100%;height:auto}
 .pclist span{font-size:14px;color:var(--mute);text-align:center}
 .pclist .empty{grid-column:1/-1;color:var(--mute)}
@@ -2648,30 +2645,14 @@ async function showPostcard(pc){
   renderPostcards();
 }
 function hidePostcard(){ const el = $('postcard'); el.classList.remove('go'); el.classList.add('out'); setTimeout(() => { el.hidden = true; el.classList.remove('out'); }, 400); }
-// a postage stamp for each postcard city: its picture, its name, and a postmark with the day you arrived
-function pcStampSVG(pc){
-  const own = PC_CITY[pcNorm(pc.name) + '|' + pc.st], r = pcRand(pc.name + pc.st), region = pcRegion(pc.st, pc.lat, pc.lon, pc.pop || 0), look = PC_LOOK[region];
-  const ext = own ? own.ext : look.ext, p = 'ps' + (++pcSeq) + '_', nm = pc.name.toUpperCase();
-  const pic = own && own.letters ? `<g transform="translate(9,9) scale(.82)">${own.letters[0](p + 'a')}</g>` : `<g transform="translate(-12,9) scale(.205)">${pcScene(region, p + 's', r, look.sky[0])}</g>`;
-  let holes = ''; for (let x = 4; x <= 96; x += 8) holes += `<circle cx="${x}" cy="0" r="3"/><circle cx="${x}" cy="124" r="3"/>`; for (let y = 4; y <= 120; y += 8) holes += `<circle cx="0" cy="${y}" r="3"/><circle cx="100" cy="${y}" r="3"/>`;
-  const d = new Date(pc.first || Date.now()), date = d.toLocaleDateString('en-US', {month:'short', day:'numeric'}).toUpperCase(), fsN = Math.min(11, 112 / nm.length);
-  return `<svg viewBox="-4 -4 108 132" role="img" aria-label="${esc(pc.name)} stamp"><defs><mask id="${p}m"><rect x="-4" y="-4" width="108" height="132" fill="#fff"/><g fill="#000">${holes}</g></mask><clipPath id="${p}c"><rect x="9" y="9" width="82" height="82"/></clipPath><path id="${p}t" d="M-15 0 A15 15 0 0 1 15 0"/></defs>
-<g mask="url(#${p}m)"><rect width="100" height="124" fill="#fffaf0"/><rect x="5" y="5" width="90" height="114" fill="none" stroke="${ext}" stroke-width="1.4"/></g>
-<g clip-path="url(#${p}c)">${pic}</g><rect x="9" y="9" width="82" height="82" fill="none" stroke="${ext}" stroke-width="1"/>
-<text x="50" y="104" text-anchor="middle" font-family="Outfit,sans-serif" font-weight="800" font-size="${fsN.toFixed(1)}" fill="${ext}">${esc(nm)}</text><text x="50" y="114" text-anchor="middle" font-family="Outfit,sans-serif" font-weight="700" font-size="6.4" letter-spacing="1.2" fill="${ext}" opacity=".8">${esc((US_STATES[pc.st] || pc.st).toUpperCase())}</text>
-<g transform="translate(76,20) rotate(-14)" opacity=".78"><path d="M-44 -6 q5 -3 10 0 t10 0 t10 0 M-44 0 q5 -3 10 0 t10 0 t10 0 M-44 6 q5 -3 10 0 t10 0 t10 0" stroke="#2a2a3a" stroke-width="1.2" fill="none"/><circle r="15" fill="none" stroke="#2a2a3a" stroke-width="1.6"/><circle r="10.5" fill="none" stroke="#2a2a3a" stroke-width=".8"/><text font-family="Outfit,sans-serif" font-weight="800" font-size="4.6" fill="#2a2a3a"><textPath href="#${p}t" startOffset="50%" text-anchor="middle">${esc(pc.st)}</textPath></text><text y="1.6" text-anchor="middle" font-family="Outfit,sans-serif" font-weight="800" font-size="4.6" fill="#2a2a3a">${esc(date)}</text><text y="7" text-anchor="middle" font-family="Outfit,sans-serif" font-weight="700" font-size="4" fill="#2a2a3a">${d.getFullYear()}</text></g></svg>`;
-}
 // fetch every city typeface once while online, so postcards still look right with no signal
 setTimeout(() => { if (navigator.onLine !== false) Object.entries(PC_CITY).forEach(([k, v]) => pcFont({name:v.name || '', st:k.split('|')[1]})); }, 20000);
-let pcOpen = null;
 function renderPostcards(){
   const list = Object.values(postcards).sort((a, b) => b.last - a.last), box = $('pcList');
   if (!box) return;
   $('pcCount').textContent = list.length ? `${list.length} collected` : '';
-  if (!list.length) { box.innerHTML = `<li class="empty">Arrive in a US city of ${PC_MIN_POP.toLocaleString()}+ people, or any state capital, to collect its postcard and stamp.</li>`; return; }
-  box.innerHTML = list.map(pc => { const k = pc.name + '|' + pc.st; return `<li><button type="button" data-pc="${esc(k)}" aria-expanded="${pcOpen === k}" aria-label="${esc(pc.name)} postcard">${pcStampSVG(pc)}</button><span>${esc(pc.name)} · ${new Date(pc.first).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'})}</span></li>`; }).join('');
-  const open = list.find(pc => pc.name + '|' + pc.st === pcOpen);
-  if (open) { const li = box.querySelector(`[data-pc="${CSS.escape(pcOpen)}"]`).closest('li'); li.insertAdjacentHTML('afterend', `<li class="pcbig">${postcardSVG(open)}</li>`); }
+  box.innerHTML = list.length ? list.map(pc => `<li>${postcardSVG(pc)}<span>${esc(pc.name)}, ${esc(US_STATES[pc.st] || pc.st)} · ${new Date(pc.first).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'})}</span></li>`).join('')
+    : `<li class="empty">Arrive in a US city of ${PC_MIN_POP.toLocaleString()}+ people, or any state capital, to collect its postcard.</li>`;
   list.forEach(pc => { const own = PC_CITY[pcNorm(pc.name) + '|' + pc.st]; if (own && own.gf && !pcFonts[own.gf]) pcFont(pc).then(() => renderPostcards()); });
 }
 /* ---------- arrivals: "Welcome to …" ---------- */
@@ -3258,7 +3239,6 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-fav]
 $('histList').addEventListener('click', e => { const b = e.target.closest('[data-stamp]'); if (!b) return; openStamp = openStamp === b.dataset.stamp ? null : b.dataset.stamp; renderHistory(); });
 $('mileList').addEventListener('click', e => { const b = e.target.closest('[data-mile]'); if (!b) return; openMile = openMile === b.dataset.mile ? null : b.dataset.mile; renderMilestones(); });
 $('postcard').addEventListener('click', e => { e.stopPropagation(); hidePostcard(); });
-$('pcList').addEventListener('click', e => { const b = e.target.closest('[data-pc]'); if (!b) return; pcOpen = pcOpen === b.dataset.pc ? null : b.dataset.pc; renderPostcards(); });
 $('moreStamps').addEventListener('click', () => { stampLimit += 60; renderHistory(); });
 $('favSeg').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; favOnly = b.dataset.v === 'fav'; renderHistory(); });
 
