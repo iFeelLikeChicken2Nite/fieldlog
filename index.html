@@ -82,6 +82,9 @@ button.tag{min-height:36px}
 .badge.red{color:var(--red);box-shadow:inset 0 0 0 1px var(--red),inset 0 0 0 3px var(--j2),inset 0 0 0 4px color-mix(in srgb,var(--red) 45%,transparent)}
 .now h2{font-size:clamp(28px,7.5vw,38px);margin:8px 0 6px}
 .now .desc{color:var(--mute)}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.links .lab{width:100%;color:var(--mute);font-size:13px}
+.links .mini{min-height:44px;font-variant:normal;letter-spacing:0;font-size:15px}
 .cats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 .cats span{font:700 13px/1 var(--ttl);letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:99px;background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
 .cats span+span{background:color-mix(in srgb,var(--rule) 14%,transparent);color:var(--rule)}
@@ -250,11 +253,13 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .slam[hidden]{display:none}
 .slam .card{pointer-events:auto;position:relative;width:min(64vw,270px);text-align:center;animation:slamCard .26s ease-out both}
 .slam .card.out{animation:slamOut .4s ease-in forwards}
-.slam .st{position:relative;line-height:0;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--j2) 92%,transparent) 0 58%,color-mix(in srgb,var(--j2) 55%,transparent) 66%,transparent 72%)}
-.slam .st svg{width:100%;height:auto;mix-blend-mode:multiply;transform-origin:50% 60%;animation:slamDown .5s cubic-bezier(.5,0,.75,0) both}
+.slam .st{position:relative;line-height:0}
+.slam .st svg{width:100%;height:auto;mix-blend-mode:multiply}
+.slam .ink{opacity:0;transform-origin:50% 50%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--j2) 92%,transparent) 0 58%,color-mix(in srgb,var(--j2) 55%,transparent) 66%,transparent 72%)}
 [data-theme=dark] .slam .st svg{mix-blend-mode:normal}
-.slam .st::before{content:'';position:absolute;inset:8%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--rule) 30%,transparent),transparent 68%);opacity:0;animation:slamBlot .9s .27s ease-out both}
-.slam .cap{margin-top:4px;font:800 17px var(--ttl);letter-spacing:.04em;color:var(--ink);text-shadow:0 0 6px var(--j2),0 0 3px var(--j2),0 0 12px var(--j2)}
+.slam .st::before{content:'';position:absolute;inset:8%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--rule) 30%,transparent),transparent 68%);opacity:0}
+.slam .st.lifted::before{animation:slamBlot .9s ease-out both}
+.slam .cap{transition:opacity .3s;margin-top:4px;font:800 17px var(--ttl);letter-spacing:.04em;color:var(--ink);text-shadow:0 0 6px var(--j2),0 0 3px var(--j2),0 0 12px var(--j2)}
 .slam .cap small{display:block;font:600 14px var(--old);color:var(--ink);letter-spacing:0;margin-top:2px}
 .slam.shake .card{animation:slamShake .22s ease-out}
 @keyframes slamCard{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
@@ -262,7 +267,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 @keyframes slamDown{0%{transform:translateY(-55%) scale(2.1) rotate(-14deg);opacity:0;filter:blur(2px)}45%{opacity:.9}55%{transform:translateY(0) scale(1.12) rotate(2deg);opacity:1;filter:none}68%{transform:scale(.95)}82%{transform:scale(1.02)}100%{transform:none}}
 @keyframes slamBlot{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(1.35)}}
 @keyframes slamShake{0%{transform:translate(0,0)}25%{transform:translate(-3px,2px) rotate(-.6deg)}50%{transform:translate(3px,-1px) rotate(.5deg)}75%{transform:translate(-1px,1px)}100%{transform:none}}
-@media (prefers-reduced-motion:reduce){.slam .st svg,.slam .st::before,.slam.shake .card{animation:none}.slam .card{animation-duration:.01s}}
+@media (prefers-reduced-motion:reduce){.slam .st::before,.slam.shake .card{animation:none}.slam .card{animation-duration:.01s}}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 76px);transform:translateX(-50%);background:var(--ox);color:var(--on-ox);padding:10px 16px;border-radius:4px;max-width:90vw;z-index:1500;opacity:0;pointer-events:none;transition:opacity .2s;box-shadow:inset 0 0 0 3px var(--ox),inset 0 0 0 4px #d2a94e}
 .toast.show{opacity:1}
 .ask{position:fixed;inset:0;z-index:1800;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}
@@ -276,6 +281,11 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .askform .btn{min-height:48px;padding:0 18px}
 .askbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .askbtns .btn{min-height:60px}
+.edbox textarea{width:100%;min-height:180px;border-radius:4px;border:1px solid color-mix(in srgb,var(--rule) 60%,transparent);background:var(--field);color:inherit;padding:10px 12px;font:16px/1.45 var(--txt,inherit);resize:vertical}
+[data-style=lantern] .edbox textarea{border-radius:14px}
+.edbox .field{margin:10px 0}
+.edbox .seg{margin:4px 0}
+.edbox .askbtns{grid-template-columns:1fr 1fr 1fr}
 .listening .askq::after{content:' …';animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:0}}
 :root[data-style=lantern]{--old:'Nunito',system-ui,sans-serif;--map:#dfe1fb;--j:#f4f3ff;--j2:#ffffff;--rule:#5b3df5;--ink:#1b1640;--mute:#5a5680;--ox:#5b3df5;--on-ox:#ffffff;--red:#e0457b;--field:#ffffff;--shadow:rgba(40,30,120,.16);--glow:rgba(91,61,245,.35);
@@ -570,6 +580,25 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
     </section>
 
     <section>
+      <h3>Editor</h3>
+      <div class="field">
+        <span class="lab">Editor mode</span>
+        <div class="seg" id="edSeg" role="group" aria-label="Editor mode"><button data-v="off">Off</button><button data-v="on">On</button></div>
+        <span class="hint">For the app's owner. Adds an Edit button to stories and map places: hide a story for everyone, play it first or last, rewrite what's read, or add your own stories (long-press the map, or use the button below).</span>
+      </div>
+      <div id="edBox" hidden>
+        <button class="mini wide" id="edAddHere">Add a story where I am</button>
+        <div class="field" style="margin-top:12px">
+          <label class="lab" for="ghToken">GitHub token for publishing</label>
+          <input id="ghToken" type="password" autocomplete="off" spellcheck="false" placeholder="Paste a fine-grained GitHub token">
+          <span class="hint">Your edits play on this phone right away. With a token they're also saved to the app for everyone (they reach other phones within about 10 minutes). Make one at <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>: only the fieldlog repository, Contents: Read and write. The token stays on this phone and in your backups.</span>
+        </div>
+        <div class="row"><button class="mini" id="edPublish">Publish now</button><button class="mini" id="edCopy">Copy my edits</button></div>
+        <span class="hint" id="edStatus"></span>
+      </div>
+    </section>
+
+    <section>
       <h3>Memory</h3>
       <button class="mini" id="resetPlayed" style="width:100%">Allow already-heard places to play again</button>
       <p class="note">Keep the screen on while touring: phones stop web pages from talking when they're locked. Fieldlog asks your phone to keep the screen awake while the tour runs. Turn the brightness down and drop the phone in a pocket or a dash mount.</p>
@@ -597,6 +626,21 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
     <div class="row askbtns" style="margin-top:12px"><button class="btn" id="navCopy" type="button">Copy coordinates</button><button class="btn" id="navClose" type="button">Close</button></div>
   </div>
 </div>
+<div class="ask" id="edSheet" hidden role="dialog" aria-modal="true" aria-labelledby="edTitle">
+  <div class="askbox frame edbox">
+    <h3 id="edTitle">Edit story</h3>
+    <p class="asksub" id="edSub"></p>
+    <div class="field" id="edRankBox"><span class="lab">For everyone</span>
+      <div class="seg" id="edRank" role="group" aria-label="Ranking"><button data-v="">Normal</button><button data-v="boost">Play first</button><button data-v="bury">Play last</button><button data-v="hide">Hide</button></div></div>
+    <div class="field" id="edKindBox"><span class="lab">Kind</span>
+      <div class="seg" id="edKind" role="group" aria-label="Kind"><button data-v="landmark">Landmark</button><button data-v="history">History</button><button data-v="haunted">Haunting</button><button data-v="other">Other</button></div></div>
+    <div class="field"><label class="lab" for="edName">Title (also what's said)</label><input type="text" id="edName" autocomplete="off"></div>
+    <div class="field" id="edYearBox"><label class="lab" for="edYear">Year it happened (optional)</label><input type="text" id="edYear" inputmode="numeric" autocomplete="off" placeholder="e.g. 1881"></div>
+    <div class="field"><label class="lab" for="edText">Story read aloud</label><textarea id="edText" placeholder="Opening the story…"></textarea><span class="hint" id="edTextHint"></span></div>
+    <div class="field" id="edUrlBox"><label class="lab" for="edUrl">Link for "Read more" (optional)</label><input type="text" id="edUrl" inputmode="url" autocomplete="off" placeholder="https://"></div>
+    <div class="askbtns"><button class="btn" id="edSave" type="button">Save</button><button class="btn" id="edUndo" type="button">Undo edits</button><button class="btn" id="edCancel" type="button">Cancel</button></div>
+  </div>
+</div>
 <div class="ask" id="askSheet" hidden role="dialog" aria-modal="true" aria-labelledby="askTitle">
   <div class="askbox frame">
     <h3 id="askTitle">Ask a question</h3>
@@ -615,7 +659,8 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('wt.'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('wt.'+k, JSON.stringify(v)); }catch(e){} }
 };
-const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'120', theme:'auto', units:'auto', style:'lantern', welcome:'all', passing:'on', stampFx:'on', stampSnd:'chime', postcards:'on', navVoice:true, slides:'slide', offline:'all'}, store.get('settings', {}));
+const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'120', theme:'auto', units:'auto', style:'lantern', welcome:'all', passing:'on', stampFx:'on', stampSnd:'thud', postcards:'on', navVoice:true, slides:'slide', offline:'all'}, store.get('settings', {}));
+if (!['thud','book','close','leather','tap','wood'].includes(S.stampSnd)) S.stampSnd = 'thud';
 const stampQ = []; let slamBusy = false, slamCtx = null, slamTimer = 0;
 S.sources = Object.assign({wp:true, ghost:false, shadow:true, events:true}, S.sources || {});
 S.excludeWords = S.excludeWords || '';
@@ -667,6 +712,9 @@ const TOPICS = [
 ];
 // Wikipedia landmarks only: a haunted place still plays while the Haunted source is on.
 function excluded(p){
+  const ed = edOf(p);
+  if (ed && ed.hide) return true;
+  if (p.src === 'own') return false;
   // haunted places skip the topic filters: a haunted school, hotel or church still plays (user's choice)
   if (p.haunted && S.sources.ghost) return false;
   const text = p.title + ' ' + (p.desc || '') + ' ' + p.assess.map(a => a.project).join(' ');
@@ -735,6 +783,10 @@ function activeMode(){
 
 /* ---------- ranking ---------- */
 function baseScore(p){
+  if (p.src === 'own') { p.cls = null; p.parts = {}; return 3 * edMult(p); }
+  return baseScore_(p) * edMult(p);
+}
+function baseScore_(p){
   // editorial quality
   let q = 1, best = null, imp = 1;
   if (p.featured) best = 'FA'; else if (p.good) best = 'GA';
@@ -919,6 +971,11 @@ const SOURCES = [
     id:'layer', name:'Interest layers', available:() => true, enabled:() => anyLayerOn(),
     nearby:(at, radius) => layersNearby(at, radius),
     story(p){ const l = layersOf(p).map(id => LAYER_BY[id]).find(l => l.tale); return l ? themedStory(p, l.tale) : SOURCES[0].story(p); }
+  },
+  {
+    id:'own', name:'Your own stories', available:() => true, enabled:() => ED.stories.length > 0,
+    async nearby(at, radius){ return ED.stories.filter(s => dist(at, s) <= radius).map(edPlace); },
+    async story(p){ const s = ED.stories.find(s => 'own:' + s.id === p.key); return {text:s ? s.text : '', url:s && s.url || ''}; }
   }
 ];
 // For a haunted place: a short intro, then the sentences of the article that tell the ghost story.
@@ -1073,6 +1130,7 @@ async function townLayerLines(qid){
 }
 // a place is playable if any source that found it is switched on
 function sourceOn(p){
+  if (p.src === 'own') return p.kind === 'haunted' ? S.sources.ghost : p.kind === 'history' ? S.sources.events : p.kind === 'landmark' ? S.sources.wp : true;
   if (layersOf(p).length) return true;
   if (p.src === 'layer') return false;
   if (p.src === 'shadow') return S.sources.ghost && S.sources.shadow;
@@ -1174,14 +1232,15 @@ async function fetchNearby(){
           const ev = candidates.get('ev:' + S.lang + ':' + p.title);
           if (ev) { candidates.delete(ev.key); p.event = ev.event; }
         }
-        if (isDuplicate(p)) continue;
+        if (p.src !== 'own' && isDuplicate(p)) continue;
+        edApply(p);
         p.base = baseScore(p);
         candidates.set(p.key, p);
       }
       if (anyLayerOn()) for (const q of candidates.values()) { const n = (q.layers || []).length; tagLayers(q); if ((q.layers || []).length !== n) q.base = baseScore(q); }
       renderNext();
     };
-    await Promise.allSettled(SOURCES.filter(s => s.enabled()).map(s => s.nearby(at, m.search).then(list => { savePlaces(list); try { merge(list, s.id); } catch (e) { srcStatus[s.id] = 'error (' + e.message + ')'; console.error(e); } }, e => { failed++; srcStatus[s.id] = 'failed (' + (e && e.message || e) + ')'; console.warn('Fieldlog source failed', e); })));
+    await Promise.allSettled(SOURCES.filter(s => s.enabled()).map(s => s.nearby(at, m.search).then(list => { if (s.id !== 'own') savePlaces(list); try { merge(list, s.id); } catch (e) { srcStatus[s.id] = 'error (' + e.message + ')'; console.error(e); } }, e => { failed++; srcStatus[s.id] = 'failed (' + (e && e.message || e) + ')'; console.warn('Fieldlog source failed', e); })));
     if (gen !== fetchGen) return;
     // a source couldn't be reached (no signal): add the places saved for this area while there was one
     const saved = failed ? await loadPlacesNear(at, m.search) : [];
@@ -1207,9 +1266,10 @@ async function fetchNearby(){
   }
 }
 const LAYER_SRC = () => SOURCES.find(s => s.id === 'layer');
-const storySrc = p => (p.src === 'shadow' ? srcOf(p) : p.haunted && S.sources.ghost ? SOURCES[1] : layersOf(p).some(id => LAYER_BY[id].tale) ? LAYER_SRC() : p.src === 'ghost' || p.src === 'layer' ? SOURCES[0] : srcOf(p));
+const storySrc = p => (p.src === 'own' || p.src === 'shadow' ? srcOf(p) : p.haunted && S.sources.ghost ? SOURCES[1] : layersOf(p).some(id => LAYER_BY[id].tale) ? LAYER_SRC() : p.src === 'ghost' || p.src === 'layer' ? SOURCES[0] : srcOf(p));
 // a story is fetched once and kept on the phone, so it can be told again (or for the first time) with no signal
 async function fetchStory(p){
+  if (p.src === 'own') return srcOf(p).story(p); // never cached: the owner may rewrite it
   const src = storySrc(p), tale = src.id === 'layer' ? (layersOf(p).find(id => LAYER_BY[id].tale) || '') : '';
   const k = 'story/' + src.id + tale + '/' + encodeURIComponent(p.key);
   const saved = await offGet(k);
@@ -1854,12 +1914,13 @@ async function play(p, side){
   let story;
   try { story = await fetchStory(p); } catch (e) { story = {text:'', url:''}; }
   if (!current || current.key !== p.key) return;
-  current.text = trimStory(story.text || p.desc || '', lengthFor(p));
+  const ed = edOf(p);
+  current.text = p.src === 'own' || (ed && ed.text) ? noParens(p.src === 'own' ? story.text : ed.text).trim() : trimStory(story.text || p.desc || '', lengthFor(p));
   current.url = story.url;
   const where = direction(p);
   const ev = p.event && S.sources.events ? eventWhen(p) : '';
   const lp = layerPrefix(p);
-  const pre = `${p.unverified ? 'A reported haunting. ' : p.haunted ? 'A haunted place. ' : ''}${ev ? 'A moment in history. ' + ev + ': ' : ''}`;
+  const pre = `${p.src === 'own' && p.kind === 'history' && !ev ? 'A moment in history. ' : ''}${p.unverified ? 'A reported haunting. ' : p.haunted ? 'A haunted place. ' : ''}${ev ? 'A moment in history. ' + ev + ': ' : ''}`;
   const intro = side ? `${pre}On your ${side} is ${sayName(p.title)}. `
     : `${pre}${sayName(p.title)}, ${spokenDist(p.d)}${where && p.d >= 60 ? ' ' + where : ''}. `;
   if (!side && !p.event && p.d > PASS[activeMode()] * 2) farTold.add(keyOf(p)); else passed.add(keyOf(p));
@@ -4764,7 +4825,7 @@ async function keepAwake(){
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && running) keepAwake(); });
 
 function start(){
-  slamAudio();
+  slamAudio(); stampLoad(S.stampSnd);
   running = true; paused = false; lastTouch = Date.now();
   // unlock speech on iOS: first utterance must come from the tap
   speak(S.sim ? `Fieldlog is on. Let's explore ${S.sim.name}.` : 'Fieldlog is on. Start moving and I will tell you about the places around you.', () => { quietUntil = Date.now() + 1500; });
@@ -4821,6 +4882,53 @@ function stampOf(p){
   return {t:(p.title||'?').trim()[0].toUpperCase(), red:false, name:'Place'};
 }
 let showText = false;
+/* ---------- links in the story: the Wikipedia articles its sentences link to, as buttons ---------- */
+const storyLinks = new Map();
+function wikiOf(url){ const m = /^https:\/\/([a-z-]+)\.(?:m\.)?wikipedia\.org\/wiki\/([^?#]+)/.exec(url || ''); return m ? {lang:m[1], title:decodeURIComponent(m[2]).replace(/_/g, ' ')} : null; }
+async function loadLinks(p){
+  const w = wikiOf(p.url), key = p.key;
+  if (!w || !p.text) { storyLinks.set(key, []); return; }
+  storyLinks.set(key, 'loading');
+  try {
+    const u = new URL(`https://${w.lang}.wikipedia.org/w/api.php`);
+    Object.entries({action:'parse', format:'json', formatversion:2, origin:'*', page:w.title, prop:'text', redirects:1, disableeditsection:1, disabletoc:1}).forEach(([k, v]) => u.searchParams.set(k, v));
+    const j = await (await fetch(u)).json();
+    const doc = new DOMParser().parseFromString((j.parse && j.parse.text) || '', 'text/html');
+    doc.querySelectorAll('.reference, .reflist, .navbox, .hatnote, .mw-editsection, table').forEach(n => n.remove());
+    const text = p.text, found = new Map();
+    for (const a of doc.querySelectorAll('a[href]')) {
+      const href = a.getAttribute('href'), m = /^(?:\.\/|\/wiki\/)([^?#]+)/.exec(href);
+      if (!m || a.classList.contains('new')) continue;
+      const title = decodeURIComponent(m[1]).replace(/_/g, ' ');
+      if (title.includes(':') || title === w.title || found.has(title)) continue;
+      const label = a.textContent.trim();
+      if (label.length < 3) continue;
+      const at = text.search(new RegExp('\\b' + label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b'));
+      if (at >= 0) found.set(title, {title, label, at});
+    }
+    storyLinks.set(key, [...found.values()].sort((a, b) => a.at - b.at).slice(0, 16).map(x => ({...x, url:`https://${w.lang}.wikipedia.org/wiki/${encodeURIComponent(x.title.replace(/ /g, '_'))}`})));
+  } catch (e) { storyLinks.delete(key); return; }
+  if (current && current.key === key && showText) renderNow();
+}
+function linksHtml(p){
+  if (!p.text || !wikiOf(p.url)) return '';
+  const got = storyLinks.get(p.key);
+  if (!got) { loadLinks(p); return ''; }
+  if (got === 'loading' || !got.length) return '';
+  return `<div class="links"><div class="lab sc">Links in this story</div>${got.map(l => `<a class="mini" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title)}</a>`).join('')}</div>`;
+}
+// swipe the panel up to show the story text and its links, down to hide them
+(() => {
+  let y0 = null;
+  const sheet = document.querySelector('#v-guide .sheet');
+  sheet.addEventListener('touchstart', e => { y0 = e.target.closest('.text, .links, .ctrls, .acts') ? null : e.touches[0].clientY; }, {passive:true});
+  sheet.addEventListener('touchend', e => {
+    if (y0 == null || !current) return;
+    const dy = e.changedTouches[0].clientY - y0; y0 = null;
+    if (dy < -40 && !showText) { showText = true; renderNow(); mapFrame(); }
+    else if (dy > 40 && showText) { showText = false; renderNow(); mapFrame(); }
+  }, {passive:true});
+})();
 function renderNow(){
   const el = $('nowBody');
   if (!current) {
@@ -4832,8 +4940,8 @@ function renderNow(){
       <div class="kick sc">${badge(current.cls, 0, current.event)}<span>${esc(fmtDist(d))}${d >= 60 ? ' ' + esc(direction(current)) : ''}</span></div>
       <div class="titlerow"><h2>${esc(current.title)}</h2>${history.some(h => h.key === current.key) ? starBtn(current.key, !!(history.find(h => h.key === current.key) || {}).fav, current.title) : ''}</div>
       ${current.desc ? `<div class="desc">${esc(current.desc)}</div>` : ''}
-      ${showText ? `<div class="text">${current.text ? esc(current.text) : 'Opening the story…'}</div>${current.photoCreds && current.photoCreds.length ? `<p class="creds">Photos: ${esc(current.photoCreds.join('; '))}</p>` : ''}` : ''}
-      <div class="acts"><button type="button" class="mini" id="textTog" aria-expanded="${showText}">${showText ? 'Hide story text' : 'Show story text'}</button>${navBtn(current)}</div>
+      ${showText ? `<div class="text">${current.text ? esc(current.text) : 'Opening the story…'}</div>${linksHtml(current)}${current.photoCreds && current.photoCreds.length ? `<p class="creds">Photos: ${esc(current.photoCreds.join('; '))}</p>` : ''}` : ''}
+      <div class="acts"><button type="button" class="mini" id="textTog" aria-expanded="${showText}">${showText ? 'Hide story text' : 'Show story text'}</button>${navBtn(current)}${edBtn(current)}</div>
       ${current.url ? `<p class="more"><a href="${esc(current.url)}" target="_blank" rel="noopener">Read the full article</a></p>` : ''}
       ${ytHtml(current)}`;
   }
@@ -4865,103 +4973,47 @@ function slamAudio(){
   return slamCtx;
 }
 // Stamp sounds, all made on the phone (works offline). S.stampSnd picks one.
-const STAMP_SOUNDS = {chime:'Soft chime', pop:'Pop', press:'Paper press', firm:'Firm press', lift:'Press and lift', dab:'Ink dab and press', crunch:'Crisp paper', desk:'Wood desk', bell:'Desk bell', pluck:'Music box'};
+// Stamp sounds: short real recordings (Kenney, CC0) in sounds/, cached by the service worker so they work offline.
+const STAMP_SOUNDS = {thud:'Soft thud', book:'Book set down', close:'Book closing', leather:'Leather drop', tap:'Soft tap', wood:'Light wood knock'};
+const stampBufs = {};
+function stampLoad(kind){
+  const ac = slamAudio(); if (!ac) return Promise.resolve(null);
+  if (!stampBufs[kind]) stampBufs[kind] = fetch(`sounds/stamp-${kind}.mp3`).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).catch(() => { delete stampBufs[kind]; return null; });
+  return stampBufs[kind];
+}
 function stampSound(at, milestone, kind){
+  kind = STAMP_SOUNDS[kind] ? kind : STAMP_SOUNDS[S.stampSnd] ? S.stampSnd : 'thud';
   const ac = slamAudio(); if (!ac) return;
-  kind = kind || S.stampSnd || 'chime';
-  const t = ac.currentTime + Math.max(.16, at), out = ac.createGain(); out.gain.value = .8; out.connect(ac.destination);
-  const tone = (hz, start, dur, vol, type) => {
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.type = type || 'sine'; o.frequency.value = hz;
-    g.gain.setValueAtTime(0, start); g.gain.linearRampToValueAtTime(vol, start + .008); g.gain.exponentialRampToValueAtTime(.0008, start + dur);
-    o.connect(g).connect(out); o.start(start); o.stop(start + dur + .05); return o;
-  };
-  const noise = (start, dur, hz, q, vol, type) => {
-    const len = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4);
-    const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-    n.buffer = buf; f.type = type || 'bandpass'; f.frequency.value = hz; f.Q.value = q; g.gain.value = vol;
-    n.connect(f).connect(g).connect(out); n.start(start);
-  };
-  // a tiny room: short decaying noise as a reverb, so presses sound like they happen on a real desk
-  const room = ac.createConvolver(), rl = Math.floor(ac.sampleRate * .22), ir = ac.createBuffer(2, rl, ac.sampleRate);
-  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < rl; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / rl, 5); }
-  room.buffer = ir; const wet = ac.createGain(); wet.gain.value = .22; room.connect(wet).connect(out);
-  const hit = (start, dur, hz, q, vol, type, rev) => {
-    const len = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 6);
-    const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-    n.buffer = buf; f.type = type || 'bandpass'; f.frequency.value = hz; f.Q.value = q; g.gain.value = vol;
-    n.connect(f).connect(g); g.connect(out); if (rev !== false) g.connect(room); n.start(start);
-  };
-  const body = (start, hz, dur, vol) => { // short weighty knock with no pitch sweep
-    const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = hz;
-    g.gain.setValueAtTime(0, start); g.gain.linearRampToValueAtTime(vol, start + .003); g.gain.exponentialRampToValueAtTime(.001, start + dur);
-    o.connect(g); g.connect(out); g.connect(room); o.start(start); o.stop(start + dur + .02);
-  };
-  const ding = () => { if (milestone) { tone(784, t + .2, .7, .1); tone(1175, t + .31, .8, .1); } };
-  if (kind === 'firm') {
-    // weighty: a crisp paper snap on top of a solid low knock
-    hit(t, .012, 3800, .8, .35, 'highpass');
-    hit(t, .09, 700, .7, 1.1, 'lowpass');
-    body(t, 105, .07, .55);
-    ding();
-  } else if (kind === 'lift') {
-    // press down, then the rubber peels off the paper
-    hit(t, .012, 3800, .8, .3, 'highpass');
-    hit(t, .08, 650, .7, 1, 'lowpass');
-    body(t, 115, .06, .45);
-    const r = t + .24;
-    hit(r, .035, 2400, 1.5, .22, 'bandpass', false);
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.frequency.setValueAtTime(700, r); o.frequency.exponentialRampToValueAtTime(260, r + .03);
-    g.gain.setValueAtTime(0, r); g.gain.linearRampToValueAtTime(.12, r + .002); g.gain.exponentialRampToValueAtTime(.001, r + .04);
-    o.connect(g).connect(out); o.start(r); o.stop(r + .05);
-    if (milestone) { tone(784, t + .38, .7, .1); tone(1175, t + .49, .8, .1); }
-  } else if (kind === 'dab') {
-    // a light dab on the ink pad, then the real press
-    hit(t - .15, .05, 900, .8, .35, 'lowpass');
-    hit(t, .012, 3600, .8, .32, 'highpass');
-    hit(t, .085, 650, .7, 1.05, 'lowpass');
-    body(t, 110, .065, .5);
-    ding();
-  } else if (kind === 'crunch') {
-    // crisp: the paper crackles under the stamp
-    hit(t, .07, 600, .7, .9, 'lowpass');
-    body(t, 120, .05, .35);
-    for (let k = 0; k < 9; k++) hit(t + .004 + Math.random() * .07, .006, 2500 + Math.random() * 3000, 2, .12 + Math.random() * .12, 'bandpass', false);
-    ding();
-  } else if (kind === 'desk') {
-    // a stamp on a hollow wooden desk
-    hit(t, .01, 3200, .8, .28, 'highpass');
-    hit(t, .06, 520, .7, .8, 'lowpass');
-    [[180, .16, .35], [410, .09, .14]].forEach(([hz, dur, v]) => body(t, hz, dur, v));
-    ding();
-  } else if (kind === 'chime') {
-    // two soft bell notes (a rising fifth); milestones add a third
-    [[659, 0], [988, .09]].concat(milestone ? [[1319, .2]] : []).forEach(([hz, dt]) => { tone(hz, t + dt, 1.1, .22); tone(hz * 2.76, t + dt, .35, .03); });
-  } else if (kind === 'pop') {
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(980, t + .07);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.5, t + .005); g.gain.exponentialRampToValueAtTime(.001, t + .12);
-    o.connect(g).connect(out); o.start(t); o.stop(t + .15);
-    if (milestone) tone(1175, t + .14, .5, .15);
-  } else if (kind === 'press') {
-    // a soft, papery press with no boom: muffled tap and a little crinkle
-    noise(t, .07, 500, .6, .9, 'lowpass');
-    noise(t + .01, .05, 3200, 1.2, .18);
-    if (milestone) { tone(784, t + .16, .6, .12); tone(1175, t + .27, .7, .12); }
-  } else if (kind === 'bell') {
-    // a hotel desk bell: bright partials that ring out
-    [[1568, .2], [1568 * 2.01, .07], [1568 * 2.97, .04]].forEach(([hz, v]) => tone(hz, t, 1.4, v));
-    if (milestone) [[2093, .14], [2093 * 2.01, .05]].forEach(([hz, v]) => tone(hz, t + .22, 1.4, v));
-  } else if (kind === 'pluck') {
-    // music box: three quick plucked notes
-    [[1047, 0], [1319, .08], [1568, .16]].concat(milestone ? [[2093, .26]] : []).forEach(([hz, dt]) => { tone(hz, t + dt, .7, .16, 'triangle'); tone(hz * 2, t + dt, .25, .04); });
-  }
+  const when = ac.currentTime + Math.max(0, at);
+  stampLoad(kind).then(buf => {
+    if (!buf) return;
+    const play = (t, vol, rate) => { const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = buf; src.playbackRate.value = rate; g.gain.value = vol; src.connect(g).connect(ac.destination); src.start(Math.max(ac.currentTime, t)); };
+    play(when, .9, 1);
+    if (milestone) play(when + .2, .55, 1.12); // a second, lighter stamp for a milestone
+  });
 }
 // play now if nothing is being read; otherwise speak() plays it at the next sentence break
 function stampSoon(){ clearTimeout(slamTimer); slamTimer = setTimeout(() => { if (!speaking) stampFlush(true); }, 60); }
+// The stamp itself presses in, then settles back out, with the sound on the press.
+function slamPlay(box, card, mile, withSound){
+  const st = box.querySelector('.st'), cap = box.querySelector('.cap'), svg = st.innerHTML;
+  st.innerHTML = `<div class="ink">${svg}</div>`; st.classList.remove('lifted');
+  card.classList.remove('out'); box.classList.remove('shake'); box.hidden = false; cap.style.opacity = 0;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, press = still ? 0 : .22, rest = press + .16;
+  if (withSound) stampSound(press, mile);
+  const ink = st.querySelector('.ink');
+  if (still) { ink.style.opacity = 1; cap.style.opacity = 1; return 0; }
+  ink.animate([
+    {offset:0, opacity:0, transform:'scale(1.12)', easing:'ease-out'},
+    {offset:press * .5 / (rest + .3), opacity:1, transform:'scale(1.1)', easing:'cubic-bezier(.6,0,.9,.4)'},
+    {offset:press / (rest + .3), opacity:1, transform:'scale(.9)', easing:'ease-out'},
+    {offset:rest / (rest + .3), transform:'scale(.92)', easing:'cubic-bezier(.3,1.4,.5,1)'},
+    {offset:1, opacity:1, transform:'scale(1)'}
+  ], {duration:(rest + .3) * 1000, fill:'forwards'});
+  setTimeout(() => { st.classList.add('lifted'); try { navigator.vibrate && navigator.vibrate(mile ? [20, 180, 15] : 18); } catch (e) {} }, press * 1000);
+  setTimeout(() => { cap.style.opacity = 1; }, rest * 1000);
+  return rest;
+}
 function stampFlush(all, then){
   if (S.stampFx === 'off') { stampQ.length = 0; then && then(); return; }
   if (slamBusy || !stampQ.length) { then && then(); return; }
@@ -4970,16 +5022,12 @@ function stampFlush(all, then){
   if (q.mile) { $('slamSt').innerHTML = milestoneStamp(q.mile, 997); $('slamCap').innerHTML = `Milestone<small>${esc(q.mile.name)}: ${esc(q.mile.text.toLowerCase())}</small>`; }
   else if (q.h) { $('slamSt').innerHTML = inkStamp(q.h, 998); $('slamCap').innerHTML = `Stamped<small>${esc(cleanName(q.h.title))}</small>`; }
   else { $('slamSt').innerHTML = inkStamp({title:'Fieldlog', key:'demo', at:Date.now(), layer:'odd'}, 999); $('slamCap').innerHTML = 'Stamped<small>This is how a new stamp arrives</small>'; }
-  card.classList.remove('out'); box.classList.remove('shake'); box.hidden = false;
-  void card.offsetWidth; // restart the animations
-  const impact = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : .27;
-  if (S.stampFx === 'on') stampSound(impact, !!q.mile);
-  setTimeout(() => { box.classList.add('shake'); try { navigator.vibrate && navigator.vibrate(q.mile ? [30, 60, 20] : 25); } catch (e) {} }, impact * 1000);
+  const liftAt = slamPlay(box, card, !!q.mile, S.stampFx === 'on');
   // narration resumes once the thump has rung out; the card stays up a little longer
   let resumed = false; const resume = () => { if (resumed) return; resumed = true; then && then(); };
-  setTimeout(resume, q.mile ? 1100 : 800);
+  setTimeout(resume, (liftAt + (q.mile ? .9 : .45)) * 1000);
   const close = () => { clearTimeout(box._t); card.classList.add('out'); setTimeout(() => { box.hidden = true; slamBusy = false; resume(); if (stampQ.length) speaking ? null : stampFlush(true); }, 380); };
-  box._t = setTimeout(close, q.mile ? 3000 : 2400);
+  box._t = setTimeout(close, (liftAt + (q.mile ? 2.4 : 1.9)) * 1000);
   card.onclick = close;
 }
 // a milestone level that went up since last time gets its own stamp
@@ -5313,6 +5361,7 @@ function mapInit(){
   trailLine = L.polyline([], {color:getComputedStyle(document.documentElement).getPropertyValue('--red').trim() || '#a3271b', weight:3, dashArray:'6 8', opacity:.9}).addTo(map);
   meMk = L.marker([pos.lat, pos.lon], {icon:L.divIcon({className:'', html:'<div class="mk-me"></div>', iconSize:[16,16]}), zIndexOffset:1000, interactive:false}).addTo(map);
   map.on('dragstart', () => { follow = false; $('recenter').hidden = false; });
+  map.on('contextmenu', e => { if (S.editor === 'on') edOpen(null, {lat:e.latlng.lat, lon:e.latlng.lng}); });
 }
 function mapMove(){
   if (!pos) return;
@@ -5333,7 +5382,7 @@ function mapUpdate(list){
     const st = stampOf(p);
     const html = `<div class="mk${p.inRange ? '' : ' dim'}" title="${esc(p.title)}">${esc(st.t)}</div>`;
     let m = placeMks.get(p.key);
-    if (!m) { m = L.marker([p.lat, p.lon], {icon:L.divIcon({className:'', html, iconSize:[26,26]})}).addTo(map); m.bindPopup(() => { const c = candidates.get(p.key) || p; return `<div class="mkpop"><b>${esc(sayName(c.title))}</b><div class="s">${c.d != null ? esc(fmtDist(c.d)) : ''}${c.desc ? ' · ' + esc(c.desc) : ''}</div>${navBtn(c)}</div>`; }, {closeButton:false, autoPanPadding:[40, 60]}); placeMks.set(p.key, m); }
+    if (!m) { m = L.marker([p.lat, p.lon], {icon:L.divIcon({className:'', html, iconSize:[26,26]})}).addTo(map); m.bindPopup(() => { const c = candidates.get(p.key) || p; return `<div class="mkpop"><b>${esc(sayName(c.title))}</b><div class="s">${c.d != null ? esc(fmtDist(c.d)) : ''}${c.desc ? ' · ' + esc(c.desc) : ''}</div>${navBtn(c)}${edBtn(c)}</div>`; }, {closeButton:false, autoPanPadding:[40, 60]}); placeMks.set(p.key, m); }
     else m.setIcon(L.divIcon({className:'', html, iconSize:[26,26]}));
   }
   for (const [k, m] of placeMks) if (!keep.has(k)) { map.removeLayer(m); placeMks.delete(k); }
@@ -5374,7 +5423,7 @@ function renderSettings(){
     TOPICS.map(t => { const v = S.topicLen[t.id] || 'normal'; return segRow('data-topic', t.id, t.name, v === 'normal' ? S.lens.wp : v, [['skip','Skip'], ...LOPTS], ' topic'); }).join('');
   if (document.activeElement !== $('exWords')) $('exWords').value = S.excludeWords;
   const seg = (id, val) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
-  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('themeSeg', S.theme); seg('styleSeg', S.style); seg('welcomeSeg', S.welcome); seg('passSeg', S.passing); seg('stampSeg', S.stampFx); seg('pcSeg', S.postcards); seg('unitSeg', S.units); seg('dimSeg', String(S.dim)); seg('slidesSeg', S.slides); seg('offlineSeg', S.offline);
+  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('themeSeg', S.theme); seg('styleSeg', S.style); seg('welcomeSeg', S.welcome); seg('passSeg', S.passing); seg('stampSeg', S.stampFx); seg('pcSeg', S.postcards); seg('unitSeg', S.units); seg('dimSeg', String(S.dim)); seg('slidesSeg', S.slides); seg('offlineSeg', S.offline); seg('edSeg', S.editor || 'off'); edRenderSettings();
   $('lang').value = S.lang;
   $('rate').value = S.rate; $('rateVal').textContent = `(${Number(S.rate).toFixed(2)}×)`;
   $('gap').value = S.gap; $('gapVal').textContent = `(${S.gap} s)`;
@@ -5417,12 +5466,13 @@ segBind('passSeg', 'passing');
 segBind('pcSeg', 'postcards', () => { if (S.postcards === 'on') showPostcard({name:curCountry === 'US' && curCity ? curCity : 'Santa Fe', st:curCountry === 'US' && curStateCode ? curStateCode : 'NM', lat:pos ? pos.lat : 35.69, lon:pos ? pos.lon : -105.94, pop:0, demo:true}); });
 segBind('stampSeg', 'stampFx', () => { if (S.stampFx !== 'off') { stampQ.push({demo:true}); stampFlush(true); } });
 $('stampSnd').innerHTML = Object.entries(STAMP_SOUNDS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
-$('stampSnd').value = STAMP_SOUNDS[S.stampSnd] ? S.stampSnd : 'chime';
-$('stampSnd').addEventListener('change', e => { S.stampSnd = e.target.value; saveS(); if (S.stampFx === 'off') { S.stampFx = 'on'; saveS(); renderSettings(); } if (S.stampFx === 'quiet') stampSound(0, false); else { stampQ.push({demo:true}); stampFlush(true); } });
+$('stampSnd').value = STAMP_SOUNDS[S.stampSnd] ? S.stampSnd : 'thud';
+$('stampSnd').addEventListener('change', e => { S.stampSnd = e.target.value; store.set('stampSndPicked', true); saveS(); if (S.stampFx === 'off') { S.stampFx = 'on'; saveS(); renderSettings(); } if (S.stampFx === 'quiet') stampSound(0, false, S.stampSnd); else { stampQ.push({demo:true}); stampFlush(true); } });
 $('claudeKey').addEventListener('change', e => { S.claudeKey = e.target.value.trim(); saveS(); });
 segBind('unitSeg', 'units', () => { renderNow(); renderNext(); renderStats(); });
 segBind('dimSeg', 'dim', poke);
 segBind('slidesSeg', 'slides', () => { if (S.slides === 'off') slidesOff(); });
+segBind('edSeg', 'editor', () => renderNow());
 segBind('offlineSeg', 'offline', () => { if (S.offline !== 'off' && pos) aheadFetch(true); });
 $('lang').addEventListener('change', e => { S.lang = e.target.value; saveS(); renderSources(); candidates.clear(); fetchGen++; loadVoices(); lastFetchPos = null; if (pos) fetchNearby(); });
 $('srcList').addEventListener('click', e => {
@@ -5785,7 +5835,200 @@ function renderNav(){
   a.innerHTML = s && s.ang != null ? `<svg viewBox="0 0 24 24" style="transform:rotate(${s.ang}deg)"><path d="M12 3l7 8h-4.5v10h-5V11H5z" fill="currentColor"/></svg>` : '<span>⚑</span>';
 }
 
+/* ---------- editor: the owner's changes to stories ----------
+   editorial.json (in the app's repo, so every phone gets it) holds edits by place key
+   ({rank:'boost'|'bury', hide, title, text}) and the owner's own stories. Changes made on this phone
+   apply here at once (wt.edLocal) and are published to the repo with the owner's GitHub token. */
+const ED_REPO = /\.github\.io$/.test(location.hostname) && location.pathname.split('/')[1] ? location.hostname.split('.')[0] + '/' + location.pathname.split('/')[1] : 'iFeelLikeChicken2Nite/fieldlog';
+const ED_NONE = () => ({edits:{}, stories:[], gone:[]});
+let edRemote = {edits:{}, stories:[]}, edLocal = Object.assign(ED_NONE(), store.get('edLocal', {})), ED = {edits:{}, stories:[]}, edTarget = null, edOrig = '', edRankV = '', edKindV = 'landmark', edBusy = false, edTimer = 0;
+function edAll(){
+  const edits = {...edRemote.edits};
+  for (const [k, v] of Object.entries(edLocal.edits)) { if (v) edits[k] = v; else delete edits[k]; }
+  const st = new Map(edRemote.stories.map(s => [s.id, s]));
+  for (const s of edLocal.stories) st.set(s.id, s);
+  for (const id of edLocal.gone) st.delete(id);
+  return {edits, stories:[...st.values()]};
+}
+ED = edAll();
+function edOf(p){ return p && ED.edits[p.key] || null; }
+function edMult(p){ const e = edOf(p); return e && e.rank === 'boost' ? 4 : e && e.rank === 'bury' ? 0.2 : 1; }
+function edPending(){ return Object.keys(edLocal.edits).length + edLocal.stories.length + edLocal.gone.length; }
+function edPlace(s){
+  return {key:'own:' + s.id, src:'own', kind:s.kind || 'other', title:s.title, desc:s.desc || '', lat:+s.lat, lon:+s.lon, length:0, views:0, assess:[], thumb:'',
+    haunted:s.kind === 'haunted' ? 2 : 0, event:s.kind === 'history' && +s.year ? {year:+s.year} : null};
+}
+// an edited title replaces the article's (kept as origTitle so the edit can be undone)
+function edApply(p){
+  if (p.src === 'own') return;
+  if (p.origTitle == null) p.origTitle = p.title;
+  const e = edOf(p);
+  p.title = e && e.title || p.origTitle;
+}
+function edRefresh(){
+  for (const [k, p] of candidates) if (p.src === 'own') candidates.delete(k);
+  if (pos) for (const s of ED.stories) { const pl = edPlace(s); if (dist(pos, pl) <= MODES[activeMode()].search) { pl.base = baseScore(pl); candidates.set(pl.key, pl); } }
+  for (const p of candidates.values()) { edApply(p); p.base = baseScore(p); }
+  if (current) { const e = edOf(current); if (current.src !== 'own') { current.title = e && e.title || current.origTitle || current.title; if (e && e.text) current.text = noParens(e.text).trim(); } }
+  renderNext(); renderNow(); edRenderSettings();
+}
+async function edLoad(){
+  try {
+    const r = await fetch('editorial.json', {cache:'no-cache'});
+    if (!r.ok) return;
+    const j = await r.json();
+    edRemote = {edits:j.edits || {}, stories:j.stories || []};
+    ED = edAll(); edRefresh();
+  } catch (e) {}
+}
+const edBtn = p => S.editor === 'on' && p && p.key ? `<button type="button" class="mini" data-edit="${esc(p.key)}">Edit</button>` : '';
+function edSegSet(id, v){ $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); }
+function edKindShow(){ $('edYearBox').hidden = edKindV !== 'history'; }
+async function edOpen(key, at){
+  const own = key ? key.startsWith('own:') : true;
+  const p = key ? (candidates.get(key) || (current && current.key === key ? current : null) || history.find(h => h.key === key)) : null;
+  if (key && !p) { toast('That place is no longer nearby.'); return; }
+  const s = own && key ? ED.stories.find(s => 'own:' + s.id === key) : null;
+  if (own && key && !s) { toast('That story was deleted.'); return; }
+  const e = key && !own ? (ED.edits[key] || {}) : {};
+  edTarget = own ? {own:true, id:s ? s.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6), lat:s ? s.lat : at.lat, lon:s ? s.lon : at.lon, isNew:!s}
+                 : {own:false, key, origTitle:p.origTitle || p.title, p};
+  $('edTitle').textContent = !own ? 'Edit story' : s ? 'Edit your story' : 'Add a story here';
+  $('edSub').textContent = own ? `At ${(+edTarget.lat).toFixed(5)}, ${(+edTarget.lon).toFixed(5)}` : `${edTarget.origTitle}${p.src === 'wp' || p.src === 'ghost' ? ' · Wikipedia' : ''}`;
+  edRankV = own ? '' : e.hide ? 'hide' : e.rank || '';
+  edKindV = s ? s.kind || 'other' : 'landmark';
+  edSegSet('edRank', edRankV); edSegSet('edKind', edKindV);
+  if (own) { const r = s && ED.edits['own:' + s.id] || {}; edRankV = r.hide ? 'hide' : r.rank || ''; edSegSet('edRank', edRankV); }
+  $('edKindBox').hidden = !own; $('edUrlBox').hidden = !own; edKindShow(); if (!own) $('edYearBox').hidden = true;
+  $('edName').value = own ? (s ? s.title : '') : e.title || '';
+  $('edName').placeholder = own ? 'e.g. The old Hanging Tree' : edTarget.origTitle;
+  $('edYear').value = s && s.year || '';
+  $('edUrl').value = s && s.url || '';
+  $('edUndo').textContent = own ? 'Delete story' : 'Undo edits';
+  $('edUndo').hidden = own && !s;
+  $('edTextHint').textContent = own ? 'Read exactly as written. Nothing in brackets is read aloud.' : 'Change it to replace what\'s read, in full, for everyone. Leave it as it is to keep the Wikipedia story.';
+  $('edText').value = own ? (s ? s.text : '') : e.text || '';
+  edOrig = '';
+  $('edSheet').hidden = false;
+  if (!own && !e.text) {
+    // show the story as it's read now, so it can be rewritten
+    const tgt = edTarget;
+    try {
+      const st = current && current.key === key && current.text ? {text:current.text} : await fetchStory(p);
+      const t = current && current.key === key && current.text ? current.text : trimStory(st.text || p.desc || '', lengthFor(p));
+      if (edTarget === tgt && !$('edText').value) { $('edText').value = t; edOrig = t; }
+    } catch (err) {}
+  } else if (!own) edOrig = '';
+}
+function edClose(){ $('edSheet').hidden = true; edTarget = null; }
+function edCommit(){ store.set('edLocal', edLocal); ED = edAll(); edRefresh(); edPublishSoon(); }
+function edSave(){
+  const t = edTarget; if (!t) return;
+  const name = $('edName').value.trim(), text = $('edText').value.trim();
+  if (t.own) {
+    if (!name || !text) { toast('Give the story a title and some text.'); return; }
+    let url = $('edUrl').value.trim(); if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
+    const s = {id:t.id, kind:edKindV, title:name, text, lat:+(+t.lat).toFixed(6), lon:+(+t.lon).toFixed(6)};
+    if (edKindV === 'history' && +$('edYear').value) s.year = +$('edYear').value;
+    if (url) s.url = url;
+    edLocal.stories = edLocal.stories.filter(x => x.id !== t.id).concat(s);
+    edLocal.gone = edLocal.gone.filter(id => id !== t.id);
+    const rk = edRankV === 'hide' ? {hide:true} : edRankV ? {rank:edRankV} : null;
+    const k = 'own:' + t.id;
+    if (rk || ED.edits[k]) edLocal.edits[k] = rk;
+    played.delete(k);
+    toast(t.isNew ? 'Story added.' : 'Story saved.');
+  } else {
+    const e = {};
+    if (edRankV === 'hide') e.hide = true; else if (edRankV) e.rank = edRankV;
+    if (name && name !== t.origTitle) e.title = name;
+    if (text && text !== edOrig.trim()) e.text = text;
+    const had = ED.edits[t.key];
+    if (Object.keys(e).length) edLocal.edits[t.key] = e;
+    else if (had) edLocal.edits[t.key] = null; else delete edLocal.edits[t.key];
+    toast(e.hide ? 'Hidden for everyone.' : 'Saved.');
+  }
+  edClose(); edCommit();
+}
+function edUndo(){
+  const t = edTarget; if (!t) return;
+  if (t.own) {
+    edLocal.stories = edLocal.stories.filter(x => x.id !== t.id);
+    if (edRemote.stories.some(x => x.id === t.id)) edLocal.gone = [...new Set(edLocal.gone.concat(t.id))];
+    const k = 'own:' + t.id; if (ED.edits[k]) edLocal.edits[k] = null;
+    toast('Story deleted.');
+  } else {
+    if (edRemote.edits[t.key]) edLocal.edits[t.key] = null; else delete edLocal.edits[t.key];
+    toast('Back to the original.');
+  }
+  edClose(); edCommit();
+}
+// UTF-8 safe base64 for the GitHub contents API
+function b64enc(str){ const b = new TextEncoder().encode(str); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }
+function b64dec(b64){ return new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), c => c.charCodeAt(0))); }
+function edPublishSoon(){ clearTimeout(edTimer); if (S.ghToken) edTimer = setTimeout(() => edPublish(false), 1500); }
+async function edPublish(loud){
+  if (edBusy) return; const n = edPending();
+  if (!n) { if (loud) toast('Nothing new to publish.'); edRenderSettings(); return; }
+  if (!S.ghToken) { if (loud) toast('Paste a GitHub token first.'); return; }
+  edBusy = true; edRenderSettings('Publishing…');
+  const snap = JSON.stringify(edLocal), local = JSON.parse(snap);
+  const url = `https://api.github.com/repos/${ED_REPO}/contents/editorial.json`;
+  const h = {Authorization:'Bearer ' + S.ghToken.trim(), Accept:'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28'};
+  try {
+    for (let attempt = 0; ; attempt++) {
+      let sha, cur = {version:1, edits:{}, stories:[]};
+      const r = await fetch(url + '?ref=main&t=' + Date.now(), {headers:h, cache:'no-store'});
+      if (r.ok) { const j = await r.json(); sha = j.sha; try { cur = Object.assign(cur, JSON.parse(b64dec(j.content))); } catch (e) {} }
+      else if (r.status !== 404) throw new Error(r.status === 401 ? 'GitHub turned the token down' : r.status === 403 ? 'the token can\'t write to ' + ED_REPO : 'GitHub said ' + r.status);
+      for (const [k, v] of Object.entries(local.edits)) { if (v) cur.edits[k] = v; else delete cur.edits[k]; }
+      cur.stories = (cur.stories || []).filter(s => !local.gone.includes(s.id) && !local.stories.some(x => x.id === s.id)).concat(local.stories);
+      const body = JSON.stringify({message:`Editor: ${n} change${n === 1 ? '' : 's'} from the app`, content:b64enc(JSON.stringify(cur, null, 1) + '\n'), branch:'main', ...(sha ? {sha} : {})});
+      const w = await fetch(url, {method:'PUT', headers:{...h, 'Content-Type':'application/json'}, body});
+      if ((w.status === 409 || w.status === 422) && attempt < 2) continue; // someone else saved first: read again and retry
+      if (!w.ok) throw new Error(w.status === 403 || w.status === 404 ? 'the token can\'t write to ' + ED_REPO : 'GitHub said ' + w.status);
+      edRemote = {edits:cur.edits, stories:cur.stories};
+      if (JSON.stringify(edLocal) === snap) edLocal = ED_NONE();
+      store.set('edLocal', edLocal); ED = edAll();
+      edBusy = false; edRenderSettings('Published. Other phones get it within about 10 minutes.');
+      if (loud) toast('Published for everyone.');
+      return;
+    }
+  } catch (e) {
+    edBusy = false; edRenderSettings('Not published: ' + e.message + '. Your edits are kept on this phone.');
+    if (loud) toast('Not published: ' + e.message);
+  }
+}
+function edRenderSettings(msg){
+  if (!$('edBox')) return;
+  $('edBox').hidden = S.editor !== 'on';
+  if (document.activeElement !== $('ghToken')) $('ghToken').value = S.ghToken || '';
+  const n = edPending();
+  if (msg) $('edStatus').textContent = msg;
+  else if (!edBusy) $('edStatus').textContent = n ? `${n} change${n === 1 ? '' : 's'} on this phone not yet published.` : `Everything is published. ${ED.stories.length} of your own stor${ED.stories.length === 1 ? 'y' : 'ies'}, ${Object.keys(ED.edits).length} edited.`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-edit]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  if (map) map.closePopup();
+  edOpen(b.dataset.edit);
+}, true);
+$('edRank').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; edRankV = b.dataset.v; edSegSet('edRank', edRankV); });
+$('edKind').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; edKindV = b.dataset.v; edSegSet('edKind', edKindV); edKindShow(); });
+$('edSave').addEventListener('click', edSave);
+$('edUndo').addEventListener('click', edUndo);
+$('edCancel').addEventListener('click', edClose);
+$('edSheet').addEventListener('click', e => { if (e.target === $('edSheet')) edClose(); });
+$('edAddHere').addEventListener('click', () => { if (!pos) { toast('Waiting for your location.'); return; } edOpen(null, {lat:pos.lat, lon:pos.lon}); });
+$('ghToken').addEventListener('change', () => { S.ghToken = $('ghToken').value.trim(); saveS(); edPublishSoon(); });
+$('edPublish').addEventListener('click', () => { S.ghToken = $('ghToken').value.trim(); saveS(); edPublish(true); });
+$('edCopy').addEventListener('click', async () => {
+  const t = JSON.stringify(edLocal);
+  try { await navigator.clipboard.writeText(t); toast('Copied your unpublished edits.'); } catch (e) { toast('Couldn\'t copy on this phone.'); }
+});
+
 /* ---------- boot ---------- */
+edLoad();
 loadVoices(); if (synth && 'onvoiceschanged' in synth) synth.onvoiceschanged = loadVoices;
 $('nvGo').addEventListener('click', () => { const sel = nvParse(S.voice); if (!sel) return; nvSaved().has(nvKey(sel)) ? nvRemove() : nvDownload(); });
 // a downloaded voice gets ready in the background, so the first story doesn't wait

@@ -4,7 +4,7 @@
 const SHELL = 'roadlore-shell-v4';
 const TILES = 'roadlore-tiles', IMGS = 'roadlore-img', API = 'roadlore-api', VOICEJS = 'roadlore-voicejs';
 const LIMITS = {[TILES]:2500, [IMGS]:900, [API]:1500, [VOICEJS]:50};
-const FILES = ['./', './index.html', './manifest.webmanifest', './vendor/leaflet/leaflet.js', './vendor/leaflet/leaflet.css', './icons/icon-192.png'];
+const FILES = ['./', './index.html', './manifest.webmanifest', './vendor/leaflet/leaflet.js', './vendor/leaflet/leaflet.css', './icons/icon-192.png', './sounds/stamp-thud.mp3', './sounds/stamp-book.mp3', './sounds/stamp-close.mp3', './sounds/stamp-leather.mp3', './sounds/stamp-tap.mp3', './sounds/stamp-wood.mp3'];
 
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).catch(() => {})); });
 self.addEventListener('activate', e => {
