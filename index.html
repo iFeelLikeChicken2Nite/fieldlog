@@ -468,9 +468,9 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
       <h3>How you're travelling</h3>
       <div class="field">
         <div class="seg" id="modeSeg" role="group" aria-label="Travel mode">
-          <button data-v="auto">Auto</button><button data-v="walk">Walk</button><button data-v="bike">Ride</button><button data-v="drive">Drive</button>
+          <button data-v="auto">Auto</button><button data-v="walk">Walk</button><button data-v="bike">Bike</button><button data-v="drive">Drive</button>
         </div>
-        <span class="hint">Auto switches by your speed. It changes how far ahead Roadlore looks and how far away a place can be when it's announced.</span>
+        <span class="hint">Walk, Bike (bicycle or scooter) and Drive set how far ahead Roadlore looks and how far away a place can be when it's announced. Auto picks one from your speed.</span>
       </div>
       <div class="field">
         <span class="lab">What to tell you about</span>
@@ -651,7 +651,7 @@ let played = new Set(store.get('played', []));
 /* ---------- tuning ---------- */
 const MODES = {
   walk:  {label:'Walking', search:1200, announce:450,  decay:300,  refetch:250},
-  bike:  {label:'Riding',  search:3000, announce:1200, decay:800,  refetch:700},
+  bike:  {label:'Biking',  search:3000, announce:1200, decay:800,  refetch:700},
   drive: {label:'Driving', search:10000,announce:4000, decay:2500, refetch:2000}
 };
 const PICK = {high:1.6, mid:0.8, all:0};
@@ -3490,9 +3490,12 @@ async function queueWelcome(kind, name){
   if (toldTowns.has(tk)) { welcomeQueue = welcomeQueue.filter(w => w.kind !== kind); welcomeQueue.push({kind, name, text, sub, url, pc}); tick(); return; }
   toldTowns.add(tk); store.set('toldTowns', [...toldTowns].slice(-2000));
   try {
-    const obj = await nomi(kind === 'city' ? 10 : 15, {extratags:1});
-    const tags = obj.extratags || {}, wp = wpTitleFromTag(tags.wikipedia);
+    let obj = await nomi(kind === 'city' ? 10 : 15, {extratags:1});
+    // at city zoom, a small town inside a metro often comes back as the big city or the county: look closer for the town itself
+    if (kind === 'city' && norm(obj.name) !== norm(name)) { await new Promise(r => setTimeout(r, 1100)); const near = await nomi(13, {extratags:1}).catch(() => null); if (near && norm(near.name) === norm(name)) obj = near; }
     const sameName = norm(obj.name) === norm(name);
+    // facts (population, founding, who was born here) only when the lookup found this exact town, never a neighbour or the county
+    const tags = sameName ? (obj.extratags || {}) : {}, wp = wpTitleFromTag(tags.wikipedia);
     if (kind === 'city') {
       const f = tags.wikidata ? await wdFacts(tags.wikidata) : {};
       const pop = f.pop || (tags.population ? Number(String(tags.population).replace(/[^\d]/g, '')) : null);
