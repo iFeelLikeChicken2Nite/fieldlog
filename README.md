@@ -1,6 +1,6 @@
-# Roadlore
+# Fieldlog
 
-A hands-free audio tour guide for your phone, powered by Wikipedia. Tap **Start**, put the phone away, and Roadlore reads aloud the stories behind the places you walk, ride or drive past.
+A hands-free audio tour guide for your phone, powered by Wikipedia. Tap **Start**, put the phone away, and Fieldlog reads aloud the stories behind the places you walk, ride or drive past.
 
 **Open it:** https://ifeellikechicken2nite.github.io/roadlore/
 
@@ -27,9 +27,9 @@ A treasure-map design: a live map (OpenStreetMap, tinted like parchment) shows y
 Pick a style in Settings: **Lantern quest** (the default: glowing pins and soft shapes, gold on deep indigo at night) or **Treasure map** (parchment, ink and a field journal). Each has light and dark versions.
 
 ## App
-Settings → App can install Roadlore to your home screen, back up your Passport, stars and settings to a file, restore from that file, or reset everything.
+Settings → App can install Fieldlog to your home screen, back up your Passport, stars and settings to a file, restore from that file, or reset everything.
 
 ## Notes
 - A single `index.html` plus Leaflet 1.9.4 in `vendor/` (BSD-2 licence), no build step. Map tiles © OpenStreetMap contributors. Settings and history stay in your browser's local storage.
-- Phones stop web pages from speaking when the screen locks, so Roadlore keeps the screen awake. For OLED screens, the app shifts a few pixels every minute and can switch to a black "pocket" screen.
+- Phones stop web pages from speaking when the screen locks, so Fieldlog keeps the screen awake. For OLED screens, the app shifts a few pixels every minute and can switch to a black "pocket" screen.
 - Content from Wikipedia (CC BY-SA) and Wikidata (CC0).

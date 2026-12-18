@@ -1,6 +1,6 @@
 {
-  "name": "Roadlore",
-  "short_name": "Roadlore",
+  "name": "Fieldlog",
+  "short_name": "Fieldlog",
   "description": "A hands-free audio guide to the stories behind the places you pass.",
   "start_url": "./",
   "scope": "./",
