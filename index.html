@@ -6069,7 +6069,7 @@ $('edLock').addEventListener('click', () => { S.edUnlocked = false; S.editor = '
 $('edUndo').addEventListener('click', edUndo);
 $('edCancel').addEventListener('click', edClose);
 $('edSheet').addEventListener('click', e => { if (e.target === $('edSheet')) edClose(); });
-$('edAddHere').addEventListener('click', () => { if (!pos) { toast('Waiting for your location.'); return; } edOpen(null, {lat:pos.lat, lon:pos.lon}); });
+$('edAddHere').addEventListener('click', () => hereNow(at => edOpen(null, at)));
 $('ghToken').addEventListener('change', () => { S.ghToken = $('ghToken').value.trim(); saveS(); edPublishSoon(); });
 $('edPublish').addEventListener('click', () => { S.ghToken = $('ghToken').value.trim(); saveS(); edPublish(true); });
 $('edCopy').addEventListener('click', async () => {
@@ -6220,7 +6220,16 @@ $('shKind').addEventListener('click', e => { const b = e.target.closest('[data-v
 $('shSend').addEventListener('click', shSend);
 $('shCancel').addEventListener('click', shClose);
 $('shSheet').addEventListener('click', e => { if (e.target === $('shSheet')) shClose(); });
-$('shareHere').addEventListener('click', () => { if (!pos) { toast('Waiting for your location.'); return; } shOpen({lat:pos.lat, lon:pos.lon}); });
+// where you are right now, even when no tour is running: asks the phone for one location fix
+function hereNow(then){
+  if (pos && running) { then({lat:pos.lat, lon:pos.lon}); return; }
+  if (!navigator.geolocation) { toast('This phone can\'t share its location.'); return; }
+  toast('Finding where you are…', 8000);
+  navigator.geolocation.getCurrentPosition(g => { toast('Found you.', 1200); then({lat:g.coords.latitude, lon:g.coords.longitude}); },
+    e => toast(e.code === 1 ? 'Fieldlog needs location permission for that. Allow it in your browser settings and try again.' : 'Couldn\'t find your location. Try again outside or near a window.', 6000),
+    {enableHighAccuracy:true, timeout:20000, maximumAge:30000});
+}
+$('shareHere').addEventListener('click', () => hereNow(at => shOpen(at)));
 $('nowBody').addEventListener('click', e => { const v = e.target.closest('[data-vote]'); if (v) { comVote(+v.dataset.vote); return; } if (e.target.closest('[data-report]')) comReport(); });
 
 /* ---------- boot ---------- */
