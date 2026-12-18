@@ -202,6 +202,10 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .mini.danger{color:var(--red);box-shadow:inset 0 0 0 1px var(--red),inset 0 0 0 3px var(--j),inset 0 0 0 4px color-mix(in srgb,var(--red) 45%,transparent)}
 .mini.danger.armed{background:var(--red);color:var(--j)}
 .row{display:flex;gap:8px}.row>*{flex:1}.row>.mini{flex:none}
+.nvbox{display:grid;gap:8px;margin-top:4px}.nvbox .row>.mini.wide{flex:1}
+.nvstat{font-size:15px}
+.nvbar{height:8px;border-radius:4px;background:color-mix(in srgb,var(--rule) 18%,transparent);overflow:hidden}
+.nvbar i{display:block;height:100%;width:0;background:var(--rule);transition:width .3s}
 .note{font-size:15px;color:var(--mute);padding:12px 14px;margin-top:10px;border-radius:4px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rule) 45%,transparent)}
 /* tabs */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:700;background:var(--j2);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);border-top:1px solid color-mix(in srgb,var(--rule) 60%,transparent);box-shadow:0 -1px 0 3px var(--j2),0 -1px 0 4px color-mix(in srgb,var(--rule) 30%,transparent)}
@@ -544,6 +548,12 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
       <div class="field">
         <label for="voice">Voice</label>
         <select id="voice"></select>
+        <div id="nvBox" class="nvbox" hidden>
+          <div class="nvstat" id="nvStat"></div>
+          <div class="nvbar" id="nvBar" hidden><i></i></div>
+          <div class="row"><button class="mini wide" id="nvGo" type="button"></button></div>
+        </div>
+        <span class="hint">Your phone's own voices are always there. Kokoro and Piper are free, more natural voices you can download once; after that they run on the phone with no signal. Kokoro sounds the most human but needs a recent phone. Piper is lighter and quicker. Each is a big download, so use Wi-Fi.</span>
       </div>
       <div class="field">
         <label for="rate">Speed <span id="rateVal"></span></label>
@@ -1410,14 +1420,110 @@ function trimStory(t, len){
 /* ---------- speech ---------- */
 const synth = window.speechSynthesis;
 let voices = [];
+/* Downloadable voices (free, no key, on the phone after one download). Kokoro is English only. */
+const KOKORO_VOICES = [['af_heart','Heart, US woman'],['af_bella','Bella, US woman'],['am_michael','Michael, US man'],['am_fenrir','Fenrir, US man'],['bf_emma','Emma, UK woman'],['bm_george','George, UK man']];
+const PIPER_VOICES = {
+  en:[['en_US-lessac-medium','Lessac, US woman'],['en_US-amy-medium','Amy, US woman'],['en_US-ryan-medium','Ryan, US man'],['en_US-joe-medium','Joe, US man'],['en_GB-jenny_dioco-medium','Jenny, UK woman'],['en_GB-alan-medium','Alan, UK man'],['en_GB-northern_english_male-medium','Northern English man']],
+  de:[['de_DE-thorsten-medium','Thorsten'],['de_DE-kerstin-low','Kerstin']],
+  fr:[['fr_FR-siwis-medium','Siwis'],['fr_FR-tom-medium','Tom']],
+  es:[['es_ES-davefx-medium','Davefx, Spain'],['es_MX-ald-medium','Ald, Mexico']],
+  it:[['it_IT-paola-medium','Paola'],['it_IT-riccardo-x_low','Riccardo']],
+  nl:[['nl_NL-mls-medium','MLS, Netherlands'],['nl_BE-nathalie-medium','Nathalie, Belgium']],
+  pt:[['pt_BR-faber-medium','Faber, Brazil']],
+  pl:[['pl_PL-gosia-medium','Gosia'],['pl_PL-darkman-medium','Darkman']],
+  sv:[['sv_SE-nst-medium','NST']],
+};
+const nvParse = v => { const m = /^(kokoro|piper):(.+)$/.exec(v || ''); return m ? {engine:m[1], voice:m[2]} : null; };
+const nvKey = sel => sel.engine === 'kokoro' ? 'kokoro' : 'piper:' + sel.voice;
+const nvLang = sel => sel.engine === 'kokoro' ? 'en' : sel.voice.slice(0, 2);
+const nvName = sel => { const l = sel.engine === 'kokoro' ? KOKORO_VOICES : (PIPER_VOICES[nvLang(sel)] || []); const f = l.find(x => x[0] === sel.voice); return (sel.engine === 'kokoro' ? 'Kokoro' : 'Piper') + (f ? ' ' + f[1].split(',')[0] : ''); };
+const nvSaved = () => new Set(store.get('voicesReady', []));
+const NV = {worker:null, seq:0, pend:new Map(), loading:null, prog:0, err:'', audio:null, held:null, navQ:[], playing:false, slow:0};
+function nvWorker(){
+  if (NV.worker) return NV.worker;
+  const w = NV.worker = new Worker('vendor/voices/tts-worker.js', {type:'module'});
+  w.onmessage = ({data:m}) => {
+    const p = NV.pend.get(m.id); if (!p) return;
+    if (m.type === 'progress') { p.onProg && p.onProg(m.loaded, m.total); return; }
+    NV.pend.delete(m.id);
+    if (m.type === 'error') p.reject(new Error(m.msg)); else p.resolve(m);
+  };
+  w.onerror = e => { for (const p of NV.pend.values()) p.reject(new Error(e.message || 'voice engine failed')); NV.pend.clear(); try { w.terminate(); } catch (x) {} NV.worker = null; };
+  return w;
+}
+function nvAsk(msg, onProg){
+  return new Promise((resolve, reject) => { const id = ++NV.seq; NV.pend.set(id, {resolve, reject, onProg}); nvWorker().postMessage(Object.assign({id}, msg)); });
+}
+// the downloaded voice to read with right now, or null for the phone's own voice
+function nvActive(){
+  const sel = nvParse(S.voice);
+  if (!sel || nvLang(sel) !== S.lang || !nvSaved().has(nvKey(sel))) return null;
+  if (typeof Worker === 'undefined') return null;
+  return sel;
+}
+async function nvDownload(){
+  const sel = nvParse(S.voice); if (!sel || NV.loading) return;
+  NV.err = ''; NV.prog = 0; NV.loading = nvKey(sel); nvRender();
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+  try {
+    const r = await nvAsk({type:'load', engine:sel.engine, voice:sel.voice, voices:KOKORO_VOICES.map(v => v[0])}, (l, t) => { NV.prog = t ? l / t : 0; nvRender(); });
+    const s = nvSaved(); s.add(nvKey(sel)); store.set('voicesReady', [...s]);
+    const sp = store.get('voiceSpeed', {}); sp[nvKey(sel)] = r.rtf || 0; store.set('voiceSpeed', sp);
+    NV.loading = null; loadVoices();
+    if (nvParse(S.voice) && nvKey(nvParse(S.voice)) === nvKey(sel)) speak(sel.engine === 'kokoro' || sel.voice.startsWith('en') ? 'This is how your Roadlore guide will sound.' : 'Roadlore.');
+  } catch (e) {
+    NV.loading = null; NV.err = navigator.onLine ? 'The download stopped. Tap to try again.' : 'No signal. Connect and tap to try again.'; nvRender();
+  }
+}
+async function nvRemove(){
+  const sel = nvParse(S.voice); if (!sel) return;
+  const s = nvSaved(); s.delete(nvKey(sel)); store.set('voicesReady', [...s]);
+  try { if (NV.worker) await nvAsk({type:'forget', engine:sel.engine, voice:sel.voice}); } catch (e) {}
+  try {
+    const c = await caches.open('roadlore-voices'), left = [...s];
+    const piperLeft = left.some(k => k.startsWith('piper:')), kokoroLeft = left.includes('kokoro');
+    for (const r of await c.keys()) {
+      const u = r.url;
+      if (sel.engine === 'piper' && u.includes('/' + sel.voice + '.onnx')) await c.delete(r);
+      else if (!piperLeft && (u.includes('onnxruntime-web@') || u.includes('piper-wasm@'))) await c.delete(r);
+      else if (!kokoroLeft && u.includes('@huggingface/transformers@')) await c.delete(r);
+    }
+    if (!kokoroLeft) { await caches.delete('kokoro-voices'); const t = await caches.open('transformers-cache'); for (const r of await t.keys()) if (r.url.includes('Kokoro-82M')) await t.delete(r); }
+  } catch (e) {}
+  loadVoices(); toast('Voice removed from this phone');
+}
+// measured right after the download: seconds this phone needs to make one second of speech
+function nvSlowNote(sel){
+  const rtf = (store.get('voiceSpeed', {}) || {})[nvKey(sel)] || 0;
+  if (rtf <= 1.1) return '';
+  return ` This phone takes about ${rtf < 2 ? 'half again' : Math.round(rtf) + ' times'} as long to make each sentence as it takes to say, so there will be pauses between sentences.` + (sel.engine === 'kokoro' ? ' Piper keeps up on most phones.' : '');
+}
+function nvRender(){
+  const box = $('nvBox'); if (!box) return;
+  const sel = nvParse(S.voice);
+  box.hidden = !sel; if (!sel) return;
+  const key = nvKey(sel), have = nvSaved().has(key), busy = NV.loading === key;
+  const size = sel.engine === 'kokoro' ? 'about 115 MB' : ([...nvSaved()].some(k => k.startsWith('piper:')) ? 'about 60 MB' : 'about 95 MB');
+  const wrongLang = nvLang(sel) !== S.lang;
+  $('nvStat').textContent = busy ? `Downloading ${nvName(sel)}… ${Math.round(NV.prog * 100)}%`
+    : NV.err && !have ? NV.err
+    : have ? (wrongLang ? `${nvName(sel)} is on this phone, but it doesn't speak the Wikipedia language you picked, so the phone's voice reads for now.` : `${nvName(sel)} is on this phone and works with no signal.` + nvSlowNote(sel))
+    : `${nvName(sel)} needs a one-time download, ${size}. Until then the phone's own voice reads.`;
+  $('nvBar').hidden = !busy; $('nvBar').firstElementChild.style.width = Math.round(NV.prog * 100) + '%';
+  const go = $('nvGo'); go.hidden = busy; go.textContent = have ? 'Remove from this phone' : 'Download ' + nvName(sel);
+  go.classList.toggle('danger', have);
+}
 function loadVoices(){
-  if (!synth) return;
-  voices = synth.getVoices();
   const sel = $('voice'), lang = S.lang;
+  if (synth) voices = synth.getVoices();
   const mine = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith(lang));
-  const list = mine.length ? mine : voices;
-  sel.innerHTML = '<option value="">Phone default</option>' + list.map(v => `<option value="${esc(v.voiceURI)}">${esc(v.name)} (${esc(v.lang)})</option>`).join('');
-  sel.value = list.some(v => v.voiceURI === S.voice) ? S.voice : '';
+  const list = mine.length ? mine : voices, saved = nvSaved();
+  const mark = (k) => saved.has(k) ? ' ✓' : '';
+  const kok = lang === 'en' ? `<optgroup label="Kokoro, natural (download)">${KOKORO_VOICES.map(([id, n]) => `<option value="kokoro:${id}">Kokoro · ${esc(n)}${mark('kokoro')}</option>`).join('')}</optgroup>` : '';
+  const pip = (PIPER_VOICES[lang] || []).length ? `<optgroup label="Piper, light and quick (download)">${PIPER_VOICES[lang].map(([id, n]) => `<option value="piper:${id}">Piper · ${esc(n)}${mark('piper:' + id)}</option>`).join('')}</optgroup>` : '';
+  sel.innerHTML = `<optgroup label="On this phone"><option value="">Phone default</option>` + list.map(v => `<option value="${esc(v.voiceURI)}">${esc(v.name)} (${esc(v.lang)})</option>`).join('') + '</optgroup>' + kok + pip;
+  sel.value = [...sel.options].some(o => o.value === S.voice) ? S.voice : '';
+  nvRender();
 }
 function pickVoice(){
   const v = voices.find(v => v.voiceURI === S.voice);
@@ -1426,33 +1532,89 @@ function pickVoice(){
   if (v) return v;
   return voices.find(v => v.lang && v.lang.toLowerCase().startsWith(S.lang) && v.default) || voices.find(v => v.lang && v.lang.toLowerCase().startsWith(S.lang)) || null;
 }
+/* playing downloaded-voice audio: one <audio> element, unlocked by the first tap (phones block sound until then) */
+function nvAudio(){
+  if (!NV.audio) { const a = NV.audio = new Audio(); a.preload = 'auto'; a.setAttribute('playsinline', ''); }
+  return NV.audio;
+}
+function pcmWav(pcm, sr){
+  const v = new DataView(new ArrayBuffer(44 + pcm.length * 2)), w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + pcm.length * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, pcm.length * 2, true);
+  for (let i = 0, p = 44; i < pcm.length; i++, p += 2) v.setInt16(p, Math.max(-1, Math.min(1, pcm[i])) * 32767, true);
+  return new Blob([v.buffer], {type:'audio/wav'});
+}
+document.addEventListener('pointerdown', function unlock(){
+  document.removeEventListener('pointerdown', unlock, true);
+  const a = nvAudio(); a.src = URL.createObjectURL(pcmWav(new Float32Array(800), 16000)); a.play().catch(() => {});
+}, true);
+function nvSynth(sel, text, gen){ return nvAsk({type:'say', engine:sel.engine, voice:sel.voice, text, rate:S.rate, gen}); }
+// play one generated sentence; done() runs when it ends (or right away if it can't play)
+function nvPlay(r, done, fallbackText){
+  const a = nvAudio();
+  const start = () => {
+    NV.held = null;
+    if (a.src && a.src.startsWith('blob:')) URL.revokeObjectURL(a.src);
+    a.src = URL.createObjectURL(pcmWav(r.pcm, r.sr)); a.playbackRate = 1;
+    let over = false; const end = () => { if (over) return; over = true; NV.playing = false; a.onended = a.onerror = null; done(); };
+    a.onended = end; a.onerror = end; NV.playing = true;
+    a.play().catch(() => { if (over) return; over = true; NV.playing = false; a.onended = a.onerror = null; phoneSay(fallbackText, done); });
+  };
+  if (paused) NV.held = start; else start();
+}
+function nvStop(){ NV.held = null; NV.navQ = []; if (NV.audio) { NV.audio.onended = NV.audio.onerror = null; try { NV.audio.pause(); } catch (e) {} } NV.playing = false; if (NV.worker) NV.worker.postMessage({type:'cancel', gen:speakToken + 1}); }
+function nvPause(on){ if (!NV.audio) return; if (on) { if (NV.playing) NV.audio.pause(); } else if (NV.held) NV.held(); else if (NV.playing) NV.audio.play().catch(() => {}); }
+function phoneSay(text, done){
+  if (!synth || !text) { done(); return; }
+  const voice = pickVoice(), u = new SpeechSynthesisUtterance(text);
+  if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = S.lang;
+  u.rate = S.rate;
+  u.onend = done;
+  u.onerror = (e) => { if (e.error === 'interrupted' || e.error === 'canceled') return; done(); };
+  synth.speak(u);
+}
 let speakToken = 0;
 function speak(text, onDone){
-  if (!synth) { onDone && onDone(); return; }
-  synth.cancel();
+  const nv = nvActive();
+  if (!synth && !nv) { onDone && onDone(); return; }
+  if (synth) synth.cancel();
+  nvStop();
   const token = ++speakToken;
   // chunk by sentence: long utterances get cut off on some phones
-  const chunks = sentences(text).flatMap(s => s.length > 220 ? s.split(/(?<=;)\s+/) : [s]).reduce((acc, s) => {
-    if (acc.length && (acc[acc.length-1] + s).length < 220) acc[acc.length-1] += s; else acc.push(s);
+  // a downloaded voice gets one sentence at a time, so the first one is ready sooner
+  const chunks = sentences(text).flatMap(s => s.length > 220 ? s.split(/(?<=[;:,])\s+(?=\S{2})/) : [s]).reduce((acc, s) => {
+    if (acc.length && (acc[acc.length-1] + s).length < (nv ? 60 : 220)) acc[acc.length-1] += s; else acc.push(s);
     return acc;
   }, []).map(s => s.trim()).filter(Boolean);
-  const voice = pickVoice();
-  let i = 0;
+  // downloaded voice: the next sentence is made while this one plays
+  const made = [];
+  const want = k => { if (nv && k < chunks.length && !made[k]) made[k] = nvSynth(nv, chunks[k], token).catch(() => null); return made[k]; };
+  let i = 0, phoneOnly = false;
+  if (nv) want(0);
   speaking = true; document.body.classList.add('speaking'); wakeForSpeech(); mapFrame();
   const next = () => {
     if (token !== speakToken) return;
-    if (i >= chunks.length) { speaking = false; speechEnd = Date.now(); document.body.classList.remove('speaking'); slidesOff(); mapFrame(); onDone && onDone(); if (stampQ.length) stampSoon(); return; }
+    if (i >= chunks.length && !NV.navQ.length) { speaking = false; speechEnd = Date.now(); document.body.classList.remove('speaking'); slidesOff(); mapFrame(); onDone && onDone(); if (stampQ.length) stampSoon(); return; }
     if (stampQ.length && !slamBusy) { stampFlush(true, () => { if (token === speakToken) next(); }); return; }
-    const u = new SpeechSynthesisUtterance(chunks[i++]);
-    if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = S.lang;
-    u.rate = S.rate;
-    u.onend = next;
-    u.onerror = (e) => { if (e.error === 'interrupted' || e.error === 'canceled') return; next(); };
-    synth.speak(u);
+    if (NV.navQ.length) { // a spoken direction waits for the end of the sentence, then goes first
+      const t = NV.navQ.shift();
+      if (nv && !phoneOnly) nvSynth(nv, t, token).then(r => { if (token !== speakToken) return; r && r.pcm ? nvPlay(r, next, t) : phoneSay(t, next); }, () => { if (token === speakToken) phoneSay(t, next); });
+      else phoneSay(t, next);
+      return;
+    }
+    const k = i++;
+    if (nv && !phoneOnly) {
+      want(k + 1);
+      // a slow phone may pause between sentences; only if one takes over a minute does the phone's voice take over this story
+      let late = false; const timer = setTimeout(() => { late = true; phoneOnly = true; if (token === speakToken) phoneSay(chunks[k], next); }, 60000);
+      want(k).then(r => { clearTimeout(timer); if (late || token !== speakToken) return; if (r && r.pcm) nvPlay(r, next, chunks[k]); else phoneSay(chunks[k], next); });
+      return;
+    }
+    phoneSay(chunks[k], next);
   };
   next();
 }
-function stopSpeech(){ speakToken++; if (speaking) speechEnd = Date.now(); speaking = false; document.body.classList.remove('speaking'); slidesOff(); if (synth) synth.cancel(); mapFrame(); }
+function stopSpeech(){ speakToken++; if (speaking) speechEnd = Date.now(); speaking = false; document.body.classList.remove('speaking'); slidesOff(); if (synth) synth.cancel(); nvStop(); mapFrame(); }
 
 /* ---------- playback ---------- */
 /* ---------- YouTube: a search link for the place (no key, by the person's choice) ---------- */
@@ -1709,7 +1871,7 @@ function passingPick(){
   }
   return best;
 }
-window.__rl = {get candidates(){ return candidates; }, get heading(){ return heading; }, get pos(){ return pos; }, currentSpeed: () => currentSpeed(), passingPick: () => passingPick(), touchAgo: ms => { lastTouch = Date.now() - ms; }, srcStatus, fetchStory: p => fetchStory(p), loadPlacesNear: (a, r) => loadPlacesNear(a, r), moving: (h, spd) => { heading = h; speedHist = [spd, spd, spd]; }}; // for testing
+window.__rl = {get candidates(){ return candidates; }, get heading(){ return heading; }, get pos(){ return pos; }, currentSpeed: () => currentSpeed(), passingPick: () => passingPick(), touchAgo: ms => { lastTouch = Date.now() - ms; }, srcStatus, fetchStory: p => fetchStory(p), loadPlacesNear: (a, r) => loadPlacesNear(a, r), moving: (h, spd) => { heading = h; speedHist = [spd, spd, spd]; }, speak: (t, cb) => speak(t, cb), navSay: t => navSay(t), get speaking(){ return speaking; }, NV}; // for testing
 function passBy(b){
   passed.add(keyOf(b.p));
   if (b.told) {
@@ -2608,6 +2770,7 @@ $('startBtn').addEventListener('click', () => running ? stop() : start());
 $('pauseBtn').addEventListener('click', () => {
   paused = !paused;
   if (synth) { if (paused) synth.pause(); else synth.resume(); }
+  nvPause(paused);
   renderControls();
 });
 $('skipBtn').addEventListener('click', () => { stopSpeech(); quietUntil = 0; current = null; renderNow(); paused = false; tick(); });
@@ -2655,7 +2818,7 @@ $('lenList').addEventListener('click', e => {
   S.lens[b.dataset.len] = b.dataset.v; saveS(); renderSettings();
 });
 $('exWords').addEventListener('input', e => { S.excludeWords = e.target.value; saveS(); renderNext(); });
-$('voice').addEventListener('change', e => { S.voice = e.target.value; saveS(); });
+$('voice').addEventListener('change', e => { S.voice = e.target.value; saveS(); NV.err = ''; nvRender(); const sel = nvActive(); if (sel) nvAsk({type:'load', engine:sel.engine, voice:sel.voice, warm:true}).catch(() => {}); });
 $('rate').addEventListener('input', e => { S.rate = +e.target.value; saveS(); renderSettings(); });
 $('gap').addEventListener('input', e => { S.gap = +e.target.value; saveS(); renderSettings(); });
 $('testVoice').addEventListener('click', () => speak('This is how your Roadlore guide will sound.'));
@@ -2791,7 +2954,7 @@ $('resetBtn').addEventListener('click', async e => {
   if (!resetArmed) { resetArmed = true; b.classList.add('armed'); b.textContent = 'Tap again to erase everything'; setTimeout(() => { resetArmed = false; b.classList.remove('armed'); b.textContent = 'Reset Roadlore'; }, 4000); return; }
   stop();
   try { Object.keys(localStorage).filter(k => k.startsWith('wt.')).forEach(k => localStorage.removeItem(k)); } catch (err) {}
-  try { for (const c of ['roadlore-data', 'roadlore-offline', 'roadlore-tiles', 'roadlore-img', 'roadlore-api']) await caches.delete(c); } catch (err) {}
+  try { for (const c of ['roadlore-data', 'roadlore-offline', 'roadlore-tiles', 'roadlore-img', 'roadlore-api', 'roadlore-voices', 'roadlore-voicejs', 'kokoro-voices', 'transformers-cache']) await caches.delete(c); } catch (err) {}
   toast('Roadlore has been reset. Reloading…');
   setTimeout(() => location.reload(), 1000);
 });
@@ -2845,7 +3008,17 @@ function distToLine(p, pts, from){
   return {d:best, i:bi};
 }
 function navSay(text){
-  if (!synth || !S.navVoice) return;
+  if (!S.navVoice) return;
+  const nv = nvActive();
+  if (nv) {
+    quietUntil = Math.max(quietUntil, Date.now() + 2500 + text.length * 75);
+    if (paused) { paused = false; if (synth) synth.resume(); nvPause(false); renderControls(); }
+    if (speaking) { NV.navQ.push(text); return; } // said at the next sentence break
+    const tok = speakToken;
+    nvSynth(nv, text, speakToken + 1).then(r => { if (tok !== speakToken || speaking) return; r && r.pcm ? nvPlay(r, () => {}, text) : phoneSay(text, () => {}); }, () => phoneSay(text, () => {}));
+    return;
+  }
+  if (!synth) return;
   const u = new SpeechSynthesisUtterance(text), v = pickVoice();
   if (v) { u.voice = v; u.lang = v.lang; } else u.lang = S.lang;
   u.rate = S.rate;
@@ -2993,8 +3166,11 @@ function renderNav(){
 }
 
 /* ---------- boot ---------- */
-if (synth) { loadVoices(); if ('onvoiceschanged' in synth) synth.onvoiceschanged = loadVoices; }
-else toast('This browser cannot speak. Try Chrome or Safari.');
+loadVoices(); if (synth && 'onvoiceschanged' in synth) synth.onvoiceschanged = loadVoices;
+$('nvGo').addEventListener('click', () => { const sel = nvParse(S.voice); if (!sel) return; nvSaved().has(nvKey(sel)) ? nvRemove() : nvDownload(); });
+// a downloaded voice gets ready in the background, so the first story doesn't wait
+if (nvActive()) setTimeout(() => { const sel = nvActive(); if (sel) nvAsk({type:'load', engine:sel.engine, voice:sel.voice, warm:true}).catch(() => {}); }, 4000);
+if (!synth && !nvActive()) toast('This browser cannot speak. Try Chrome or Safari.');
 renderSettings(); renderHistory(); renderNow(); renderStats();
 if (S.sim) setGps(true);
 // expose for testing

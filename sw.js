@@ -1,9 +1,9 @@
 // Roadlore service worker: keeps the app, its map tiles, photos and Wikipedia answers available offline.
 // App files: network first (updates arrive as soon as you're online), cache after a short wait on a weak signal.
 // Map tiles and photos: cache first. Wikipedia / Wikidata / Commons answers: network first, cache when there's no signal.
-const SHELL = 'roadlore-shell-v2';
-const TILES = 'roadlore-tiles', IMGS = 'roadlore-img', API = 'roadlore-api';
-const LIMITS = {[TILES]:2500, [IMGS]:900, [API]:1500};
+const SHELL = 'roadlore-shell-v3';
+const TILES = 'roadlore-tiles', IMGS = 'roadlore-img', API = 'roadlore-api', VOICEJS = 'roadlore-voicejs';
+const LIMITS = {[TILES]:2500, [IMGS]:900, [API]:1500, [VOICEJS]:50};
 const FILES = ['./', './index.html', './manifest.webmanifest', './vendor/leaflet/leaflet.js', './vendor/leaflet/leaflet.css', './icons/icon-192.png'];
 
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).catch(() => {})); });
@@ -60,6 +60,11 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const u = new URL(req.url);
+  if (u.origin === self.location.origin && u.pathname.includes('/vendor/voices/')) {
+    // the downloadable voices' code: kept in its own cache so app updates never drop it (they must work with no signal)
+    e.respondWith(networkFirst(VOICEJS, req, 6000));
+    return;
+  }
   if (u.origin === self.location.origin) {
     e.respondWith(withTimeout(fetch(req), 5000).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(SHELL).then(c => c.put(req, copy)).catch(() => {}); }
