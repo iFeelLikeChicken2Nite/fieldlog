@@ -286,6 +286,11 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .edbox .field{margin:10px 0}
 .edbox .seg{margin:4px 0}
 .edbox .askbtns{grid-template-columns:1fr 1fr 1fr}
+.votes{display:flex;gap:8px;margin-top:10px}.votes .mini{flex:1 1 0;display:inline-flex;gap:6px;align-items:center;justify-content:center}.votes .down svg{transform:scaleY(-1)}.votes .mini[aria-pressed=true]{background:color-mix(in srgb,var(--rule) 18%,transparent)}
+.now .hint{color:var(--mute);font-size:14px;margin:6px 0 0}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:15px}.chk input{width:22px;height:22px;flex:none;margin-top:2px}
+.rv{padding:12px 0;border-bottom:1px solid color-mix(in srgb,var(--rule) 30%,transparent);list-style:none}.rv .t{font:700 17px/1.3 var(--ttl)}.rv .s{color:var(--mute);font-size:14px}.rv p{margin:6px 0;white-space:pre-wrap}.rv .row{flex-wrap:wrap}.rv .row .mini{flex:1 1 auto}
+#rvList{padding:0;margin:0}#rvList li{list-style:none}
 .listening .askq::after{content:' …';animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:0}}
 :root[data-style=lantern]{--old:'Nunito',system-ui,sans-serif;--map:#dfe1fb;--j:#f4f3ff;--j2:#ffffff;--rule:#5b3df5;--ink:#1b1640;--mute:#5a5680;--ox:#5b3df5;--on-ox:#ffffff;--red:#e0457b;--field:#ffffff;--shadow:rgba(40,30,120,.16);--glow:rgba(91,61,245,.35);
@@ -504,6 +509,13 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
       <h3>Interests</h3>
       <p class="hint" style="margin:0 0 6px">Fieldlog is US-first for now: some interests, like Shadowlands reports, cover only the United States. More places are coming as it grows.</p>
       <ul class="list" id="srcList"></ul>
+      <div class="field" id="comBox" hidden style="margin-top:14px">
+        <span class="lab">Share a story</span>
+        <button class="mini wide" id="shareHere">Share a story where I am</button>
+        <span class="hint">Know a landmark, a bit of local history or a haunting that Fieldlog doesn't tell? Share it here, or long-press any spot on the map. Each story is reviewed before other travellers hear it.</span>
+        <span class="hint">Thumbs up and down work on every story, Wikipedia ones included. Votes are shared, not a personal algorithm: together they lift the most interesting places for every listener. Report flags a story for review.</span>
+        <ul class="list" id="mySubs"></ul>
+      </div>
       <div class="field" style="margin-top:14px">
         <span class="lab">Welcome when you arrive</span>
         <div class="seg" id="welcomeSeg" role="group" aria-label="Welcome messages">
@@ -579,13 +591,15 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
       </div>
     </section>
 
-    <section>
+    <section id="edSection" hidden>
       <h3>Editor</h3>
       <div class="field">
         <span class="lab">Editor mode</span>
         <div class="seg" id="edSeg" role="group" aria-label="Editor mode"><button data-v="off">Off</button><button data-v="on">On</button></div>
         <span class="hint">For the app's owner. Adds an Edit button to stories and map places: hide a story for everyone, play it first or last, rewrite what's read, or add your own stories (long-press the map, or use the button below).</span>
       </div>
+      <div class="field"><button class="mini wide" id="edLock">Hide the Editor section</button>
+        <span class="hint">Only you see this section. To bring it back after hiding it, open Fieldlog with ?editor at the end of the address, or tap the word Settings at the top 7 times.</span></div>
       <div id="edBox" hidden>
         <button class="mini wide" id="edAddHere">Add a story where I am</button>
         <div class="field" style="margin-top:12px">
@@ -595,6 +609,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
         </div>
         <div class="row"><button class="mini" id="edPublish">Publish now</button><button class="mini" id="edCopy">Copy my edits</button></div>
         <span class="hint" id="edStatus"></span>
+        <button class="mini wide" id="rvOpen" hidden style="margin-top:12px">Review shared stories</button>
       </div>
     </section>
 
@@ -641,6 +656,28 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
     <div class="askbtns"><button class="btn" id="edSave" type="button">Save</button><button class="btn" id="edUndo" type="button">Undo edits</button><button class="btn" id="edCancel" type="button">Cancel</button></div>
   </div>
 </div>
+<div class="ask" id="shSheet" hidden role="dialog" aria-modal="true" aria-labelledby="shTitle">
+  <div class="askbox frame edbox">
+    <h3 id="shTitle">Share a story here</h3>
+    <p class="asksub" id="shSub"></p>
+    <div class="field"><span class="lab">Kind</span>
+      <div class="seg" id="shKind" role="group" aria-label="Kind"><button data-v="landmark">Landmark</button><button data-v="history">History</button><button data-v="haunted">Haunting</button><button data-v="other">Other</button></div></div>
+    <div class="field"><label class="lab" for="shName">Name of the place or event</label><input type="text" id="shName" maxlength="120" autocomplete="off"></div>
+    <div class="field" id="shYearBox"><label class="lab" for="shYear">Year it happened (optional)</label><input type="text" id="shYear" inputmode="numeric" autocomplete="off" placeholder="e.g. 1881"></div>
+    <div class="field"><label class="lab" for="shText">The story, as it should be read aloud</label><textarea id="shText" maxlength="4000" placeholder="A few sentences: what happened here, and why it's worth hearing."></textarea></div>
+    <div class="field"><label class="lab" for="shUrl">Source link (optional)</label><input type="text" id="shUrl" inputmode="url" autocomplete="off" placeholder="https://"></div>
+    <label class="chk field" id="shPublicBox"><input type="checkbox" id="shPublic"><span>This is a public place (not someone's home or private land). Please don't send people where they'd be trespassing.</span></label>
+    <p class="hint" id="shLic">By sharing, you agree it may be read aloud to other travellers and shared under CC BY-SA, like Wikipedia. Don't include anyone's private details.</p>
+    <div class="askbtns" style="grid-template-columns:1fr 1fr"><button class="btn" id="shSend" type="button">Share</button><button class="btn" id="shCancel" type="button">Cancel</button></div>
+  </div>
+</div>
+<div class="ask" id="rvSheet" hidden role="dialog" aria-modal="true" aria-labelledby="rvTitle">
+  <div class="askbox frame edbox">
+    <h3 id="rvTitle">Shared stories to review</h3>
+    <ul id="rvList"></ul>
+    <div class="askbtns" style="grid-template-columns:1fr;margin-top:12px"><button class="btn" id="rvClose" type="button">Done</button></div>
+  </div>
+</div>
 <div class="ask" id="askSheet" hidden role="dialog" aria-modal="true" aria-labelledby="askTitle">
   <div class="askbox frame">
     <h3 id="askTitle">Ask a question</h3>
@@ -660,9 +697,9 @@ const store = {
   set(k, v){ try{ localStorage.setItem('wt.'+k, JSON.stringify(v)); }catch(e){} }
 };
 const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'120', theme:'auto', units:'auto', style:'lantern', welcome:'all', passing:'on', stampFx:'on', stampSnd:'thud', postcards:'on', navVoice:true, slides:'slide', offline:'all'}, store.get('settings', {}));
-if (!['thud','book','close','leather','tap','wood'].includes(S.stampSnd)) S.stampSnd = 'thud';
+if (!['ink','firmink','wet','page','paper','thud','book'].includes(S.stampSnd) || !store.get('stampThud', false)) { S.stampSnd = 'thud'; store.set('stampThud', true); }
 const stampQ = []; let slamBusy = false, slamCtx = null, slamTimer = 0;
-S.sources = Object.assign({wp:true, ghost:false, shadow:true, events:true}, S.sources || {});
+S.sources = Object.assign({wp:true, ghost:false, shadow:true, events:true, com:true}, S.sources || {});
 S.excludeWords = S.excludeWords || '';
 S.lens = Object.assign({wp: S.len || 'medium', events:'long', ghost:'medium'}, S.lens || {});
 if (!S.topicLen) {
@@ -714,7 +751,7 @@ const TOPICS = [
 function excluded(p){
   const ed = edOf(p);
   if (ed && ed.hide) return true;
-  if (p.src === 'own') return false;
+  if (p.src === 'own' || p.src === 'com') return false;
   // haunted places skip the topic filters: a haunted school, hotel or church still plays (user's choice)
   if (p.haunted && S.sources.ghost) return false;
   const text = p.title + ' ' + (p.desc || '') + ' ' + p.assess.map(a => a.project).join(' ');
@@ -783,8 +820,9 @@ function activeMode(){
 
 /* ---------- ranking ---------- */
 function baseScore(p){
-  if (p.src === 'own') { p.cls = null; p.parts = {}; return 3 * edMult(p); }
-  return baseScore_(p) * edMult(p);
+  if (p.src === 'own') { p.cls = null; p.parts = {}; return 3 * edMult(p) * voteMult(p); }
+  if (p.src === 'com') { p.cls = null; p.parts = {}; return 1.3 * edMult(p) * voteMult(p); }
+  return baseScore_(p) * edMult(p) * voteMult(p);
 }
 function baseScore_(p){
   // editorial quality
@@ -976,6 +1014,11 @@ const SOURCES = [
     id:'own', name:'Your own stories', available:() => true, enabled:() => ED.stories.length > 0,
     async nearby(at, radius){ return ED.stories.filter(s => dist(at, s) <= radius).map(edPlace); },
     async story(p){ const s = ED.stories.find(s => 'own:' + s.id === p.key); return {text:s ? s.text : '', url:s && s.url || ''}; }
+  },
+  {
+    id:'com', name:'Shared by travellers', available:() => true, enabled:() => !!COM.api && !!S.sources.com,
+    nearby:(at, radius) => comNearby(at, radius),
+    async story(p){ return {text:p.text || '', url:p.url || ''}; }
   }
 ];
 // For a haunted place: a short intro, then the sentences of the article that tell the ghost story.
@@ -1130,7 +1173,8 @@ async function townLayerLines(qid){
 }
 // a place is playable if any source that found it is switched on
 function sourceOn(p){
-  if (p.src === 'own') return p.kind === 'haunted' ? S.sources.ghost : p.kind === 'history' ? S.sources.events : p.kind === 'landmark' ? S.sources.wp : true;
+  if (p.src === 'com' && !S.sources.com) return false;
+  if (p.src === 'own' || p.src === 'com') return p.kind === 'haunted' ? S.sources.ghost : p.kind === 'history' ? S.sources.events : p.kind === 'landmark' ? S.sources.wp : true;
   if (layersOf(p).length) return true;
   if (p.src === 'layer') return false;
   if (p.src === 'shadow') return S.sources.ghost && S.sources.shadow;
@@ -1240,7 +1284,7 @@ async function fetchNearby(){
       if (anyLayerOn()) for (const q of candidates.values()) { const n = (q.layers || []).length; tagLayers(q); if ((q.layers || []).length !== n) q.base = baseScore(q); }
       renderNext();
     };
-    await Promise.allSettled(SOURCES.filter(s => s.enabled()).map(s => s.nearby(at, m.search).then(list => { if (s.id !== 'own') savePlaces(list); try { merge(list, s.id); } catch (e) { srcStatus[s.id] = 'error (' + e.message + ')'; console.error(e); } }, e => { failed++; srcStatus[s.id] = 'failed (' + (e && e.message || e) + ')'; console.warn('Fieldlog source failed', e); })));
+    await Promise.allSettled(SOURCES.filter(s => s.enabled()).map(s => s.nearby(at, m.search).then(list => { if (s.id !== 'own' && s.id !== 'com') savePlaces(list); try { merge(list, s.id); } catch (e) { srcStatus[s.id] = 'error (' + e.message + ')'; console.error(e); } }, e => { failed++; srcStatus[s.id] = 'failed (' + (e && e.message || e) + ')'; console.warn('Fieldlog source failed', e); })));
     if (gen !== fetchGen) return;
     // a source couldn't be reached (no signal): add the places saved for this area while there was one
     const saved = failed ? await loadPlacesNear(at, m.search) : [];
@@ -1254,6 +1298,7 @@ async function fetchNearby(){
       return;
     }
     lastFetchPos = at; lastFetchAt = failed ? Date.now() - 120000 : Date.now();
+    comTallies();
     offlineNow = false;
     setGps(true);
     prefetchSoon();
@@ -1266,10 +1311,10 @@ async function fetchNearby(){
   }
 }
 const LAYER_SRC = () => SOURCES.find(s => s.id === 'layer');
-const storySrc = p => (p.src === 'own' || p.src === 'shadow' ? srcOf(p) : p.haunted && S.sources.ghost ? SOURCES[1] : layersOf(p).some(id => LAYER_BY[id].tale) ? LAYER_SRC() : p.src === 'ghost' || p.src === 'layer' ? SOURCES[0] : srcOf(p));
+const storySrc = p => (p.src === 'own' || p.src === 'com' || p.src === 'shadow' ? srcOf(p) : p.haunted && S.sources.ghost ? SOURCES[1] : layersOf(p).some(id => LAYER_BY[id].tale) ? LAYER_SRC() : p.src === 'ghost' || p.src === 'layer' ? SOURCES[0] : srcOf(p));
 // a story is fetched once and kept on the phone, so it can be told again (or for the first time) with no signal
 async function fetchStory(p){
-  if (p.src === 'own') return srcOf(p).story(p); // never cached: the owner may rewrite it
+  if (p.src === 'own' || p.src === 'com') return srcOf(p).story(p); // never cached: the owner may rewrite it
   const src = storySrc(p), tale = src.id === 'layer' ? (layersOf(p).find(id => LAYER_BY[id].tale) || '') : '';
   const k = 'story/' + src.id + tale + '/' + encodeURIComponent(p.key);
   const saved = await offGet(k);
@@ -1915,12 +1960,12 @@ async function play(p, side){
   try { story = await fetchStory(p); } catch (e) { story = {text:'', url:''}; }
   if (!current || current.key !== p.key) return;
   const ed = edOf(p);
-  current.text = p.src === 'own' || (ed && ed.text) ? noParens(p.src === 'own' ? story.text : ed.text).trim() : trimStory(story.text || p.desc || '', lengthFor(p));
+  current.text = p.src === 'own' || p.src === 'com' || (ed && ed.text) ? noParens(ed && ed.text || story.text).trim() : trimStory(story.text || p.desc || '', lengthFor(p));
   current.url = story.url;
   const where = direction(p);
   const ev = p.event && S.sources.events ? eventWhen(p) : '';
   const lp = layerPrefix(p);
-  const pre = `${p.src === 'own' && p.kind === 'history' && !ev ? 'A moment in history. ' : ''}${p.unverified ? 'A reported haunting. ' : p.haunted ? 'A haunted place. ' : ''}${ev ? 'A moment in history. ' + ev + ': ' : ''}`;
+  const pre = `${p.src === 'com' ? 'A story shared by a fellow traveller. ' : ''}${(p.src === 'own' || p.src === 'com') && p.kind === 'history' && !ev ? 'A moment in history. ' : ''}${p.unverified ? 'A reported haunting. ' : p.haunted ? 'A haunted place. ' : ''}${ev ? 'A moment in history. ' + ev + ': ' : ''}`;
   const intro = side ? `${pre}On your ${side} is ${sayName(p.title)}. `
     : `${pre}${sayName(p.title)}, ${spokenDist(p.d)}${where && p.d >= 60 ? ' ' + where : ''}. `;
   if (!side && !p.event && p.d > PASS[activeMode()] * 2) farTold.add(keyOf(p)); else passed.add(keyOf(p));
@@ -5541,7 +5586,7 @@ function renderNow(){
       <div class="titlerow"><h2>${esc(current.title)}</h2>${history.some(h => h.key === current.key) ? starBtn(current.key, !!(history.find(h => h.key === current.key) || {}).fav, current.title) : ''}</div>
       ${current.desc ? `<div class="desc">${esc(current.desc)}</div>` : ''}
       ${showText ? `<div class="text">${current.text ? esc(current.text) : 'Opening the story…'}</div>${linksHtml(current)}${current.photoCreds && current.photoCreds.length ? `<p class="creds">Photos: ${esc(current.photoCreds.join('; '))}</p>` : ''}` : ''}
-      <div class="acts"><button type="button" class="mini" id="textTog" aria-expanded="${showText}">${showText ? 'Hide story text' : 'Show story text'}</button>${navBtn(current)}${edBtn(current)}</div>
+      <div class="acts"><button type="button" class="mini" id="textTog" aria-expanded="${showText}">${showText ? 'Hide story text' : 'Show story text'}</button>${navBtn(current)}${edBtn(current)}</div>${voteHtml(current)}
       ${current.url ? `<p class="more"><a href="${esc(current.url)}" target="_blank" rel="noopener">Read the full article</a></p>` : ''}
       ${ytHtml(current)}`;
   }
@@ -5573,8 +5618,8 @@ function slamAudio(){
   return slamCtx;
 }
 // Stamp sounds, all made on the phone (works offline). S.stampSnd picks one.
-// Stamp sounds: short real recordings (Kenney, CC0) in sounds/, cached by the service worker so they work offline.
-const STAMP_SOUNDS = {thud:'Soft thud', book:'Book set down', close:'Book closing', leather:'Leather drop', tap:'Soft tap', wood:'Light wood knock'};
+// Stamp sounds: short real recordings (Wyzowl SFX Kit and Kenney, both CC0), layered to sound like inked rubber on paper, in sounds/, cached by the service worker so they work offline.
+const STAMP_SOUNDS = {thud:'Soft thud', ink:'Ink on paper', firmink:'Firm ink stamp', wet:'Wet ink', page:'Stamp on a page', paper:'Just the paper', book:'Book set down'};
 const stampBufs = {};
 function stampLoad(kind){
   const ac = slamAudio(); if (!ac) return Promise.resolve(null);
@@ -5961,7 +6006,7 @@ function mapInit(){
   trailLine = L.polyline([], {color:getComputedStyle(document.documentElement).getPropertyValue('--red').trim() || '#a3271b', weight:3, dashArray:'6 8', opacity:.9}).addTo(map);
   meMk = L.marker([pos.lat, pos.lon], {icon:L.divIcon({className:'', html:'<div class="mk-me"></div>', iconSize:[16,16]}), zIndexOffset:1000, interactive:false}).addTo(map);
   map.on('dragstart', () => { follow = false; $('recenter').hidden = false; });
-  map.on('contextmenu', e => { if (S.editor === 'on') edOpen(null, {lat:e.latlng.lat, lon:e.latlng.lng}); });
+  map.on('contextmenu', e => { const at = {lat:e.latlng.lat, lon:e.latlng.lng}; if (S.editor === 'on') edOpen(null, at); else if (COM.api) shOpen(at); });
 }
 function mapMove(){
   if (!pos) return;
@@ -6003,11 +6048,12 @@ const INTERESTS = [
   {id:'ghost', name:'Paranormal', blurb:'Haunted places, with the ghost story read aloud. From Wikipedia (English only).', subs:[
     {id:'shadow', name:'Include Shadowlands reports', blurb:'About 11,000 reported hauntings across the US. Anonymous and unverified.'}
   ]},
-  ...LAYERS.map(l => ({id:l.id, name:l.name, blurb:l.blurb + (l.partial ? ' ' + l.partial : '')}))
+  ...LAYERS.map(l => ({id:l.id, name:l.name, blurb:l.blurb + (l.partial ? ' ' + l.partial : '')})),
+  {id:'com', name:'Shared by travellers', blurb:'Landmarks, history and hauntings shared by other Fieldlog listeners, each one reviewed first.', needsCom:true}
 ];
 function renderSources(){
   const sw = (id, name, on, dis) => `<button class="switch" role="switch" aria-checked="${on}" data-src="${id}" ${dis ? 'disabled' : ''} aria-label="${esc(name)}"><i></i></button>`;
-  $('srcList').innerHTML = INTERESTS.map(it => {
+  $('srcList').innerHTML = INTERESTS.filter(it => !it.needsCom || COM.api).map(it => {
     const on = !!S.sources[it.id];
     return `<li class="item src"><div><div class="t">${esc(it.name)}</div><div class="s">${esc(it.blurb)}</div></div>${sw(it.id, it.name, on, false)}</li>` +
       (it.subs || []).map(sub => `<li class="item src sub${on ? '' : ' off'}"><div><div class="t">${esc(sub.name)}</div><div class="s">${esc(sub.blurb)}</div></div>${sw(sub.id, sub.name, on && !!S.sources[sub.id], !on)}</li>`).join('');
@@ -6023,7 +6069,7 @@ function renderSettings(){
     TOPICS.map(t => { const v = S.topicLen[t.id] || 'normal'; return segRow('data-topic', t.id, t.name, v === 'normal' ? S.lens.wp : v, [['skip','Skip'], ...LOPTS], ' topic'); }).join('');
   if (document.activeElement !== $('exWords')) $('exWords').value = S.excludeWords;
   const seg = (id, val) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
-  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('themeSeg', S.theme); seg('styleSeg', S.style); seg('welcomeSeg', S.welcome); seg('passSeg', S.passing); seg('stampSeg', S.stampFx); seg('pcSeg', S.postcards); seg('unitSeg', S.units); seg('dimSeg', String(S.dim)); seg('slidesSeg', S.slides); seg('offlineSeg', S.offline); seg('edSeg', S.editor || 'off'); edRenderSettings();
+  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('themeSeg', S.theme); seg('styleSeg', S.style); seg('welcomeSeg', S.welcome); seg('passSeg', S.passing); seg('stampSeg', S.stampFx); seg('pcSeg', S.postcards); seg('unitSeg', S.units); seg('dimSeg', String(S.dim)); seg('slidesSeg', S.slides); seg('offlineSeg', S.offline); seg('edSeg', S.editor || 'off'); edRenderSettings(); comRenderSettings();
   $('lang').value = S.lang;
   $('rate').value = S.rate; $('rateVal').textContent = `(${Number(S.rate).toFixed(2)}×)`;
   $('gap').value = S.gap; $('gapVal').textContent = `(${S.gap} s)`;
@@ -6601,6 +6647,7 @@ async function edPublish(loud){
 }
 function edRenderSettings(msg){
   if (!$('edBox')) return;
+  $('edSection').hidden = !S.edUnlocked;
   $('edBox').hidden = S.editor !== 'on';
   if (document.activeElement !== $('ghToken')) $('ghToken').value = S.ghToken || '';
   const n = edPending();
@@ -6616,10 +6663,14 @@ document.addEventListener('click', e => {
 $('edRank').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; edRankV = b.dataset.v; edSegSet('edRank', edRankV); });
 $('edKind').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; edKindV = b.dataset.v; edSegSet('edKind', edKindV); edKindShow(); });
 $('edSave').addEventListener('click', edSave);
+// the Editor section is for the owner only: unlocked with ?editor in the address or 7 taps on the Settings title
+if (/[?&]editor\b/.test(location.search)) { S.edUnlocked = true; saveS(); window.history.replaceState(null, '', location.pathname + location.hash); }
+{ let taps = 0, tapT = 0; document.querySelector('#v-settings h2').addEventListener('click', () => { taps = Date.now() - tapT < 1500 ? taps + 1 : 1; tapT = Date.now(); if (taps >= 7) { taps = 0; S.edUnlocked = true; saveS(); edRenderSettings(); toast('Editor unlocked.'); $('edSection').scrollIntoView({behavior:'smooth'}); } }); }
+$('edLock').addEventListener('click', () => { S.edUnlocked = false; S.editor = 'off'; saveS(); renderSettings(); renderNow(); toast('Editor hidden.'); });
 $('edUndo').addEventListener('click', edUndo);
 $('edCancel').addEventListener('click', edClose);
 $('edSheet').addEventListener('click', e => { if (e.target === $('edSheet')) edClose(); });
-$('edAddHere').addEventListener('click', () => { if (!pos) { toast('Waiting for your location.'); return; } edOpen(null, {lat:pos.lat, lon:pos.lon}); });
+$('edAddHere').addEventListener('click', () => hereNow(at => edOpen(null, at)));
 $('ghToken').addEventListener('change', () => { S.ghToken = $('ghToken').value.trim(); saveS(); edPublishSoon(); });
 $('edPublish').addEventListener('click', () => { S.ghToken = $('ghToken').value.trim(); saveS(); edPublish(true); });
 $('edCopy').addEventListener('click', async () => {
@@ -6627,8 +6678,163 @@ $('edCopy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(t); toast('Copied your unpublished edits.'); } catch (e) { toast('Couldn\'t copy on this phone.'); }
 });
 
+/* ---------- community: stories shared by listeners, votes and reports ----------
+   The backend (worker/ in the repo, a Cloudflare Worker) lives at the address in community.json.
+   A shared story is heard by others only after the owner approves it; the sharer hears it right away. */
+const COM = {api:'', device:store.get('device', '') || (() => { const d = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).replace(/[^a-z0-9-]/gi, ''); store.set('device', d); return d; })(), tallied:new Map(), queue:null};
+let mySubs = store.get('mySubs', []), myVotes = store.get('myVotes', {}), shTarget = null, shKindV = 'landmark';
+function voteMult(p){ const up = p.up || 0, down = p.down || 0; if (!(up + down)) return 1; return Math.max(0.4, Math.min(1.6, 1 + 0.6 * (up - down) / (up + down + 4))); }
+async function comCall(path, body, auth){
+  if (!COM.api) throw new Error('not set up');
+  const h = {'content-type':'application/json'}; if (auth && S.ghToken) h.authorization = 'Bearer ' + S.ghToken.trim();
+  const r = await fetch(COM.api.replace(/\/$/, '') + path, body ? {method:'POST', headers:h, body:JSON.stringify({device:COM.device, ...body})} : {headers:h});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+  return j;
+}
+async function comLoad(){
+  try { const r = await fetch('community.json', {cache:'no-cache'}); if (r.ok) { const j = await r.json(); COM.api = j.api || ''; } } catch (e) {}
+  renderSources(); comRenderSettings();
+  if (COM.api) comMine();
+}
+function comPlace(s, pending){
+  return {key:'sub:' + s.id, src:'com', kind:s.kind || 'other', title:s.title, desc:'', lat:+s.lat, lon:+s.lon, length:0, views:0, assess:[], thumb:'', text:s.text, url:s.url || '',
+    haunted:s.kind === 'haunted' ? 2 : 0, event:s.kind === 'history' && +s.year ? {year:+s.year} : null, up:s.up || 0, down:s.down || 0, pending:!!pending};
+}
+async function comNearby(at, radius){
+  const j = await comCall(`/near?lat=${at.lat.toFixed(4)}&lon=${at.lon.toFixed(4)}&r=${Math.round(radius)}`);
+  const out = (j.stories || []).map(s => comPlace(s));
+  for (const s of mySubs) if (s.status !== 'not approved' && !out.some(o => o.key === 'sub:' + s.id) && dist(at, s) <= radius) out.push(comPlace(s, true));
+  return out;
+}
+// votes for the places around you, fetched in batches and remembered for 10 minutes
+async function comTallies(){
+  if (!COM.api) return;
+  const keys = [...candidates.keys()].filter(k => !(COM.tallied.get(k) > Date.now() - 600000)).slice(0, 100);
+  if (!keys.length) return;
+  keys.forEach(k => COM.tallied.set(k, Date.now()));
+  try {
+    const j = await comCall('/tallies', {keys});
+    for (const [k, t] of Object.entries(j.tallies || {})) { const p = candidates.get(k); if (p) { p.up = t.up; p.down = t.down; p.base = baseScore(p); } }
+    for (const [k, v] of Object.entries(j.mine || {})) myVotes[k] = v;
+  } catch (e) { keys.forEach(k => COM.tallied.delete(k)); }
+}
+async function comMine(){
+  try {
+    const j = await comCall('/mine?device=' + encodeURIComponent(COM.device));
+    const byId = new Map((j.stories || []).map(s => [s.id, s]));
+    mySubs = mySubs.map(s => byId.get(s.id) ? {...s, ...byId.get(s.id)} : s);
+    for (const s of byId.values()) if (!mySubs.some(m => m.id === s.id)) mySubs.push(s);
+    store.set('mySubs', mySubs); comRenderSettings();
+  } catch (e) {}
+}
+const THUMB = '<svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22"><path fill="currentColor" d="M2 21h4V9H2v12zm20-11c0-1.1-.9-2-2-2h-6.3l1-4.6v-.3c0-.4-.2-.8-.4-1.1L13.2 1 6.6 7.6C6.2 8 6 8.5 6 9v10c0 1.1.9 2 2 2h9c.8 0 1.5-.5 1.8-1.2l3-7.1c.1-.2.2-.5.2-.7v-2z"/></svg>';
+function voteHtml(p){
+  if (!COM.api || !p || !p.key) return '';
+  const v = myVotes[p.key] || 0;
+  return `<div class="votes"><button type="button" class="mini" data-vote="1" aria-pressed="${v === 1}" aria-label="Interesting">${THUMB}<span>${p.up || ''}</span></button><button type="button" class="mini down" data-vote="-1" aria-pressed="${v === -1}" aria-label="Not interesting">${THUMB}<span>${p.down || ''}</span></button><button type="button" class="mini" data-report="1">Report</button></div>${store.get('votedOnce', false) ? '' : '<p class="hint">Votes are shared, not a personal algorithm: together they lift the most interesting places for every listener.</p>'}${p.src === 'com' ? `<p class="hint">${p.pending ? 'Your story. Others hear it once it\'s approved.' : 'Shared by a listener.'}</p>` : ''}`;
+}
+async function comVote(v){
+  const p = current; if (!p) return;
+  const was = myVotes[p.key] || 0, now = was === v ? 0 : v;
+  myVotes[p.key] = now; store.set('myVotes', myVotes); store.set('votedOnce', true);
+  const c = candidates.get(p.key);
+  for (const q of [p, c].filter(Boolean)) { q.up = Math.max(0, (q.up || 0) + (now === 1) - (was === 1)); q.down = Math.max(0, (q.down || 0) + (now === -1) - (was === -1)); }
+  if (c) c.base = baseScore(c);
+  renderNow();
+  try { await comCall('/vote', {key:p.key, v:now}); } catch (e) { toast('Vote not sent: ' + e.message); }
+}
+async function comReport(){
+  const p = current; if (!p) return;
+  try { await comCall('/report', {key:p.key, why:p.title}); toast('Reported. Thanks, the owner will take a look.'); } catch (e) { toast('Not sent: ' + e.message); }
+}
+function shKindShow(){ $('shYearBox').hidden = shKindV !== 'history'; $('shPublicBox').hidden = shKindV !== 'haunted'; }
+function shOpen(at, review){
+  shTarget = review ? {review} : {lat:at.lat, lon:at.lon};
+  const s = review || {};
+  shKindV = s.kind || 'landmark';
+  $('shTitle').textContent = review ? 'Review shared story' : 'Share a story here';
+  $('shSub').textContent = review ? `At ${(+s.lat).toFixed(5)}, ${(+s.lon).toFixed(5)}${s.flagged ? ' · reported ' + s.reports + ' times' : ''}` : 'A landmark, a piece of history, a haunting or anything worth hearing at this spot. The owner reviews each story before others hear it; you hear yours right away.';
+  $('shKind').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === shKindV)));
+  $('shName').value = s.title || ''; $('shYear').value = s.year || ''; $('shText').value = s.text || ''; $('shUrl').value = s.url || ''; $('shPublic').checked = !!review;
+  $('shSend').textContent = review ? 'Approve' : 'Share';
+  $('shLic').hidden = !!review;
+  shKindShow();
+  $('shSheet').hidden = false;
+}
+function shClose(){ $('shSheet').hidden = true; shTarget = null; }
+async function shSend(){
+  const t = shTarget; if (!t) return;
+  const body = {kind:shKindV, title:$('shName').value.trim(), text:$('shText').value.trim(), url:$('shUrl').value.trim(), year:$('shYear').value.trim(), publicPlace:$('shPublic').checked};
+  if (body.title.length < 3 || body.text.length < 40) { toast('Give it a title and at least a couple of sentences.'); return; }
+  if (shKindV === 'haunted' && !body.publicPlace) { toast('Hauntings must be at a public place. Please tick the box.'); return; }
+  $('shSend').disabled = true;
+  try {
+    if (t.review) {
+      await comCall('/moderate', {id:t.review.id, action:'approve', ...body}, true);
+      toast('Approved. Everyone can hear it now.'); shClose(); comQueue();
+    } else {
+      const j = await comCall('/submit', {...body, lat:t.lat, lon:t.lon});
+      mySubs.unshift({id:j.id, ...body, lat:t.lat, lon:t.lon, status:'pending'}); store.set('mySubs', mySubs);
+      const pl = comPlace(mySubs[0], true); pl.base = baseScore(pl); candidates.set(pl.key, pl);
+      toast('Thanks! Others will hear it once it\'s approved.', 4000); shClose(); comRenderSettings(); renderNext();
+    }
+  } catch (e) { toast('Not sent: ' + e.message, 5000); }
+  $('shSend').disabled = false;
+}
+function comRenderSettings(){
+  if (!$('comBox')) return;
+  $('comBox').hidden = !COM.api;
+  $('mySubs').innerHTML = mySubs.length ? mySubs.slice(0, 30).map(s => `<li class="item"><div><div class="t">${esc(s.title)}</div><div class="s">${esc(s.status === 'approved' ? 'Approved: others can hear it' : s.status === 'pending' ? 'Waiting for review' : 'Not approved')}</div></div></li>`).join('') : '';
+  if ($('rvOpen')) { $('rvOpen').hidden = !COM.api; $('rvOpen').textContent = COM.queue ? `Review shared stories (${COM.queue.pending.length + COM.queue.reported.length})` : 'Review shared stories'; }
+}
+async function comQueue(){
+  if (!S.ghToken) { toast('Paste your GitHub token above first.'); return; }
+  $('rvList').innerHTML = '<li class="item"><div class="s">Loading…</div></li>'; $('rvSheet').hidden = false;
+  try { COM.queue = await comCall('/queue', {}, true); }
+  catch (e) { $('rvList').innerHTML = `<li class="item"><div class="s">${esc(e.message)}</div></li>`; return; }
+  const q = COM.queue, kindName = {landmark:'Landmark', history:'History', haunted:'Haunting', other:'Other'};
+  $('rvList').innerHTML = (q.pending.length ? q.pending.map((s, i) => `<li class="rv"><div class="t">${esc(s.title)}</div><div class="s">${esc(kindName[s.kind] || s.kind)}${s.year ? ' · ' + s.year : ''}${s.flagged ? ' · reported ' + s.reports + '×, hidden until you approve again' : ''} · <a href="https://www.openstreetmap.org/?mlat=${s.lat}&mlon=${s.lon}#map=17/${s.lat}/${s.lon}" target="_blank" rel="noopener">see on map</a></div><p>${esc(s.text)}</p>${s.url ? `<p class="s">${esc(s.url)}</p>` : ''}<div class="row"><button class="mini" data-rv="approve" data-i="${i}">Approve</button><button class="mini" data-rv="edit" data-i="${i}">Edit</button><button class="mini" data-rv="reject" data-i="${i}">Reject</button><button class="mini" data-rv="ban" data-i="${i}">Block sender</button></div></li>`).join('') : '<li class="item"><div class="s">No shared stories waiting.</div></li>') +
+    (q.reported.length ? '<li class="lenhead">Reported stories</li>' + q.reported.map((r, i) => `<li class="rv"><div class="t">${esc((r.why || '').split(' | ')[0] || r.key)}</div><div class="s">Reported ${r.reports}× · ${r.up} up, ${r.down} down</div><div class="row"><button class="mini" data-rh="${i}">Hide for everyone</button></div></li>`).join('') : '');
+  comRenderSettings();
+}
+$('rvList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-rv],[data-rh]'); if (!b || !COM.queue) return;
+  if (b.dataset.rh != null) {
+    const r = COM.queue.reported[+b.dataset.rh];
+    edLocal.edits[r.key] = {...(ED.edits[r.key] || {}), hide:true}; edCommit(); toast('Hidden for everyone.'); b.disabled = true; return;
+  }
+  const s = COM.queue.pending[+b.dataset.i], act = b.dataset.rv;
+  if (act === 'edit') { shOpen(null, s); return; }
+  b.disabled = true;
+  try {
+    if (act === 'ban') await comCall('/ban', {target:s.device}, true);
+    else await comCall('/moderate', {id:s.id, action:act}, true);
+    toast(act === 'approve' ? 'Approved.' : act === 'ban' ? 'Sender blocked; their waiting stories were rejected.' : 'Rejected.');
+    comQueue();
+  } catch (err) { toast('Failed: ' + err.message); b.disabled = false; }
+});
+$('rvClose').addEventListener('click', () => { $('rvSheet').hidden = true; });
+$('rvSheet').addEventListener('click', e => { if (e.target === $('rvSheet')) $('rvSheet').hidden = true; });
+$('rvOpen').addEventListener('click', comQueue);
+$('shKind').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; shKindV = b.dataset.v; $('shKind').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); shKindShow(); });
+$('shSend').addEventListener('click', shSend);
+$('shCancel').addEventListener('click', shClose);
+$('shSheet').addEventListener('click', e => { if (e.target === $('shSheet')) shClose(); });
+// where you are right now, even when no tour is running: asks the phone for one location fix
+function hereNow(then){
+  if (pos && running) { then({lat:pos.lat, lon:pos.lon}); return; }
+  if (!navigator.geolocation) { toast('This phone can\'t share its location.'); return; }
+  toast('Finding where you are…', 8000);
+  navigator.geolocation.getCurrentPosition(g => { toast('Found you.', 1200); then({lat:g.coords.latitude, lon:g.coords.longitude}); },
+    e => toast(e.code === 1 ? 'Fieldlog needs location permission for that. Allow it in your browser settings and try again.' : 'Couldn\'t find your location. Try again outside or near a window.', 6000),
+    {enableHighAccuracy:true, timeout:20000, maximumAge:30000});
+}
+$('shareHere').addEventListener('click', () => hereNow(at => shOpen(at)));
+$('nowBody').addEventListener('click', e => { const v = e.target.closest('[data-vote]'); if (v) { comVote(+v.dataset.vote); return; } if (e.target.closest('[data-report]')) comReport(); });
+
 /* ---------- boot ---------- */
-edLoad();
+edLoad(); comLoad();
 loadVoices(); if (synth && 'onvoiceschanged' in synth) synth.onvoiceschanged = loadVoices;
 $('nvGo').addEventListener('click', () => { const sel = nvParse(S.voice); if (!sel) return; nvSaved().has(nvKey(sel)) ? nvRemove() : nvDownload(); });
 // a downloaded voice gets ready in the background, so the first story doesn't wait
