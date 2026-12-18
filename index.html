@@ -2435,8 +2435,8 @@ const PC_CITY = {
       for (const [x, y] of [[30, 70], [40, 64], [66, 70]]) s += `<circle cx="${x}" cy="${y}" r="1.6" fill="#fff" opacity=".8"/>`; return s; },
     // a steaming coffee cup on a rainy day
     q => { let s = V.sky(q, '#7a8aa0', '#c9d6e0'); for (let i = 0; i < 26; i++) s += `<path d="M${(i * 13) % 100} ${(i * 29) % 100} l-2 6" stroke="#e8f0f8" stroke-width="1" opacity=".8"/>`;
-      s += `<path d="M24 46 H72 L66 92 H30Z" fill="#f4f4f4"/><path d="M24 46 H72 L71 54 H25Z" fill="#2a6a4a"/><rect x="22" y="40" width="52" height="7" rx="2" fill="#1a4a3a"/><path d="M72 56 Q88 58 84 72 Q80 80 68 78" stroke="#f4f4f4" stroke-width="5" fill="none"/>`;
-      s += `<circle cx="48" cy="72" r="8" fill="#2a6a4a"/><path d="M44 72 q4 -6 8 0 q-4 6 -8 0Z" fill="#f4f4f4"/>`; for (const x of [38, 48, 58]) s += `<path d="M${x} 36 q-4 -6 0 -12 q4 -6 0 -12" stroke="#fff" stroke-width="2" fill="none" opacity=".8"/>`; return s; },
+      s += `<path d="M24 46 H72 L66 92 H30Z" fill="#f4f4f4"/><path d="M24 46 H72 L71 54 H25Z" fill="#8a5a3a"/><rect x="22" y="40" width="52" height="7" rx="2" fill="#5a3a26"/><path d="M72 56 Q88 58 84 72 Q80 80 68 78" stroke="#f4f4f4" stroke-width="5" fill="none"/>`;
+      s += `<ellipse cx="48" cy="72" rx="6" ry="8.5" fill="#6b4226" transform="rotate(20 48 72)"/><path d="M46 64 q5 8 0 16" stroke="#3a2214" stroke-width="1.6" fill="none" transform="rotate(20 48 72)"/>`; for (const x of [38, 48, 58]) s += `<path d="M${x} 36 q-4 -6 0 -12 q4 -6 0 -12" stroke="#fff" stroke-width="2" fill="none" opacity=".8"/>`; return s; },
     // an orca breaching
     q => { let s = V.sky(q, '#6ab8e0', '#eef8ff') + `<path d="M0 54 Q30 48 60 54 T100 50 V62 H0Z" fill="#3f6a5a"/>` + V.water(60, '#1d5a7a', '#c6e6f5', 4);
       s += `<g transform="rotate(-24 50 56)"><path d="M10 60 Q20 40 50 38 Q76 38 88 52 Q80 66 56 68 Q28 70 10 60Z" fill="#1a1a1a"/><path d="M14 60 Q30 66 56 66 Q76 64 84 56 Q70 60 50 58 Q30 58 14 60Z" fill="#fff"/><ellipse cx="72" cy="48" rx="6" ry="2.6" fill="#fff"/><path d="M42 40 L40 22 L52 40Z" fill="#1a1a1a"/><path d="M88 52 L98 44 L94 54 L98 62Z" fill="#1a1a1a"/><path d="M30 64 L24 74 L36 66Z" fill="#1a1a1a"/></g>`;
