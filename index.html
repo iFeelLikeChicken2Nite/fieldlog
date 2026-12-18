@@ -252,9 +252,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .slam .card.out{animation:slamOut .4s ease-in forwards}
 .slam .st{position:relative;line-height:0}
 .slam .st svg{width:100%;height:auto;mix-blend-mode:multiply}
-.slam .ink{opacity:0;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--j2) 92%,transparent) 0 58%,color-mix(in srgb,var(--j2) 55%,transparent) 66%,transparent 72%)}
-.slam .tool{position:absolute;inset:-2%;border-radius:50%;opacity:0;background:radial-gradient(circle at 50% 50%,#7a5230 0 24%,#5e3d22 25% 27%,transparent 28%),radial-gradient(circle at 42% 38%,#a87a4a,#6b4526 62%,#4a2e17);box-shadow:0 0 0 3px #3b2412 inset,0 0 0 7px #8a6038 inset,0 18px 30px rgba(0,0,0,.35)}
-.slam .tool::after{content:'';position:absolute;left:36%;top:30%;width:16%;height:12%;border-radius:50%;background:rgba(255,235,200,.35);filter:blur(3px)}
+.slam .ink{opacity:0;transform-origin:50% 50%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--j2) 92%,transparent) 0 58%,color-mix(in srgb,var(--j2) 55%,transparent) 66%,transparent 72%)}
 [data-theme=dark] .slam .st svg{mix-blend-mode:normal}
 .slam .st::before{content:'';position:absolute;inset:8%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--rule) 30%,transparent),transparent 68%);opacity:0}
 .slam .st.lifted::before{animation:slamBlot .9s ease-out both}
@@ -266,7 +264,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 @keyframes slamDown{0%{transform:translateY(-55%) scale(2.1) rotate(-14deg);opacity:0;filter:blur(2px)}45%{opacity:.9}55%{transform:translateY(0) scale(1.12) rotate(2deg);opacity:1;filter:none}68%{transform:scale(.95)}82%{transform:scale(1.02)}100%{transform:none}}
 @keyframes slamBlot{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(1.35)}}
 @keyframes slamShake{0%{transform:translate(0,0)}25%{transform:translate(-3px,2px) rotate(-.6deg)}50%{transform:translate(3px,-1px) rotate(.5deg)}75%{transform:translate(-1px,1px)}100%{transform:none}}
-@media (prefers-reduced-motion:reduce){.slam .st::before,.slam.shake .card{animation:none}.slam .tool{display:none}.slam .card{animation-duration:.01s}}
+@media (prefers-reduced-motion:reduce){.slam .st::before,.slam.shake .card{animation:none}.slam .card{animation-duration:.01s}}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 76px);transform:translateX(-50%);background:var(--ox);color:var(--on-ox);padding:10px 16px;border-radius:4px;max-width:90vw;z-index:1500;opacity:0;pointer-events:none;transition:opacity .2s;box-shadow:inset 0 0 0 3px var(--ox),inset 0 0 0 4px #d2a94e}
 .toast.show{opacity:1}
 .ask{position:fixed;inset:0;z-index:1800;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}
@@ -619,8 +617,8 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('wt.'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('wt.'+k, JSON.stringify(v)); }catch(e){} }
 };
-const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'120', theme:'auto', units:'auto', style:'lantern', welcome:'all', passing:'on', stampFx:'on', stampSnd:'lift', postcards:'on', navVoice:true, slides:'slide', offline:'all'}, store.get('settings', {}));
-if (S.stampSnd === 'chime' && !store.get('stampSndPicked', false)) S.stampSnd = 'lift';
+const S = Object.assign({mode:'auto', pick:'mid', len:'medium', lang:'en', voice:'', rate:1, gap:15, sim:null, ghost:'mix', dim:'120', theme:'auto', units:'auto', style:'lantern', welcome:'all', passing:'on', stampFx:'on', stampSnd:'thud', postcards:'on', navVoice:true, slides:'slide', offline:'all'}, store.get('settings', {}));
+if (!['thud','book','close','leather','tap','wood'].includes(S.stampSnd)) S.stampSnd = 'thud';
 const stampQ = []; let slamBusy = false, slamCtx = null, slamTimer = 0;
 S.sources = Object.assign({wp:true, ghost:false, shadow:true, events:true}, S.sources || {});
 S.excludeWords = S.excludeWords || '';
@@ -4146,7 +4144,7 @@ async function keepAwake(){
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && running) keepAwake(); });
 
 function start(){
-  slamAudio();
+  slamAudio(); stampLoad(S.stampSnd);
   running = true; paused = false; lastTouch = Date.now();
   // unlock speech on iOS: first utterance must come from the tap
   speak(S.sim ? `Fieldlog is on. Let's explore ${S.sim.name}.` : 'Fieldlog is on. Start moving and I will tell you about the places around you.', () => { quietUntil = Date.now() + 1500; });
@@ -4247,151 +4245,46 @@ function slamAudio(){
   return slamCtx;
 }
 // Stamp sounds, all made on the phone (works offline). S.stampSnd picks one.
-// seconds from press to lift, shared by the sound and the animation
-const LIFT_AT = {lift:.42, liftDeep:.5, liftSnap:.3, liftPeel:.62, liftSpring:.36};
-const STAMP_SOUNDS = {chime:'Soft chime', pop:'Pop', press:'Paper press', firm:'Firm press', lift:'Press and lift', liftDeep:'Press and lift: deep', liftSnap:'Press and lift: snappy', liftPeel:'Press and lift: slow peel', liftSpring:'Press and lift: self-inking', dab:'Ink dab and press', crunch:'Crisp paper', desk:'Wood desk', bell:'Desk bell', pluck:'Music box'};
+// Stamp sounds: short real recordings (Kenney, CC0) in sounds/, cached by the service worker so they work offline.
+const STAMP_SOUNDS = {thud:'Soft thud', book:'Book set down', close:'Book closing', leather:'Leather drop', tap:'Soft tap', wood:'Light wood knock'};
+const stampBufs = {};
+function stampLoad(kind){
+  const ac = slamAudio(); if (!ac) return Promise.resolve(null);
+  if (!stampBufs[kind]) stampBufs[kind] = fetch(`sounds/stamp-${kind}.mp3`).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).catch(() => { delete stampBufs[kind]; return null; });
+  return stampBufs[kind];
+}
 function stampSound(at, milestone, kind){
+  kind = STAMP_SOUNDS[kind] ? kind : STAMP_SOUNDS[S.stampSnd] ? S.stampSnd : 'thud';
   const ac = slamAudio(); if (!ac) return;
-  kind = kind || S.stampSnd || 'chime';
-  const t = ac.currentTime + Math.max(.16, at), out = ac.createGain(); out.gain.value = .8; out.connect(ac.destination);
-  const tone = (hz, start, dur, vol, type) => {
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.type = type || 'sine'; o.frequency.value = hz;
-    g.gain.setValueAtTime(0, start); g.gain.linearRampToValueAtTime(vol, start + .008); g.gain.exponentialRampToValueAtTime(.0008, start + dur);
-    o.connect(g).connect(out); o.start(start); o.stop(start + dur + .05); return o;
-  };
-  const noise = (start, dur, hz, q, vol, type) => {
-    const len = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4);
-    const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-    n.buffer = buf; f.type = type || 'bandpass'; f.frequency.value = hz; f.Q.value = q; g.gain.value = vol;
-    n.connect(f).connect(g).connect(out); n.start(start);
-  };
-  // a tiny room: short decaying noise as a reverb, so presses sound like they happen on a real desk
-  const room = ac.createConvolver(), rl = Math.floor(ac.sampleRate * .22), ir = ac.createBuffer(2, rl, ac.sampleRate);
-  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < rl; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / rl, 5); }
-  room.buffer = ir; const wet = ac.createGain(); wet.gain.value = .22; room.connect(wet).connect(out);
-  const hit = (start, dur, hz, q, vol, type, rev) => {
-    const len = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 6);
-    const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-    n.buffer = buf; f.type = type || 'bandpass'; f.frequency.value = hz; f.Q.value = q; g.gain.value = vol;
-    n.connect(f).connect(g); g.connect(out); if (rev !== false) g.connect(room); n.start(start);
-  };
-  const body = (start, hz, dur, vol) => { // short weighty knock with no pitch sweep
-    const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = hz;
-    g.gain.setValueAtTime(0, start); g.gain.linearRampToValueAtTime(vol, start + .003); g.gain.exponentialRampToValueAtTime(.001, start + dur);
-    o.connect(g); g.connect(out); g.connect(room); o.start(start); o.stop(start + dur + .02);
-  };
-  const ding = () => { if (milestone) { tone(784, t + .2, .7, .1); tone(1175, t + .31, .8, .1); } };
-  if (kind === 'firm') {
-    // weighty: a crisp paper snap on top of a solid low knock
-    hit(t, .012, 3800, .8, .35, 'highpass');
-    hit(t, .09, 700, .7, 1.1, 'lowpass');
-    body(t, 105, .07, .55);
-    ding();
-  } else if (kind.startsWith('lift')) {
-    // variants of Press and lift; the lift lands LIFT_AT[kind] seconds after the press, in step with the animation
-    const L = LIFT_AT[kind] || .24;
-    const peel = (start, dur, f0, f1, vol, grains) => { // rubber unsticking: a rising, papery tear
-      const len = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) { const e = Math.sin(Math.PI * i / len); d[i] = (Math.random() * 2 - 1) * e * (grains && Math.random() < .9 ? .25 : 1); }
-      const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-      n.buffer = buf; f.type = 'bandpass'; f.Q.value = 2.2; f.frequency.setValueAtTime(f0, start); f.frequency.exponentialRampToValueAtTime(f1, start + dur);
-      g.gain.value = vol; n.connect(f).connect(g); g.connect(out); g.connect(room); n.start(start);
-    };
-    const suck = (start, f0, f1, dur, vol) => { const o = ac.createOscillator(), g = ac.createGain();
-      o.frequency.setValueAtTime(f0, start); o.frequency.exponentialRampToValueAtTime(f1, start + dur);
-      g.gain.setValueAtTime(0, start); g.gain.linearRampToValueAtTime(vol, start + .002); g.gain.exponentialRampToValueAtTime(.001, start + dur);
-      o.connect(g).connect(out); o.start(start); o.stop(start + dur + .02); };
-    const r = t + L;
-    if (kind === 'liftDeep') {
-      hit(t, .014, 3400, .8, .3, 'highpass'); hit(t, .12, 520, .8, 1.15, 'lowpass'); body(t, 82, .11, .7); body(t, 164, .05, .2);
-      peel(r - .02, .06, 900, 3600, .5); suck(r + .02, 520, 220, .035, .14);
-    } else if (kind === 'liftSnap') {
-      hit(t, .008, 4200, .9, .4, 'highpass'); hit(t, .06, 800, .7, 1, 'lowpass'); body(t, 125, .045, .45);
-      suck(r, 1100, 420, .025, .18); hit(r, .015, 3000, 1.2, .2, 'bandpass', false);
-    } else if (kind === 'liftPeel') {
-      hit(t, .012, 3600, .8, .3, 'highpass'); hit(t, .09, 620, .7, 1, 'lowpass'); body(t, 105, .07, .5);
-      peel(r - .12, .16, 700, 4200, .55, true); suck(r + .03, 600, 250, .03, .1);
-    } else if (kind === 'liftSpring') {
-      // a self-inking office stamp: plastic clack going down, a thump, then the spring snaps it back up
-      hit(t - .05, .01, 2600, 3, .3, 'bandpass', false); tone(2200, t - .05, .04, .05, 'square');
-      hit(t, .012, 3800, .8, .3, 'highpass'); hit(t, .08, 650, .7, 1, 'lowpass'); body(t, 110, .06, .5);
-      hit(r, .012, 2300, 3, .35, 'bandpass'); tone(1650, r, .09, .06, 'triangle'); suck(r + .01, 900, 1500, .05, .06);
-    } else {
-      hit(t, .012, 3800, .8, .3, 'highpass'); hit(t, .08, 650, .7, 1, 'lowpass'); body(t, 115, .06, .45);
-      hit(r, .035, 2400, 1.5, .22, 'bandpass', false); suck(r, 700, 260, .03, .12);
-    }
-    if (milestone) { tone(784, r + .16, .7, .1); tone(1175, r + .27, .8, .1); }
-  } else if (kind === 'dab') {
-    // a light dab on the ink pad, then the real press
-    hit(t - .15, .05, 900, .8, .35, 'lowpass');
-    hit(t, .012, 3600, .8, .32, 'highpass');
-    hit(t, .085, 650, .7, 1.05, 'lowpass');
-    body(t, 110, .065, .5);
-    ding();
-  } else if (kind === 'crunch') {
-    // crisp: the paper crackles under the stamp
-    hit(t, .07, 600, .7, .9, 'lowpass');
-    body(t, 120, .05, .35);
-    for (let k = 0; k < 9; k++) hit(t + .004 + Math.random() * .07, .006, 2500 + Math.random() * 3000, 2, .12 + Math.random() * .12, 'bandpass', false);
-    ding();
-  } else if (kind === 'desk') {
-    // a stamp on a hollow wooden desk
-    hit(t, .01, 3200, .8, .28, 'highpass');
-    hit(t, .06, 520, .7, .8, 'lowpass');
-    [[180, .16, .35], [410, .09, .14]].forEach(([hz, dur, v]) => body(t, hz, dur, v));
-    ding();
-  } else if (kind === 'chime') {
-    // two soft bell notes (a rising fifth); milestones add a third
-    [[659, 0], [988, .09]].concat(milestone ? [[1319, .2]] : []).forEach(([hz, dt]) => { tone(hz, t + dt, 1.1, .22); tone(hz * 2.76, t + dt, .35, .03); });
-  } else if (kind === 'pop') {
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(980, t + .07);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.5, t + .005); g.gain.exponentialRampToValueAtTime(.001, t + .12);
-    o.connect(g).connect(out); o.start(t); o.stop(t + .15);
-    if (milestone) tone(1175, t + .14, .5, .15);
-  } else if (kind === 'press') {
-    // a soft, papery press with no boom: muffled tap and a little crinkle
-    noise(t, .07, 500, .6, .9, 'lowpass');
-    noise(t + .01, .05, 3200, 1.2, .18);
-    if (milestone) { tone(784, t + .16, .6, .12); tone(1175, t + .27, .7, .12); }
-  } else if (kind === 'bell') {
-    // a hotel desk bell: bright partials that ring out
-    [[1568, .2], [1568 * 2.01, .07], [1568 * 2.97, .04]].forEach(([hz, v]) => tone(hz, t, 1.4, v));
-    if (milestone) [[2093, .14], [2093 * 2.01, .05]].forEach(([hz, v]) => tone(hz, t + .22, 1.4, v));
-  } else if (kind === 'pluck') {
-    // music box: three quick plucked notes
-    [[1047, 0], [1319, .08], [1568, .16]].concat(milestone ? [[2093, .26]] : []).forEach(([hz, dt]) => { tone(hz, t + dt, .7, .16, 'triangle'); tone(hz * 2, t + dt, .25, .04); });
-  }
+  const when = ac.currentTime + Math.max(0, at);
+  stampLoad(kind).then(buf => {
+    if (!buf) return;
+    const play = (t, vol, rate) => { const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = buf; src.playbackRate.value = rate; g.gain.value = vol; src.connect(g).connect(ac.destination); src.start(Math.max(ac.currentTime, t)); };
+    play(when, .9, 1);
+    if (milestone) play(when + .2, .55, 1.12); // a second, lighter stamp for a milestone
+  });
 }
 // play now if nothing is being read; otherwise speak() plays it at the next sentence break
 function stampSoon(){ clearTimeout(slamTimer); slamTimer = setTimeout(() => { if (!speaking) stampFlush(true); }, 60); }
-// The stamp comes down, presses, then lifts off to show the ink it left. Sound and motion share one clock.
+// The stamp itself presses in, then settles back out, with the sound on the press.
 function slamPlay(box, card, mile, withSound){
   const st = box.querySelector('.st'), cap = box.querySelector('.cap'), svg = st.innerHTML;
-  st.innerHTML = `<div class="ink">${svg}</div><div class="tool"></div>`; st.classList.remove('lifted');
+  st.innerHTML = `<div class="ink">${svg}</div>`; st.classList.remove('lifted');
   card.classList.remove('out'); box.classList.remove('shake'); box.hidden = false; cap.style.opacity = 0;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const kind = S.stampSnd || 'chime', impact = still ? 0 : .27, hold = LIFT_AT[kind] || .42, lift = impact + hold;
-  if (withSound) stampSound(impact, mile);
-  const ink = st.querySelector('.ink'), tool = st.querySelector('.tool'), ms = x => x * 1000;
-  const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, press = still ? 0 : .22, rest = press + .16;
+  if (withSound) stampSound(press, mile);
+  const ink = st.querySelector('.ink');
   if (still) { ink.style.opacity = 1; cap.style.opacity = 1; return 0; }
-  const total = lift + .32, o = x => x / total;
-  tool.animate([
-    {offset:0, opacity:0, transform:'translateY(-38%) scale(1.75)', boxShadow:'0 0 0 3px #3b2412 inset,0 0 0 7px #8a6038 inset,0 70px 60px rgba(0,0,0,.12)', easing:'cubic-bezier(.55,0,.8,.2)'},
-    {offset:o(impact * .55), opacity:1},
-    {offset:o(impact), opacity:1, transform:'translateY(0) scale(1)', boxShadow:'0 0 0 3px #3b2412 inset,0 0 0 7px #8a6038 inset,0 4px 6px rgba(0,0,0,.45)'},
-    {offset:o(impact + .06), transform:'scale(.965,.95)'},
-    {offset:o(lift - .04), transform:'scale(.975,.965)', opacity:1, easing:'cubic-bezier(.2,.7,.3,1)'},
-    {offset:1, opacity:0, transform:'translateY(-30%) scale(1.35)', boxShadow:'0 0 0 3px #3b2412 inset,0 0 0 7px #8a6038 inset,0 60px 50px rgba(0,0,0,.08)'}
-  ], {duration:ms(total), fill:'forwards'});
-  ink.animate([{opacity:0, transform:'scale(.985)'}, {opacity:1, transform:'scale(1)'}], {delay:ms(impact), duration:120, fill:'forwards'});
-  setTimeout(() => { box.classList.add('shake'); vib(25); }, ms(impact));
-  setTimeout(() => { st.classList.add('lifted'); cap.style.opacity = 1; if (mile) vib([15, 50, 20]); }, ms(lift));
-  return lift;
+  ink.animate([
+    {offset:0, opacity:0, transform:'scale(1.12)', easing:'ease-out'},
+    {offset:press * .5 / (rest + .3), opacity:1, transform:'scale(1.1)', easing:'cubic-bezier(.6,0,.9,.4)'},
+    {offset:press / (rest + .3), opacity:1, transform:'scale(.9)', easing:'ease-out'},
+    {offset:rest / (rest + .3), transform:'scale(.92)', easing:'cubic-bezier(.3,1.4,.5,1)'},
+    {offset:1, opacity:1, transform:'scale(1)'}
+  ], {duration:(rest + .3) * 1000, fill:'forwards'});
+  setTimeout(() => { st.classList.add('lifted'); try { navigator.vibrate && navigator.vibrate(mile ? [20, 180, 15] : 18); } catch (e) {} }, press * 1000);
+  setTimeout(() => { cap.style.opacity = 1; }, rest * 1000);
+  return rest;
 }
 function stampFlush(all, then){
   if (S.stampFx === 'off') { stampQ.length = 0; then && then(); return; }
@@ -4844,8 +4737,8 @@ segBind('passSeg', 'passing');
 segBind('pcSeg', 'postcards', () => { if (S.postcards === 'on') showPostcard({name:curCountry === 'US' && curCity ? curCity : 'Santa Fe', st:curCountry === 'US' && curStateCode ? curStateCode : 'NM', lat:pos ? pos.lat : 35.69, lon:pos ? pos.lon : -105.94, pop:0, demo:true}); });
 segBind('stampSeg', 'stampFx', () => { if (S.stampFx !== 'off') { stampQ.push({demo:true}); stampFlush(true); } });
 $('stampSnd').innerHTML = Object.entries(STAMP_SOUNDS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
-$('stampSnd').value = STAMP_SOUNDS[S.stampSnd] ? S.stampSnd : 'lift';
-$('stampSnd').addEventListener('change', e => { S.stampSnd = e.target.value; store.set('stampSndPicked', true); saveS(); if (S.stampFx === 'off') { S.stampFx = 'on'; saveS(); renderSettings(); } if (S.stampFx === 'quiet') stampSound(0, false); else { stampQ.push({demo:true}); stampFlush(true); } });
+$('stampSnd').value = STAMP_SOUNDS[S.stampSnd] ? S.stampSnd : 'thud';
+$('stampSnd').addEventListener('change', e => { S.stampSnd = e.target.value; store.set('stampSndPicked', true); saveS(); if (S.stampFx === 'off') { S.stampFx = 'on'; saveS(); renderSettings(); } if (S.stampFx === 'quiet') stampSound(0, false, S.stampSnd); else { stampQ.push({demo:true}); stampFlush(true); } });
 $('claudeKey').addEventListener('change', e => { S.claudeKey = e.target.value.trim(); saveS(); });
 segBind('unitSeg', 'units', () => { renderNow(); renderNext(); renderStats(); });
 segBind('dimSeg', 'dim', poke);
