@@ -513,6 +513,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
         <span class="lab">Share a story</span>
         <button class="mini wide" id="shareHere">Share a story where I am</button>
         <span class="hint">Know a landmark, a bit of local history or a haunting that Fieldlog doesn't tell? Share it here, or long-press any spot on the map. Each story is reviewed before other travellers hear it.</span>
+        <span class="hint">Thumbs up and down work on every story, Wikipedia ones included. Votes are shared, not a personal algorithm: together they lift the most interesting places for every listener. Report flags a story for review.</span>
         <ul class="list" id="mySubs"></ul>
       </div>
       <div class="field" style="margin-top:14px">
@@ -6131,12 +6132,12 @@ const THUMB = '<svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22
 function voteHtml(p){
   if (!COM.api || !p || !p.key) return '';
   const v = myVotes[p.key] || 0;
-  return `<div class="votes"><button type="button" class="mini" data-vote="1" aria-pressed="${v === 1}" aria-label="Interesting">${THUMB}<span>${p.up || ''}</span></button><button type="button" class="mini down" data-vote="-1" aria-pressed="${v === -1}" aria-label="Not interesting">${THUMB}<span>${p.down || ''}</span></button><button type="button" class="mini" data-report="1">Report</button></div>${p.src === 'com' ? `<p class="hint">${p.pending ? 'Your story. Others hear it once it\'s approved.' : 'Shared by a listener.'}</p>` : ''}`;
+  return `<div class="votes"><button type="button" class="mini" data-vote="1" aria-pressed="${v === 1}" aria-label="Interesting">${THUMB}<span>${p.up || ''}</span></button><button type="button" class="mini down" data-vote="-1" aria-pressed="${v === -1}" aria-label="Not interesting">${THUMB}<span>${p.down || ''}</span></button><button type="button" class="mini" data-report="1">Report</button></div>${store.get('votedOnce', false) ? '' : '<p class="hint">Votes are shared, not a personal algorithm: together they lift the most interesting places for every listener.</p>'}${p.src === 'com' ? `<p class="hint">${p.pending ? 'Your story. Others hear it once it\'s approved.' : 'Shared by a listener.'}</p>` : ''}`;
 }
 async function comVote(v){
   const p = current; if (!p) return;
   const was = myVotes[p.key] || 0, now = was === v ? 0 : v;
-  myVotes[p.key] = now; store.set('myVotes', myVotes);
+  myVotes[p.key] = now; store.set('myVotes', myVotes); store.set('votedOnce', true);
   const c = candidates.get(p.key);
   for (const q of [p, c].filter(Boolean)) { q.up = Math.max(0, (q.up || 0) + (now === 1) - (was === 1)); q.down = Math.max(0, (q.down || 0) + (now === -1) - (was === -1)); }
   if (c) c.base = baseScore(c);
