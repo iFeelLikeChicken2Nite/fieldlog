@@ -590,13 +590,15 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
       </div>
     </section>
 
-    <section>
+    <section id="edSection" hidden>
       <h3>Editor</h3>
       <div class="field">
         <span class="lab">Editor mode</span>
         <div class="seg" id="edSeg" role="group" aria-label="Editor mode"><button data-v="off">Off</button><button data-v="on">On</button></div>
         <span class="hint">For the app's owner. Adds an Edit button to stories and map places: hide a story for everyone, play it first or last, rewrite what's read, or add your own stories (long-press the map, or use the button below).</span>
       </div>
+      <div class="field"><button class="mini wide" id="edLock">Hide the Editor section</button>
+        <span class="hint">Only you see this section. To bring it back after hiding it, open Fieldlog with ?editor at the end of the address, or tap the word Settings at the top 7 times.</span></div>
       <div id="edBox" hidden>
         <button class="mini wide" id="edAddHere">Add a story where I am</button>
         <div class="field" style="margin-top:12px">
@@ -6044,6 +6046,7 @@ async function edPublish(loud){
 }
 function edRenderSettings(msg){
   if (!$('edBox')) return;
+  $('edSection').hidden = !S.edUnlocked;
   $('edBox').hidden = S.editor !== 'on';
   if (document.activeElement !== $('ghToken')) $('ghToken').value = S.ghToken || '';
   const n = edPending();
@@ -6059,6 +6062,10 @@ document.addEventListener('click', e => {
 $('edRank').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; edRankV = b.dataset.v; edSegSet('edRank', edRankV); });
 $('edKind').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; edKindV = b.dataset.v; edSegSet('edKind', edKindV); edKindShow(); });
 $('edSave').addEventListener('click', edSave);
+// the Editor section is for the owner only: unlocked with ?editor in the address or 7 taps on the Settings title
+if (/[?&]editor\b/.test(location.search)) { S.edUnlocked = true; saveS(); window.history.replaceState(null, '', location.pathname + location.hash); }
+{ let taps = 0, tapT = 0; document.querySelector('#v-settings h2').addEventListener('click', () => { taps = Date.now() - tapT < 1500 ? taps + 1 : 1; tapT = Date.now(); if (taps >= 7) { taps = 0; S.edUnlocked = true; saveS(); edRenderSettings(); toast('Editor unlocked.'); $('edSection').scrollIntoView({behavior:'smooth'}); } }); }
+$('edLock').addEventListener('click', () => { S.edUnlocked = false; S.editor = 'off'; saveS(); renderSettings(); renderNow(); toast('Editor hidden.'); });
 $('edUndo').addEventListener('click', edUndo);
 $('edCancel').addEventListener('click', edClose);
 $('edSheet').addEventListener('click', e => { if (e.target === $('edSheet')) edClose(); });
