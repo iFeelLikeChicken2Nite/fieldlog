@@ -82,6 +82,9 @@ button.tag{min-height:36px}
 .badge.red{color:var(--red);box-shadow:inset 0 0 0 1px var(--red),inset 0 0 0 3px var(--j2),inset 0 0 0 4px color-mix(in srgb,var(--red) 45%,transparent)}
 .now h2{font-size:clamp(28px,7.5vw,38px);margin:8px 0 6px}
 .now .desc{color:var(--mute)}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.links .lab{width:100%;color:var(--mute);font-size:13px}
+.links .mini{min-height:44px;font-variant:normal;letter-spacing:0;font-size:15px}
 .cats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 .cats span{font:700 13px/1 var(--ttl);letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:99px;background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
 .cats span+span{background:color-mix(in srgb,var(--rule) 14%,transparent);color:var(--rule)}
@@ -4256,6 +4259,53 @@ function stampOf(p){
   return {t:(p.title||'?').trim()[0].toUpperCase(), red:false, name:'Place'};
 }
 let showText = false;
+/* ---------- links in the story: the Wikipedia articles its sentences link to, as buttons ---------- */
+const storyLinks = new Map();
+function wikiOf(url){ const m = /^https:\/\/([a-z-]+)\.(?:m\.)?wikipedia\.org\/wiki\/([^?#]+)/.exec(url || ''); return m ? {lang:m[1], title:decodeURIComponent(m[2]).replace(/_/g, ' ')} : null; }
+async function loadLinks(p){
+  const w = wikiOf(p.url), key = p.key;
+  if (!w || !p.text) { storyLinks.set(key, []); return; }
+  storyLinks.set(key, 'loading');
+  try {
+    const u = new URL(`https://${w.lang}.wikipedia.org/w/api.php`);
+    Object.entries({action:'parse', format:'json', formatversion:2, origin:'*', page:w.title, prop:'text', redirects:1, disableeditsection:1, disabletoc:1}).forEach(([k, v]) => u.searchParams.set(k, v));
+    const j = await (await fetch(u)).json();
+    const doc = new DOMParser().parseFromString((j.parse && j.parse.text) || '', 'text/html');
+    doc.querySelectorAll('.reference, .reflist, .navbox, .hatnote, .mw-editsection, table').forEach(n => n.remove());
+    const text = p.text, found = new Map();
+    for (const a of doc.querySelectorAll('a[href]')) {
+      const href = a.getAttribute('href'), m = /^(?:\.\/|\/wiki\/)([^?#]+)/.exec(href);
+      if (!m || a.classList.contains('new')) continue;
+      const title = decodeURIComponent(m[1]).replace(/_/g, ' ');
+      if (title.includes(':') || title === w.title || found.has(title)) continue;
+      const label = a.textContent.trim();
+      if (label.length < 3) continue;
+      const at = text.search(new RegExp('\\b' + label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b'));
+      if (at >= 0) found.set(title, {title, label, at});
+    }
+    storyLinks.set(key, [...found.values()].sort((a, b) => a.at - b.at).slice(0, 16).map(x => ({...x, url:`https://${w.lang}.wikipedia.org/wiki/${encodeURIComponent(x.title.replace(/ /g, '_'))}`})));
+  } catch (e) { storyLinks.delete(key); return; }
+  if (current && current.key === key && showText) renderNow();
+}
+function linksHtml(p){
+  if (!p.text || !wikiOf(p.url)) return '';
+  const got = storyLinks.get(p.key);
+  if (!got) { loadLinks(p); return ''; }
+  if (got === 'loading' || !got.length) return '';
+  return `<div class="links"><div class="lab sc">Links in this story</div>${got.map(l => `<a class="mini" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title)}</a>`).join('')}</div>`;
+}
+// swipe the panel up to show the story text and its links, down to hide them
+(() => {
+  let y0 = null;
+  const sheet = document.querySelector('#v-guide .sheet');
+  sheet.addEventListener('touchstart', e => { y0 = e.target.closest('.text, .links, .ctrls, .acts') ? null : e.touches[0].clientY; }, {passive:true});
+  sheet.addEventListener('touchend', e => {
+    if (y0 == null || !current) return;
+    const dy = e.changedTouches[0].clientY - y0; y0 = null;
+    if (dy < -40 && !showText) { showText = true; renderNow(); mapFrame(); }
+    else if (dy > 40 && showText) { showText = false; renderNow(); mapFrame(); }
+  }, {passive:true});
+})();
 function renderNow(){
   const el = $('nowBody');
   if (!current) {
@@ -4267,7 +4317,7 @@ function renderNow(){
       <div class="kick sc">${badge(current.cls, 0, current.event)}<span>${esc(fmtDist(d))}${d >= 60 ? ' ' + esc(direction(current)) : ''}</span></div>
       <div class="titlerow"><h2>${esc(current.title)}</h2>${history.some(h => h.key === current.key) ? starBtn(current.key, !!(history.find(h => h.key === current.key) || {}).fav, current.title) : ''}</div>
       ${current.desc ? `<div class="desc">${esc(current.desc)}</div>` : ''}
-      ${showText ? `<div class="text">${current.text ? esc(current.text) : 'Opening the story…'}</div>${current.photoCreds && current.photoCreds.length ? `<p class="creds">Photos: ${esc(current.photoCreds.join('; '))}</p>` : ''}` : ''}
+      ${showText ? `<div class="text">${current.text ? esc(current.text) : 'Opening the story…'}</div>${linksHtml(current)}${current.photoCreds && current.photoCreds.length ? `<p class="creds">Photos: ${esc(current.photoCreds.join('; '))}</p>` : ''}` : ''}
       <div class="acts"><button type="button" class="mini" id="textTog" aria-expanded="${showText}">${showText ? 'Hide story text' : 'Show story text'}</button>${navBtn(current)}${edBtn(current)}</div>
       ${current.url ? `<p class="more"><a href="${esc(current.url)}" target="_blank" rel="noopener">Read the full article</a></p>` : ''}
       ${ytHtml(current)}`;
