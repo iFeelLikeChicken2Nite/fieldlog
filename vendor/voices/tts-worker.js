@@ -1,4 +1,4 @@
-// Roadlore voices: Kokoro and Piper, run off the main thread so the map stays smooth.
+// Fieldlog voices: Kokoro and Piper, run off the main thread so the map stays smooth.
 // Everything they need is downloaded once into the 'roadlore-voices' cache (Kokoro's model goes into
 // transformers.js's own cache), so after the download they work with no signal.
 const CACHE = 'roadlore-voices';
@@ -106,20 +106,29 @@ async function loadPiper(voice, id){
   piper = {id:voice, cfg, sess};
   return piper;
 }
-function phonemize(text, lang){
-  return new Promise((resolve, reject) => {
-    let done = false;
-    phon.create({
-      print: d => { if (done) return; try { done = true; resolve(JSON.parse(d).phoneme_ids); } catch (e) { reject(e); } },
-      printErr: () => {},
-      wasmBinary: phon.wasm,
-      getPreloadedPackage: () => phon.data,
-      locateFile: u => u,
-    }).then(m => {
-      m.callMain(['-l', lang, '--input', JSON.stringify([{text}]), '--espeak_data', '/espeak-ng-data']);
-      if (!done) reject(new Error('phonemizer gave nothing'));
-    }, reject);
-  });
+// one phonemizer for the whole session: making a fresh one per sentence copied 18 MB each time,
+// which ran phones out of memory partway through a story (short directions still got through)
+let phonMod = null, phonOut = [];
+async function phonemizer(){
+  if (!phonMod) phonMod = phon.create({
+    print: d => phonOut.push(d),
+    printErr: () => {},
+    wasmBinary: phon.wasm,
+    getPreloadedPackage: () => phon.data,
+    locateFile: u => u,
+    noExitRuntime: true,
+  }).catch(e => { phonMod = null; throw e; });
+  return phonMod;
+}
+async function phonemize(text, lang){
+  const m = await phonemizer();
+  phonOut = [];
+  try { m.callMain(['-l', lang, '--input', JSON.stringify([{text}]), '--espeak_data', '/espeak-ng-data']); }
+  catch (e) { phonMod = null; throw e; }
+  const ids = [];
+  for (const line of phonOut) { try { const j = JSON.parse(line); if (j.phoneme_ids) ids.push(...j.phoneme_ids); } catch (e) {} }
+  if (!ids.length) { phonMod = null; throw new Error('phonemizer gave nothing'); }
+  return ids;
 }
 async function piperSay(p, text, rate){
   const ids = await phonemize(text, p.cfg.espeak.voice);
@@ -150,12 +159,12 @@ async function job(m){
         await saveKokoroVoices(m.voices || [m.voice]);
         if (m.warm) { self.postMessage({type:'ready', id:m.id}); return; }
         // a speed check: how long this phone takes to make a sentence, against how long it is to hear
-        const t0 = performance.now(), r = await t.generate('This is a quick speed check for Roadlore.', {voice:m.voice});
+        const t0 = performance.now(), r = await t.generate('This is a quick speed check for Fieldlog.', {voice:m.voice});
         rtf = (performance.now() - t0) / 1000 / (r.audio.length / r.sampling_rate);
       } else {
         const p = await loadPiper(m.voice, m.id);
         if (m.warm) { self.postMessage({type:'ready', id:m.id}); return; }
-        const t0 = performance.now(), r = await piperSay(p, 'This is a quick speed check for Roadlore.', 1);
+        const t0 = performance.now(), r = await piperSay(p, 'This is a quick speed check for Fieldlog.', 1);
         rtf = (performance.now() - t0) / 1000 / (r.pcm.length / r.sr);
       }
       self.postMessage({type:'ready', id:m.id, rtf});
