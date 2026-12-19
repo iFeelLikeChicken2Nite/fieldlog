@@ -1,17 +1,17 @@
 // Fieldlog service worker: keeps the app, its map tiles, photos and Wikipedia answers available offline.
 // App files: network first (updates arrive as soon as you're online), cache after a short wait on a weak signal.
 // Map tiles and photos: cache first. Wikipedia / Wikidata / Commons answers: network first, cache when there's no signal.
-const SHELL = 'roadlore-shell-v4';
-const TILES = 'roadlore-tiles', IMGS = 'roadlore-img', API = 'roadlore-api', VOICEJS = 'roadlore-voicejs';
+const SHELL = 'roadlore-shell-v5';
+const TILES = 'roadlore-tiles-carto', IMGS = 'roadlore-img', API = 'roadlore-api', VOICEJS = 'roadlore-voicejs';
 const LIMITS = {[TILES]:2500, [IMGS]:900, [API]:1500, [VOICEJS]:50};
 const FILES = ['./', './index.html', './manifest.webmanifest', './vendor/leaflet/leaflet.js', './vendor/leaflet/leaflet.css', './icons/icon-192.png', './sounds/stamp-ink.mp3', './sounds/stamp-firmink.mp3', './sounds/stamp-wet.mp3', './sounds/stamp-page.mp3', './sounds/stamp-paper.mp3', './sounds/stamp-thud.mp3', './sounds/stamp-book.mp3'];
 
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).catch(() => {})); });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('roadlore-shell') && k !== SHELL).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('roadlore-shell') && k !== SHELL || k === 'roadlore-tiles').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
-const isTile = u => /(^|\.)tile\.openstreetmap\.org$/.test(u.hostname);
+const isTile = u => /(^|\.)basemaps\.cartocdn\.com$/.test(u.hostname);
 const isImg = u => u.hostname === 'upload.wikimedia.org' || /(^|\.)openverse\.org$/.test(u.hostname) && u.pathname.includes('/thumb') || /\.(jpe?g|png|webp)$/i.test(u.pathname) && !u.pathname.includes('/w/api.php');
 const isFont = u => u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com';
 const isApi = u => /\.wikipedia\.org$/.test(u.hostname) && u.pathname.endsWith('/api.php') || u.hostname === 'commons.wikimedia.org' || u.hostname === 'www.wikidata.org' || u.hostname === 'query.wikidata.org' || u.hostname === 'api.openverse.org';
