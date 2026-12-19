@@ -1379,7 +1379,13 @@ async function warm(url){
   if (!url || warmed.has(url)) return; warmed.add(url);
   try { const r = await fetch(url, {mode:'cors', credentials:'omit', referrerPolicy:'no-referrer'}); await r.blob(); } catch (e) {}
 }
-// map tiles: a few around each point ahead, kept well under OpenStreetMap's limits on downloading for later use
+// Map tiles come from CARTO's free basemaps (OpenStreetMap data). OpenStreetMap's own volunteer-run tile servers
+// block apps that save tiles ahead for offline use, so they are not used.
+const TILE_SUBS = 'abcd', TILE_TPL = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+const TILE_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
+// the same address Leaflet asks for, so a tile saved ahead is the one the map later shows
+const tileUrl = (z, x, y) => TILE_TPL.replace('{s}', TILE_SUBS[Math.abs(x + y) % TILE_SUBS.length]).replace('{z}', z).replace('{x}', x).replace('{y}', y).replace('{r}', (window.devicePixelRatio || 1) > 1 ? '@2x' : '');
+// map tiles: a few around each point ahead, capped per session
 let tilesWarmed = 0;
 const TILE_CAP = 200;
 async function warmTiles(at){
@@ -1388,7 +1394,7 @@ async function warmTiles(at){
   const x = Math.floor((at.lon + 180) / 360 * n), y = Math.floor((1 - Math.log(Math.tan(rad(at.lat)) + 1 / Math.cos(rad(at.lat))) / Math.PI) / 2 * n);
   for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
     if (tilesWarmed >= TILE_CAP) return;
-    const u = `https://${'abc'[Math.abs(x + dx + y + dy) % 3]}.tile.openstreetmap.org/${z}/${x + dx}/${y + dy}.png`;
+    const u = tileUrl(z, x + dx, y + dy);
     if (warmed.has(u)) continue;
     tilesWarmed++; await warm(u);
   }
@@ -1457,7 +1463,7 @@ async function aheadFetch(force){
   for (const at of aheadPoints()) {
     if (!force && aheadDone.some(q => dist(q, at) < m.search * 0.8)) continue;
     aheadDone.push(at); aheadDone = aheadDone.slice(-150);
-    if (at.ring === 0) warmTiles(at); // map tiles only close by (OpenStreetMap limits saving map for later)
+    if (at.ring === 0) warmTiles(at); // map tiles only close by (kept small out of courtesy to the free tile service)
     const res = await Promise.allSettled(SOURCES.filter(s => s.enabled()).map(s => s.nearby(at, m.search)));
     const all = [];
     for (const r of res) if (r.status === 'fulfilled') { savePlaces(r.value); all.push(...r.value); }
@@ -7756,7 +7762,7 @@ function mapInit(){
   if (map || !window.L || !pos) return;
   $('mapEmpty').hidden = true;
   map = L.map('map', {zoomControl:false, attributionControl:true}).setView([pos.lat, pos.lon], IDLE_ZOOM[activeMode()] || 15);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, subdomains:'abc', attribution:'© OpenStreetMap'}).addTo(map);
+  L.tileLayer(TILE_TPL, {maxZoom:20, subdomains:TILE_SUBS, attribution:TILE_ATTR, detectRetina:false}).addTo(map);
   trailLine = L.polyline([], {color:getComputedStyle(document.documentElement).getPropertyValue('--red').trim() || '#a3271b', weight:3, dashArray:'6 8', opacity:.9}).addTo(map);
   meMk = L.marker([pos.lat, pos.lon], {icon:L.divIcon({className:'', html:'<div class="mk-me"></div>', iconSize:[16,16]}), zIndexOffset:1000, interactive:false}).addTo(map);
   map.on('dragstart', () => { follow = false; $('recenter').hidden = false; });
