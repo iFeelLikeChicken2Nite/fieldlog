@@ -15,6 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Outfit:wght@500;600;700;800&family=Nunito:wght@500;600;700;800&family=Libre+Caslon+Text:wght@400;700&display=swap">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
 <style>
 :root{color-scheme:light;
  --map:#e6cf96;--j:#fdf8ec;--j2:#fffdf6;--rule:#8a5a24;--ink:#3b2410;--mute:#7a5a3a;--ox:#7e1f17;--on-ox:#f6e7c6;--red:#a3271b;--field:#fffaf0;--shadow:rgba(40,20,0,.18);
@@ -689,6 +690,8 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
   </div>
 </div>
 <script src="vendor/leaflet/leaflet.js"></script>
+<script src="vendor/maplibre/maplibre-gl.js"></script>
+<script src="vendor/maplibre/leaflet-maplibre-gl.js"></script>
 <script>
 {
 /* ---------- storage ---------- */
@@ -1379,22 +1382,26 @@ async function warm(url){
   if (!url || warmed.has(url)) return; warmed.add(url);
   try { const r = await fetch(url, {mode:'cors', credentials:'omit', referrerPolicy:'no-referrer'}); await r.blob(); } catch (e) {}
 }
-// Map tiles come from CARTO's free basemaps (OpenStreetMap data). OpenStreetMap's own volunteer-run tile servers
-// block apps that save tiles ahead for offline use, so they are not used.
-const TILE_SUBS = 'abcd', TILE_TPL = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-const TILE_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
-// the same address Leaflet asks for, so a tile saved ahead is the one the map later shows
-const tileUrl = (z, x, y) => TILE_TPL.replace('{s}', TILE_SUBS[Math.abs(x + y) % TILE_SUBS.length]).replace('{z}', z).replace('{x}', x).replace('{y}', y).replace('{r}', (window.devicePixelRatio || 1) > 1 ? '@2x' : '');
-// map tiles: a few around each point ahead, capped per session
+// Map comes from OpenFreeMap (OpenStreetMap data, free, no key, no usage limits; drawn on the phone by MapLibre).
+// OpenStreetMap's own tile servers block apps that save tiles for offline use, and CARTO now needs an API key.
+const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty', MAP_TILEJSON = 'https://tiles.openfreemap.org/planet';
+const MAP_ATTR = '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/" target="_blank">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>';
+// the vector tile address (it carries the data version, so it is read from OpenFreeMap's TileJSON)
+let tileTpl = null;
+async function tileUrl(z, x, y){
+  if (!tileTpl) { const j = await (await fetch(MAP_TILEJSON)).json(); tileTpl = j.tiles[0]; }
+  return tileTpl.replace('{z}', z).replace('{x}', x).replace('{y}', y);
+}
+// map tiles: a few around each point ahead, capped per session (OpenFreeMap allows offline saving well beyond this)
 let tilesWarmed = 0;
 const TILE_CAP = 200;
 async function warmTiles(at){
   if (S.offline === 'off' || tilesWarmed >= TILE_CAP) return;
-  const z = IDLE_ZOOM[activeMode()] || 15, n = 2 ** z;
+  const z = Math.min(IDLE_ZOOM[activeMode()] || 15, 14), n = 2 ** z; // vector tiles stop at zoom 14 (the map draws closer zooms from them)
   const x = Math.floor((at.lon + 180) / 360 * n), y = Math.floor((1 - Math.log(Math.tan(rad(at.lat)) + 1 / Math.cos(rad(at.lat))) / Math.PI) / 2 * n);
   for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
     if (tilesWarmed >= TILE_CAP) return;
-    const u = tileUrl(z, x + dx, y + dy);
+    let u; try { u = await tileUrl(z, x + dx, y + dy); } catch (e) { return; }
     if (warmed.has(u)) continue;
     tilesWarmed++; await warm(u);
   }
@@ -7762,7 +7769,8 @@ function mapInit(){
   if (map || !window.L || !pos) return;
   $('mapEmpty').hidden = true;
   map = L.map('map', {zoomControl:false, attributionControl:true}).setView([pos.lat, pos.lon], IDLE_ZOOM[activeMode()] || 15);
-  L.tileLayer(TILE_TPL, {maxZoom:20, subdomains:TILE_SUBS, attribution:TILE_ATTR, detectRetina:false}).addTo(map);
+  if (L.maplibreGL) L.maplibreGL({style:MAP_STYLE, attributionControl:false}).addTo(map);
+  map.attributionControl.addAttribution(MAP_ATTR);
   trailLine = L.polyline([], {color:getComputedStyle(document.documentElement).getPropertyValue('--red').trim() || '#a3271b', weight:3, dashArray:'6 8', opacity:.9}).addTo(map);
   meMk = L.marker([pos.lat, pos.lon], {icon:L.divIcon({className:'', html:'<div class="mk-me"></div>', iconSize:[16,16]}), zIndexOffset:1000, interactive:false}).addTo(map);
   map.on('dragstart', () => { follow = false; $('recenter').hidden = false; });
