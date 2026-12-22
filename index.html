@@ -525,6 +525,13 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
         <span class="hint">Entering a city or town gets a quick intro: population, when it was founded and a line or two about it. A neighbourhood just gets "Welcome to…", unless it's especially notable.</span>
       </div>
       <div class="field">
+        <span class="lab">Welcome to forests, preserves and reservations</span>
+        <div class="seg" id="landSeg" role="group" aria-label="Welcome to forests, preserves and reservations">
+          <button data-v="off">Off</button><button data-v="on">On</button>
+        </div>
+        <span class="hint">Says "Welcome to…" when you enter a national forest, a nature preserve or an Indian reservation, with a line or two about it the first time. United States only, using US Geological Survey and Census Bureau maps.</span>
+      </div>
+      <div class="field">
         <span class="lab">Postcard town names</span>
         <div class="seg" id="pcSeg" role="group" aria-label="Postcard town names">
           <button data-v="off">Off</button><button data-v="on">On</button>
@@ -704,6 +711,7 @@ if (!['ink','firmink','wet','page','paper','thud','book'].includes(S.stampSnd) |
 const stampQ = []; let slamBusy = false, slamCtx = null, slamTimer = 0;
 S.sources = Object.assign({wp:true, ghost:false, shadow:true, events:true, com:true}, S.sources || {});
 S.excludeWords = S.excludeWords || '';
+if (!S.lands) S.lands = S.welcome === 'off' ? 'off' : 'on'; // someone who turned welcomes off doesn't get new ones
 S.lens = Object.assign({wp: S.len || 'medium', events:'long', ghost:'medium'}, S.lens || {});
 if (!S.topicLen) {
   const defs = {religion:'skip', sports:'skip', edu:'skip', business:'skip', neigh:'line', transport:'short'};
@@ -7116,6 +7124,7 @@ async function checkArea(){
   const now = Date.now();
   if (now - areaAt < 20000 || (areaPos && dist(areaPos, pos) < 250 && now - areaAt < 300000)) return;
   areaAt = now; areaPos = {...pos};
+  checkLands().catch(() => {});
   try {
     const a = (await nomi(17)).address || {};
     const city = a.city || a.town || a.village || a.municipality || a.hamlet || '';
@@ -7126,6 +7135,86 @@ async function checkArea(){
     if (city && city !== curCity) { curCity = city; curHood = hood; noteTown(city); if (S.welcome !== 'off') queueWelcome('city', city); }
     else if (hood && hood !== curHood) { curHood = hood; if (S.welcome === 'all') queueWelcome('hood', hood); }
   } catch (e) { /* offline or rate-limited: try again later */ }
+}
+/* national forests, nature preserves and Indian reservations (US) */
+// One small "what is this point inside?" question to each of two public maps: the USGS Protected Areas Database
+// (forests, preserves) and the Census Bureau's reservation boundaries. Asked at the same pace as checkArea.
+const PADUS_URL = 'https://services.arcgis.com/v01gqwM5QqNysAAi/ArcGIS/rest/services/Manager_Name_PADUS/FeatureServer/0/query';
+const TIGER_AIANNH = 'https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/AIANNHA/MapServer/'; // 2 = federal reservations, 4 = state reservations
+let landGen = 0;
+async function pointIn(url, at, fields){
+  const u = new URL(url);
+  Object.entries({f:'json', where:'1=1', geometry:`${at.lon.toFixed(5)},${at.lat.toFixed(5)}`, geometryType:'esriGeometryPoint', inSR:4326, spatialRel:'esriSpatialRelIntersects', outFields:fields, returnGeometry:false}).forEach(([k, v]) => u.searchParams.set(k, v));
+  const r = await fetch(u, {signal:AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined}); if (!r.ok) throw new Error('Map service ' + r.status);
+  const j = await r.json(); if (j.error) throw new Error(j.error.message || 'Map service error');
+  return (Array.isArray(j.features) ? j.features : []).map(f => f && f.attributes).filter(Boolean);
+}
+const PRESERVE_RE = /\b(preserve|(nature|natural|ecological|biological|wildlife) reserve|natural area|(nature|bird|wildlife|audubon) sanctuary)\b/i;
+const NOT_PRESERVE_RE = /\b(agricultur|farm|ranch|historic|hunt|easement|unknown|unnamed)/i;
+function protectedLand(a){
+  const name = String(a.Unit_Nm || '').replace(/\s+/g, ' ').trim();
+  if (!name || /easement/i.test(a.Category || '')) return null;
+  if (/\bnational forests?\b/i.test(name)) return {kind:'forest', name};
+  if (PRESERVE_RE.test(name) && !NOT_PRESERVE_RE.test(name)) return {kind:'preserve', name};
+  return null;
+}
+function reservation(a){
+  const name = String(a.NAME || '').replace(/\s+and Off-Reservation Trust Land.*$/i, '').replace(/\bNation Reservation$/, 'Nation').trim();
+  return name ? {kind:'reservation', name} : null;
+}
+const landSpoken = l => (/\b(Reservation|Nation)$/.test(l.name) ? 'the ' : '') + l.name;
+async function checkLands(){
+  if (S.lands === 'off' || !pos || pos.lat < 18 || pos.lat > 72 || pos.lon < -180 || pos.lon > -64) return; // roughly the US
+  const at = {lat:pos.lat, lon:pos.lon}, gen = ++landGen;
+  // one map being down doesn't silence the other
+  const got = await Promise.all([
+    pointIn(PADUS_URL, at, 'Unit_Nm,Category').then(r => r.map(protectedLand)),
+    pointIn(TIGER_AIANNH + '2/query', at, 'NAME').then(r => r.map(reservation)),
+    pointIn(TIGER_AIANNH + '4/query', at, 'NAME').then(r => r.map(reservation))
+  ].map(p => p.catch(() => [])));
+  if (gen !== landGen || !running) return;
+  const seen = new Set();
+  for (const l of got.flat()) {
+    if (!l || seen.has(norm(l.name))) continue;
+    seen.add(norm(l.name));
+    const k = 'land:' + l.name, last = welcomed.get(k) || 0;
+    // the clock restarts while you're inside, so private land dotted through a forest doesn't bring a second welcome
+    welcomed.set(k, Date.now());
+    if (Date.now() - last > 3600000) queueLand(l, at);
+  }
+}
+// The Wikipedia article for a forest, preserve or reservation: only one that sits near where you are, so a namesake elsewhere never gets read
+async function landArticle(l, at){
+  const base = l.name.replace(/ Reservation$/, '');
+  const titles = l.kind === 'reservation' ? [l.name, base + ' Indian Reservation', base] : [l.name];
+  const u = new URL('https://en.wikipedia.org/w/api.php');
+  Object.entries({action:'query', format:'json', formatversion:2, origin:'*', prop:'coordinates|pageprops', ppprop:'disambiguation', titles:[...new Set(titles)].join('|'), redirects:1}).forEach(([k, v]) => u.searchParams.set(k, v));
+  const q = (await (await fetch(u)).json()).query || {}, pages = q.pages || [];
+  const follow = t => { for (const list of [q.normalized, q.redirects]) { const m = (list || []).find(x => x.from === t); if (m) t = m.to; } return t; };
+  const far = l.kind === 'preserve' ? 40000 : 250000;
+  for (const t of titles) {
+    const pg = pages.find(p => p.title === follow(t)), c = pg && pg.coordinates && pg.coordinates[0];
+    if (c && !pg.missing && !pg.pageprops && dist(at, c) < far) return pg.title;
+  }
+  return '';
+}
+async function queueLand(l, at){
+  let text = `Welcome to ${landSpoken(l)}.`;
+  const tk = 'land:' + l.name;
+  if (!toldTowns.has(tk)) {
+    toldTowns.add(tk); store.set('toldTowns', [...toldTowns].slice(-2000));
+    try {
+      const about = (async () => { const title = await landArticle(l, at); return title ? {title, w:await wpIntro('en', title, 3)} : null; })();
+      // a stalled lookup must not hold the welcome back until you've driven out again
+      const got = await Promise.race([about, new Promise(r => setTimeout(r, 8000, null))]);
+      const more = got ? sentences(got.w.text).slice(0, 2).join('').trim() : '';
+      if (more) { text += ' ' + more; areaTitles.add(norm(got.title)); }
+    } catch (e) { /* the plain welcome still plays */ }
+  }
+  if (!running) return;
+  welcomeQueue = welcomeQueue.filter(w => w.kind !== l.kind);
+  welcomeQueue.push({kind:l.kind, name:landSpoken(l), text, sub:'', url:''});
+  tick();
 }
 function wpTitleFromTag(tag){ // OSM wikipedia tag looks like "en:Tucson, Arizona"
   const m = /^([a-z-]+):(.+)$/.exec(tag || ''); return m ? {lang:m[1], title:m[2]} : null;
@@ -7837,7 +7926,7 @@ function renderSettings(){
     TOPICS.map(t => { const v = S.topicLen[t.id] || 'normal'; return segRow('data-topic', t.id, t.name, v === 'normal' ? S.lens.wp : v, [['skip','Skip'], ...LOPTS], ' topic'); }).join('');
   if (document.activeElement !== $('exWords')) $('exWords').value = S.excludeWords;
   const seg = (id, val) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
-  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('themeSeg', S.theme); seg('styleSeg', S.style); seg('welcomeSeg', S.welcome); seg('passSeg', S.passing); seg('stampSeg', S.stampFx); seg('pcSeg', S.postcards); seg('unitSeg', S.units); seg('dimSeg', String(S.dim)); seg('slidesSeg', S.slides); seg('offlineSeg', S.offline); seg('edSeg', S.editor || 'off'); edRenderSettings(); comRenderSettings();
+  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('themeSeg', S.theme); seg('styleSeg', S.style); seg('welcomeSeg', S.welcome); seg('landSeg', S.lands); seg('passSeg', S.passing); seg('stampSeg', S.stampFx); seg('pcSeg', S.postcards); seg('unitSeg', S.units); seg('dimSeg', String(S.dim)); seg('slidesSeg', S.slides); seg('offlineSeg', S.offline); seg('edSeg', S.editor || 'off'); edRenderSettings(); comRenderSettings();
   $('lang').value = S.lang;
   $('rate').value = S.rate; $('rateVal').textContent = `(${Number(S.rate).toFixed(2)}×)`;
   $('gap').value = S.gap; $('gapVal').textContent = `(${S.gap} s)`;
@@ -7876,6 +7965,7 @@ segBind('pickSeg', 'pick', renderNext);
 segBind('themeSeg', 'theme', applyTheme);
 segBind('styleSeg', 'style', applyTheme);
 segBind('welcomeSeg', 'welcome');
+segBind('landSeg', 'lands', () => { areaAt = 0; });
 segBind('passSeg', 'passing');
 segBind('pcSeg', 'postcards', () => { if (S.postcards === 'on') showPostcard({name:curCountry === 'US' && curCity ? curCity : 'Santa Fe', st:curCountry === 'US' && curStateCode ? curStateCode : 'NM', lat:pos ? pos.lat : 35.69, lon:pos ? pos.lon : -105.94, pop:0, demo:true}); });
 segBind('stampSeg', 'stampFx', () => { if (S.stampFx !== 'off') { stampQ.push({demo:true}); stampFlush(true); } });
@@ -7923,7 +8013,7 @@ async function setSim(){
     } catch (e) { $('simHint').textContent = 'Could not reach Wikipedia. Check your connection.'; return; }
   }
   candidates.clear(); fetchGen++; lastFetchPos = null; pos = null; current = null; mapReset();
-  curCity = ''; curHood = ''; areaAt = 0; areaPos = null; welcomeQueue = [];
+  curCity = ''; curHood = ''; landGen++; areaAt = 0; areaPos = null; welcomeQueue = [];
   if (running) { stopGeo(); startGeo(); }
   renderSettings(); renderNow(); renderNext(); renderStats();
 }
