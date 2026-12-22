@@ -286,6 +286,8 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 [data-style=lantern] .edbox textarea{border-radius:14px}
 .edbox .field{margin:10px 0}
 .edbox .seg{margin:4px 0}
+#edVer{flex-wrap:wrap}#edVer button{flex:1 1 auto}
+#edWikiList li{list-style:none}
 .edbox .askbtns{grid-template-columns:1fr 1fr 1fr}
 .votes{display:flex;gap:8px;margin-top:10px}.votes .mini{flex:1 1 0;display:inline-flex;gap:6px;align-items:center;justify-content:center}.votes .down svg{transform:scaleY(-1)}.votes .mini[aria-pressed=true]{background:color-mix(in srgb,var(--rule) 18%,transparent)}
 .now .hint{color:var(--mute);font-size:14px;margin:6px 0 0}
@@ -610,6 +612,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
         </div>
         <div class="row"><button class="mini" id="edPublish">Publish now</button><button class="mini" id="edCopy">Copy my edits</button></div>
         <span class="hint" id="edStatus"></span>
+        <div id="edWiki" hidden style="margin-top:12px"><span class="lab">Changed on Wikipedia since you edited</span><ul id="edWikiList" style="padding:0;margin:0"></ul></div>
         <button class="mini wide" id="rvOpen" hidden style="margin-top:12px">Review shared stories</button>
       </div>
     </section>
@@ -652,7 +655,9 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
       <div class="seg" id="edKind" role="group" aria-label="Kind"><button data-v="landmark">Landmark</button><button data-v="history">History</button><button data-v="haunted">Haunting</button><button data-v="other">Other</button></div></div>
     <div class="field"><label class="lab" for="edName">Title (also what's said)</label><input type="text" id="edName" autocomplete="off"></div>
     <div class="field" id="edYearBox"><label class="lab" for="edYear">Year it happened (optional)</label><input type="text" id="edYear" inputmode="numeric" autocomplete="off" placeholder="e.g. 1881"></div>
-    <div class="field"><label class="lab" for="edText">Story read aloud</label><textarea id="edText" placeholder="Opening the story…"></textarea><span class="hint" id="edTextHint"></span></div>
+    <div class="field" id="edVerBox"><span class="lab">Version to edit</span><div class="seg" id="edVer" role="group" aria-label="Version to edit"></div></div>
+    <div class="field"><label class="lab" for="edText" id="edLab">Story read aloud</label><textarea id="edText" placeholder="Opening the story…"></textarea><span class="hint" id="edTextHint"></span><button type="button" class="mini" id="edWikiUse" style="margin-top:6px">Use Wikipedia's text for this version</button></div>
+    <div class="field" id="edNewBox" hidden><span class="lab">Wikipedia's new text for this version</span><p class="hint" id="edNew" style="white-space:pre-wrap"></p><button type="button" class="mini" id="edNewUse">Use the new text</button></div>
     <div class="field" id="edUrlBox"><label class="lab" for="edUrl">Link for "Read more" (optional)</label><input type="text" id="edUrl" inputmode="url" autocomplete="off" placeholder="https://"></div>
     <div class="askbtns"><button class="btn" id="edSave" type="button">Save</button><button class="btn" id="edUndo" type="button">Undo edits</button><button class="btn" id="edCancel" type="button">Cancel</button></div>
   </div>
@@ -920,7 +925,7 @@ const SOURCES = [
       return out;
     },
     async story(p){
-      const j = await api({prop:'extracts|info', exintro:1, explaintext:1, exsectionformat:'plain', inprop:'url', titles:p.title, redirects:1});
+      const j = await api({prop:'extracts|info', exintro:1, explaintext:1, exsectionformat:'plain', inprop:'url', titles:p.origTitle || p.title, redirects:1});
       const pg = j.query.pages[0];
       return {text: (pg.extract || '').trim(), url: pg.fullurl || `https://${S.lang}.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g,'_'))}`};
     }
@@ -1028,7 +1033,7 @@ const SOURCES = [
 async function ghostStory(p){
   const lang = p.key.split(':')[0];
   const u = new URL(`https://${lang}.wikipedia.org/w/api.php`);
-  Object.entries({action:'query', format:'json', formatversion:2, origin:'*', prop:'extracts|info', explaintext:1, exsectionformat:'plain', inprop:'url', titles:p.title, redirects:1})
+  Object.entries({action:'query', format:'json', formatversion:2, origin:'*', prop:'extracts|info', explaintext:1, exsectionformat:'plain', inprop:'url', titles:p.origTitle || p.title, redirects:1})
     .forEach(([k,v]) => u.searchParams.set(k, v));
   const j = await (await fetch(u)).json();
   const pg = j.query.pages[0], full = (pg.extract || '').replace(/\s+/g,' ');
@@ -1157,7 +1162,7 @@ async function layersNearby(at, radius){
 async function themedStory(p, re){
   const s = await SOURCES[0].story(p);
   const u = new URL(`https://${S.lang}.wikipedia.org/w/api.php`);
-  Object.entries({action:'query', format:'json', formatversion:2, origin:'*', prop:'extracts', explaintext:1, exsectionformat:'plain', titles:p.title, redirects:1}).forEach(([k, v]) => u.searchParams.set(k, v));
+  Object.entries({action:'query', format:'json', formatversion:2, origin:'*', prop:'extracts', explaintext:1, exsectionformat:'plain', titles:p.origTitle || p.title, redirects:1}).forEach(([k, v]) => u.searchParams.set(k, v));
   let full = '';
   try { full = ((await (await fetch(u)).json()).query.pages[0].extract || '').replace(/\s+/g, ' '); } catch (e) {}
   const intro = s.text.replace(/\s+/g, ' ');
@@ -1914,7 +1919,7 @@ async function placeImagesLive(p){
     const lang = /^[a-z-]+:/.test(p.key) && !/^(ev|sh|wd):/.test(p.key) ? p.key.split(':')[0] : S.lang;
     jobs.push((async () => {
       const u = new URL(`https://${lang}.wikipedia.org/w/api.php`);
-      Object.entries({action:'query', format:'json', formatversion:2, origin:'*', generator:'images', titles:p.title, gimlimit:30, redirects:1, prop:'imageinfo', iiprop:'url|mime|size', iiurlwidth:900}).forEach(([k, v]) => u.searchParams.set(k, v));
+      Object.entries({action:'query', format:'json', formatversion:2, origin:'*', generator:'images', titles:p.origTitle || p.title, gimlimit:30, redirects:1, prop:'imageinfo', iiprop:'url|mime|size', iiurlwidth:900}).forEach(([k, v]) => u.searchParams.set(k, v));
       const j = await (await fetch(u)).json(), got = [];
       for (const pg of (j.query && j.query.pages) || []) {
         const ii = pg.imageinfo && pg.imageinfo[0];
@@ -2019,7 +2024,8 @@ async function play(p, side){
   try { story = await fetchStory(p); } catch (e) { story = {text:'', url:''}; }
   if (!current || current.key !== p.key) return;
   const ed = edOf(p);
-  current.text = p.src === 'own' || p.src === 'com' || (ed && ed.text) ? noParens(ed && ed.text || story.text).trim() : trimStory(story.text || p.desc || '', lengthFor(p));
+  const vt = edVerText(ed, lengthFor(p));
+  current.text = p.src === 'own' || p.src === 'com' || vt ? noParens(vt || story.text).trim() : trimStory(story.text || p.desc || '', lengthFor(p));
   current.url = story.url;
   const where = direction(p);
   const ev = p.event && S.sources.events ? eventWhen(p) : '';
@@ -8283,24 +8289,54 @@ function edRefresh(){
   for (const [k, p] of candidates) if (p.src === 'own') candidates.delete(k);
   if (pos) for (const s of ED.stories) { const pl = edPlace(s); if (dist(pos, pl) <= MODES[activeMode()].search) { pl.base = baseScore(pl); candidates.set(pl.key, pl); } }
   for (const p of candidates.values()) { edApply(p); p.base = baseScore(p); }
-  if (current) { const e = edOf(current); if (current.src !== 'own') { current.title = e && e.title || current.origTitle || current.title; if (e && e.text) current.text = noParens(e.text).trim(); } }
+  if (current) { const e = edOf(current); if (current.src !== 'own') { current.title = e && e.title || current.origTitle || current.title; const vt = edVerText(e, lengthFor(current)); if (vt) current.text = noParens(vt).trim(); } }
   renderNext(); renderNow(); edRenderSettings();
 }
 async function edLoad(){
   try {
     const r = await fetch('editorial.json', {cache:'no-cache'});
-    if (!r.ok) return;
-    const j = await r.json();
-    edRemote = {edits:j.edits || {}, stories:j.stories || []};
-    ED = edAll(); edRefresh();
+    if (r.ok) {
+      const j = await r.json();
+      edRemote = {edits:j.edits || {}, stories:j.stories || []};
+      ED = edAll(); edRefresh();
+    }
   } catch (e) {}
+  edWikiCheck(); setInterval(edWikiCheck, 3600000);
 }
 const edBtn = p => S.editor === 'on' && p && p.key ? `<button type="button" class="mini" data-edit="${esc(p.key)}">Edit</button>` : '';
 function edSegSet(id, v){ $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); }
 function edKindShow(){ $('edYearBox').hidden = edKindV !== 'history'; }
-async function edOpen(key, at){
+// story versions: listeners hear the one matching their Story length; 'all' is one text for every length
+const ED_VERS = [['all', 'Every length'], ['line', '1 line'], ['short', 'Short'], ['medium', 'Medium'], ['long', 'Full']];
+const ED_VNAME = Object.fromEntries(ED_VERS);
+let edFull = '', edDraft = {}, edVer = 'all', edRev = 0, edFresh = '';
+const wikiKey = k => /^([a-z][a-z-]*):(\d+)$/.exec(k || '');
+function edVerText(e, len){ return e && (e.texts && e.texts[len] || e.text) || ''; }
+function edOrigFor(v){ const p = edTarget && edTarget.p; return trimStory(edFull || (p && p.desc) || '', v === 'all' ? (p ? lengthFor(p) : 'medium') : v); }
+function edVerRender(){
+  const p = edTarget && edTarget.p, mine = p ? lengthFor(p) : '';
+  $('edVer').innerHTML = ED_VERS.map(([v, n]) => `<button data-v="${v}" aria-pressed="${v === edVer}">${n}${edDraft[v] ? ' •' : ''}</button>`).join('');
+  $('edTextHint').textContent = edVer === 'all'
+    ? 'One text for everyone, whatever Story length they picked. A version written for a single length below wins over this one.'
+    : `Only listeners whose Story length for this place is ${ED_VNAME[edVer]} hear this version.${edVer === mine ? ' That includes you.' : ' You hear ' + ED_VNAME[mine] + '.'} Versions marked • are edited.`;
+  $('edLab').textContent = `Story read aloud: ${ED_VNAME[edVer]} version`;
+  const fresh = edFresh && trimStory(edFresh, edVer === 'all' ? mine : edVer);
+  $('edNewBox').hidden = !fresh; if (fresh) $('edNew').textContent = fresh;
+}
+function edVerKeep(){ // remember what's in the box for the version on screen
+  const v = $('edText').value.trim();
+  if (v && v !== edOrigFor(edVer).trim()) edDraft[edVer] = v; else delete edDraft[edVer];
+}
+function edVerShow(v){ edVer = v; $('edText').value = edDraft[v] || edOrigFor(v); edVerRender(); }
+async function edWikiRev(key){
+  const m = wikiKey(key); if (!m) return 0;
+  try { const r = await fetch(`https://${m[1]}.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=info&pageids=${m[2]}`); const j = await r.json(); return (j.query.pages[0] || {}).lastrevid || 0; } catch (e) { return 0; }
+}
+async function edOpen(key, at, opt){
+  opt = opt || {};
   const own = key ? key.startsWith('own:') : true;
-  const p = key ? (candidates.get(key) || (current && current.key === key ? current : null) || history.find(h => h.key === key)) : null;
+  let p = key ? (candidates.get(key) || (current && current.key === key ? current : null) || history.find(h => h.key === key)) : null;
+  if (key && !p && opt.title) p = {key, src:'wp', title:opt.title, origTitle:opt.title, desc:'', assess:[], layers:[]}; // not nearby: from the Wikipedia changes list
   if (key && !p) { toast('That place is no longer nearby.'); return; }
   const s = own && key ? ED.stories.find(s => 'own:' + s.id === key) : null;
   if (own && key && !s) { toast('That story was deleted.'); return; }
@@ -8308,31 +8344,37 @@ async function edOpen(key, at){
   edTarget = own ? {own:true, id:s ? s.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6), lat:s ? s.lat : at.lat, lon:s ? s.lon : at.lon, isNew:!s}
                  : {own:false, key, origTitle:p.origTitle || p.title, p};
   $('edTitle').textContent = !own ? 'Edit story' : s ? 'Edit your story' : 'Add a story here';
-  $('edSub').textContent = own ? `At ${(+edTarget.lat).toFixed(5)}, ${(+edTarget.lon).toFixed(5)}` : `${edTarget.origTitle}${p.src === 'wp' || p.src === 'ghost' ? ' · Wikipedia' : ''}`;
+  $('edSub').textContent = own ? `At ${(+edTarget.lat).toFixed(5)}, ${(+edTarget.lon).toFixed(5)}` : `${edTarget.origTitle}${wikiKey(key) ? ' · Wikipedia' : ''}`;
   edRankV = own ? '' : e.hide ? 'hide' : e.rank || '';
   edKindV = s ? s.kind || 'other' : 'landmark';
   edSegSet('edRank', edRankV); edSegSet('edKind', edKindV);
   if (own) { const r = s && ED.edits['own:' + s.id] || {}; edRankV = r.hide ? 'hide' : r.rank || ''; edSegSet('edRank', edRankV); }
   $('edKindBox').hidden = !own; $('edUrlBox').hidden = !own; edKindShow(); if (!own) $('edYearBox').hidden = true;
+  $('edVerBox').hidden = own; $('edWikiUse').hidden = own; $('edNewBox').hidden = true;
   $('edName').value = own ? (s ? s.title : '') : e.title || '';
   $('edName').placeholder = own ? 'e.g. The old Hanging Tree' : edTarget.origTitle;
   $('edYear').value = s && s.year || '';
   $('edUrl').value = s && s.url || '';
   $('edUndo').textContent = own ? 'Delete story' : 'Undo edits';
   $('edUndo').hidden = own && !s;
-  $('edTextHint').textContent = own ? 'Read exactly as written. Nothing in brackets is read aloud.' : 'Change it to replace what\'s read, in full, for everyone. Leave it as it is to keep the Wikipedia story.';
-  $('edText').value = own ? (s ? s.text : '') : e.text || '';
-  edOrig = '';
+  edFull = ''; edFresh = ''; edRev = e.rev || 0;
+  edDraft = {}; if (!own) { if (e.text) edDraft.all = e.text; for (const [v, t] of Object.entries(e.texts || {})) edDraft[v] = t; }
+  if (own) { $('edLab').textContent = 'Story read aloud'; $('edTextHint').textContent = 'Read exactly as written. Nothing in brackets is read aloud.'; $('edText').value = s ? s.text : ''; }
+  else { edVer = opt.fresh && Object.keys(edDraft).length && !edDraft[lengthFor(p)] ? Object.keys(edDraft)[0] : e.text && !(e.texts && e.texts[lengthFor(p)]) ? 'all' : lengthFor(p); $('edText').value = edDraft[edVer] || ''; edVerRender(); }
   $('edSheet').hidden = false;
-  if (!own && !e.text) {
-    // show the story as it's read now, so it can be rewritten
-    const tgt = edTarget;
-    try {
-      const st = current && current.key === key && current.text ? {text:current.text} : await fetchStory(p);
-      const t = current && current.key === key && current.text ? current.text : trimStory(st.text || p.desc || '', lengthFor(p));
-      if (edTarget === tgt && !$('edText').value) { $('edText').value = t; edOrig = t; }
-    } catch (err) {}
-  } else if (!own) edOrig = '';
+  if (own) return;
+  // the article's full text, so each version can be shown and rewritten (fresh from Wikipedia when it changed)
+  const tgt = edTarget;
+  try {
+    const src = storySrc(p);
+    const [st, rev] = await Promise.all([opt.fresh || !wikiKey(key) ? src.story(p) : fetchStory(p), edWikiRev(key)]);
+    if (edTarget !== tgt) return;
+    edFull = (st && st.text) || '';
+    if (opt.fresh) edFresh = edFull;
+    edRev = rev || edRev;
+    if (!$('edText').value || $('edText').value === '') $('edText').value = edDraft[edVer] || edOrigFor(edVer);
+    edVerRender();
+  } catch (err) {}
 }
 function edClose(){ $('edSheet').hidden = true; edTarget = null; }
 function edCommit(){ store.set('edLocal', edLocal); ED = edAll(); edRefresh(); edPublishSoon(); }
@@ -8353,17 +8395,65 @@ function edSave(){
     played.delete(k);
     toast(t.isNew ? 'Story added.' : 'Story saved.');
   } else {
+    edVerKeep();
     const e = {};
     if (edRankV === 'hide') e.hide = true; else if (edRankV) e.rank = edRankV;
     if (name && name !== t.origTitle) e.title = name;
-    if (text && text !== edOrig.trim()) e.text = text;
+    if (edDraft.all) e.text = edDraft.all;
+    const texts = Object.fromEntries(Object.entries(edDraft).filter(([v]) => v !== 'all'));
+    if (Object.keys(texts).length) e.texts = texts;
+    if ((e.title || e.text || e.texts) && wikiKey(t.key) && edRev) e.rev = edRev; // the article revision this edit was written against
     const had = ED.edits[t.key];
     if (Object.keys(e).length) edLocal.edits[t.key] = e;
     else if (had) edLocal.edits[t.key] = null; else delete edLocal.edits[t.key];
+    edWikiDone(t.key);
     toast(e.hide ? 'Hidden for everyone.' : 'Saved.');
   }
   edClose(); edCommit();
 }
+// ---- Wikipedia changed after your edit: checked when the app opens (and every 6 hours) while the Editor is unlocked ----
+let edWiki = store.get('edWiki', []), edWikiAt = 0;
+function edWikiDone(key){ edWiki = edWiki.filter(w => w.key !== key); store.set('edWiki', edWiki); edWikiRender(); }
+async function edWikiCheck(){
+  if (!S.edUnlocked || Date.now() - edWikiAt < 6 * 3600000) return;
+  edWikiAt = Date.now();
+  const seen = store.get('edRevs', {}), byLang = {};
+  for (const [k, e] of Object.entries(ED.edits)) { const m = wikiKey(k); if (m && e && (e.text || e.texts || e.title)) (byLang[m[1]] ||= []).push([k, m[2], e]); }
+  const fresh = [];
+  for (const [lang, list] of Object.entries(byLang)) for (let i = 0; i < list.length; i += 50) {
+    const part = list.slice(i, i + 50);
+    try {
+      const r = await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=info&pageids=${part.map(x => x[1]).join('|')}`);
+      const pages = (await r.json()).query.pages || [];
+      for (const [k, id, e] of part) {
+        const pg = pages.find(x => String(x.pageid) === id); if (!pg || !pg.lastrevid) continue;
+        const base = e.rev || seen[k];
+        if (!base) { seen[k] = pg.lastrevid; continue; } // older edit with no revision noted: start watching from now
+        if (pg.lastrevid > base) fresh.push({key:k, title:pg.title, lang, id, from:base, to:pg.lastrevid, at:pg.touched || ''});
+      }
+    } catch (err) {}
+  }
+  store.set('edRevs', seen);
+  const before = new Set(edWiki.map(w => w.key + '@' + w.to));
+  edWiki = fresh; store.set('edWiki', edWiki); edWikiRender();
+  const news = fresh.filter(w => !before.has(w.key + '@' + w.to));
+  if (news.length) toast(news.length === 1 ? `Wikipedia changed "${news[0].title}" since your edit. See Settings > Editor.` : `${news.length} Wikipedia articles you edited have changed. See Settings > Editor.`, 7000);
+}
+function edWikiRender(){
+  if (!$('edWiki')) return;
+  $('edWiki').hidden = !edWiki.length;
+  $('edWikiList').innerHTML = edWiki.map((w, i) => `<li class="rv"><div class="t">${esc(w.title)}</div><div class="s">Changed on Wikipedia after your edit · <a href="https://${esc(w.lang)}.wikipedia.org/w/index.php?curid=${esc(w.id)}&diff=${esc(w.to)}&oldid=${esc(w.from)}" target="_blank" rel="noopener">see what changed</a></div><div class="row"><button class="mini" data-ew="update" data-i="${i}">Update my edit</button><button class="mini" data-ew="keep" data-i="${i}">Keep mine</button></div></li>`).join('');
+}
+$('edWikiList').addEventListener('click', e => {
+  const b = e.target.closest('[data-ew]'); if (!b) return;
+  const w = edWiki[+b.dataset.i]; if (!w) return;
+  if (b.dataset.ew === 'update') { edOpen(w.key, null, {fresh:true, title:w.title}); return; }
+  const cur = ED.edits[w.key]; if (cur) { edLocal.edits[w.key] = {...cur, rev:w.to}; edCommit(); }
+  edWikiDone(w.key); toast('Kept your edit.');
+});
+$('edVer').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b || !edTarget || edTarget.own) return; edVerKeep(); edVerShow(b.dataset.v); });
+$('edWikiUse').addEventListener('click', () => { if (!edTarget || edTarget.own) return; delete edDraft[edVer]; $('edText').value = edOrigFor(edVer); edVerRender(); });
+$('edNewUse').addEventListener('click', () => { if (!edFresh) return; $('edText').value = trimStory(edFresh, edVer === 'all' ? lengthFor(edTarget.p) : edVer); });
 function edUndo(){
   const t = edTarget; if (!t) return;
   if (t.own) {
@@ -8415,6 +8505,7 @@ async function edPublish(loud){
 }
 function edRenderSettings(msg){
   if (!$('edBox')) return;
+  edWikiRender();
   $('edSection').hidden = !S.edUnlocked;
   $('edBox').hidden = S.editor !== 'on';
   if (document.activeElement !== $('ghToken')) $('ghToken').value = S.ghToken || '';
