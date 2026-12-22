@@ -793,11 +793,20 @@ function fmtDist(m){
   if (m < 1000) return Math.round(m/10)*10 + ' m';
   return num(m/1000) + ' km';
 }
+// spoken distances are kept simple: whole or half miles (and kilometres), never "2.2 miles"
+function spokenHalves(x, unit){
+  if (x >= 10) return `${Math.round(x)} ${unit}s`;
+  const h = Math.round(x * 2) / 2, whole = Math.floor(h);
+  if (h <= .5) return `half a ${unit}`;
+  return whole === h ? `${h} ${unit}${h === 1 ? '' : 's'}` : `${whole} and a half ${unit}s`;
+}
 function spokenDist(m){
   if (m < 60) return 'right here';
-  if (imperial()) { const mi = m/1609.344; if (mi < 0.19) return 'about ' + Math.round(m*3.28084/50)*50 + ' feet'; const n = num(mi); return 'about ' + n + (n === '1' ? ' mile' : ' miles'); }
-  if (m < 1000) return 'about ' + Math.round(m/50)*50 + ' metres';
-  const n = num(m/1000); return 'about ' + n + (n === '1' ? ' kilometre' : ' kilometres');
+  if (imperial()) {
+    const mi = m/1609.344;
+    return 'about ' + (mi < 0.19 ? Math.round(m*3.28084/50)*50 + ' feet' : mi < 0.375 ? 'a quarter mile' : spokenHalves(mi, 'mile'));
+  }
+  return 'about ' + (m < 975 ? Math.round(m/50)*50 + ' metres' : spokenHalves(m/1000, 'kilometre'));
 }
 const fmtSpeed = (v) => imperial() ? `${Math.round(v*2.23694)} mph` : `${Math.round(v*3.6)} km/h`;
 function direction(p){
@@ -1024,6 +1033,11 @@ const SOURCES = [
     async story(p){ return {text:p.text || '', url:p.url || ''}; }
   }
 ];
+const SPOOKY_RE = /haunt|ghost|spirit|apparition|paranormal|poltergeist|spectr|phantom|seen wandering|unexplained/i;
+// Ways into the ghost story. Picked by the place's name, so a place always reads the same but places differ; '' goes straight in.
+const TALE_LEADS = ['Locals tell a stranger story.', '', 'There is another side to this place.', '', 'Then there are the ghost stories.'];
+const REPORT_LEADS = ['People have reported strange things here.', 'Visitors tell of odd goings-on.', 'The story people tell goes like this.', 'It has a reputation for being haunted.'];
+const pickLead = (a, name) => a[[...String(name)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % a.length];
 // For a haunted place: a short intro, then the sentences of the article that tell the ghost story.
 async function ghostStory(p){
   const lang = p.key.split(':')[0];
@@ -1034,8 +1048,8 @@ async function ghostStory(p){
   const pg = j.query.pages[0], full = (pg.extract || '').replace(/\s+/g,' ');
   const sents = sentences(full) || [full];
   const intro = sents.slice(0, 2).join('');
-  const spooky = sents.slice(2).filter(x => /haunt|ghost|spirit|apparition|paranormal|poltergeist|spectr|phantom|seen wandering|unexplained/i.test(x));
-  const tale = spooky.length ? ' Locals tell a stranger story. ' + spooky.slice(0, 6).join('') : '';
+  const spooky = sents.slice(2).filter(x => SPOOKY_RE.test(x));
+  const tale = spooky.length ? ' ' + (pickLead(TALE_LEADS, p.title) + ' ').trimStart() + spooky.slice(0, 6).join('') : '';
   return {text: (intro + tale).trim(), url: pg.fullurl || ''};
 }
 /* ---------- interest layers ----------
@@ -1527,6 +1541,52 @@ function trimStory(t, len){
   return out.trim();
 }
 
+/* ---------- abbreviations, written out for the voice ----------
+   Voices guess at "St." and "Dr." and often guess wrong ("Street Joseph's", "Drive King").
+   Only what's spoken changes; text on screen stays as written. English only. */
+const SAINTS = new RegExp('^(?:' + ('Agatha Agnes Aidan Alban Albans Albert Aloysius Alphonsus Ambrose Andrew Andrews Ann Anne Anns Anselm Ansgar Anthony Antony Athanasius Augustine Barbara Barnabas Bartholomew Basil Bede Benedict Bernadette Bernard Bernards Bonaventure Boniface Brendan Bride Bridget Brigid Casimir Catharine Catharines Catherine Catherines Cecilia Charles Christopher Clair Clairsville Clara Clare Clement Cloud Columba Columbkille Croix Cuthbert Cyril David Davids Denis Dominic Dunstan Dymphna Edmund Edward Elizabeth Elmo Elmos Eugene Eustatius Florian Frances Francis Francisville Gabriel Genevieve George Georges Gerard Gertrude Giles Gregory Hedwig Helen Helena Helens Henry Hilary Hubert Hyacinth Ignace Ignatius Isaac Isidore James Jerome Joachim Joan Joe John Johns Johnsbury Joseph Josephs Jude Julian Junipero Kateri Katharine Katherine Kevin Kitts Kilda Lawrence Leo Leonard Louis Lucia Lucie Lucy Luke Lukes Margaret Mark Marks Martha Martin Martins Martinville Mary Marys Matthew Matthews Matthias Maurice Meinrad Michael Michaels Monica Moritz Nazianz Nicholas Norbert Olaf Pancras Patrick Paul Pauls Peter Peters Petersburg Philip Philomena Pierre Pius Raphael Raymond Regis Rita Robert Roch Rocco Rose Scholastica Sebastian Simeon Simon Simons Stanislaus Stephen Stephens Swithin Sylvester Teresa Theresa Therese Thomas Timothy Ursula Valentine Veronica Vincent Vincents Vitus Vladimir Volodymyr Walburga Wenceslaus Wendelin William Xavier').split(' ').join('|') + ')$');
+// a word after "St." or "Dr." that shows the abbreviation closed a road name: "Elm St. Bridge", "Elm St. The house…"
+const ROAD_NEXT = /^(?:N|S|E|W|NE|NW|SE|SW|North|South|East|West|Station|Bridge|Tunnel|Viaduct|Theat(?:er|re)|Church|Baptist|Methodist|Presbyterian|Lutheran|Episcopal|Synagogue|Temple|School|Elementary|Historic|Historical|District|Cemetery|Park|Pier|Wharf|Market|Hotel|Inn|Building|Buildings|House|Houses|Library|Museum|Hall|Journal|Jail|Prison|Subway|Line|Corridor|Bar|Grill|Cafe|Studios|Armory|Firehouse|Fire|Pumping|Power|Railroad|Railway|Bus|Ferry|Beach|Garage|Gym|Mall|Plaza|Bakery|Brewery|Apartments|Commercial|Residential)$/;
+const SENT_START = /^(?:The|It|Its|In|On|At|A|An|He|His|She|Her|They|Their|This|That|These|Those|There|When|While|After|Before|During|By|For|From|Since|Until|Although|Though|But|And|As|If|One|Some|Many|Most|Today|Now|Later|Originally|Built|Designed|Located|Until|With|Once|Here)$/;
+// capitalised words that come before a saint ("Mount St. Helens", "In St. Xyz") rather than name a road
+const NOT_ROAD = /^(?:The|Old|New|Mount|Mt\.?|Fort|Ft\.?|Port|Point|Cape|Isle|Sault|Father|Sister|Bishop|Cathedral|Basilica|Chapel|Parish|Hospital|Downtown|Historic|Near|In|On|At|To|Of|By|From|For|And|But|When|While|After|Before|During|Since|Both|Like|Visit|See)$/;
+const RANKS = {Gen:'General', Col:'Colonel', Lt:'Lieutenant', Capt:'Captain', Sgt:'Sergeant', Adm:'Admiral', Rev:'Reverend', Prof:'Professor', Gov:'Governor', Sen:'Senator', Rep:'Representative', Mt:'Mount', Ft:'Fort'};
+const ROADS = {Ave:'Avenue', Blvd:'Boulevard', Rd:'Road', Hwy:'Highway', Pkwy:'Parkway', Ln:'Lane'};
+const MONTHS = {Jan:'January', Feb:'February', Mar:'March', Apr:'April', Jun:'June', Jul:'July', Aug:'August', Sep:'September', Sept:'September', Oct:'October', Nov:'November', Dec:'December'};
+function sayable(text){
+  let t = String(text || '');
+  if (S.lang !== 'en') return t;
+  // the word in front, unless it's a year or closed the sentence before
+  const wordBefore = at => { const w = (/([\p{L}\p{N}.'’-]+)\s+$/u.exec(t.slice(Math.max(0, at - 40), at)) || [])[1] || ''; return /^\d{3,4}$/.test(w) || (/[^.]{2}\.$/.test(w) && !/^(?:Jr|Sr)\.$/.test(w)) ? '' : w; };
+  const wordAfter = at => (/^\s+([\p{L}\p{N}]+)(?!\.)/u.exec(t.slice(at, at + 40)) || [])[1] || '';
+  // the dot stays only where it also ended the sentence
+  const stop = (dot, at) => dot && (!t.slice(at).trim() || SENT_START.test(wordAfter(at))) ? '.' : '';
+  const isNamed = w => /^(?:\p{Lu}|\d)/u.test(w);
+  t = t.replace(/\b(?:Sts|SS|Ss)\.\s+(?=\p{Lu}[\p{L}.]+(?:,| and| &))/gu, 'Saints ')
+       .replace(/\bSts\./g, (m, at, all) => { t = all; return 'Streets' + stop('.', at + m.length); })
+       .replace(/\bSte\.(?=[\s-]+\p{Lu})/gu, 'Sainte').replace(/\bSte\.(?=\s+#?\d)/g, 'Suite');
+  t = t.replace(/(?<![\p{L}\p{N}.'’-])St(\.?)(?![\p{L}\p{N}'’])/gu, (m, dot, at) => {
+    const end = at + m.length, prev = wordBefore(at), next = wordAfter(end), joined = /^-\p{Lu}/u.test(t.slice(end));
+    const street = 'Street' + stop(dot, end);
+    if (joined || SAINTS.test(next)) return 'Saint';
+    if (!/^\s+\p{Lu}/u.test(t.slice(end))) return street; // "Main St.", "Main St. and", "St. 5"
+    if (!isNamed(prev)) return 'Saint';
+    if (ROAD_NEXT.test(next) || SENT_START.test(next) || /^\d/.test(prev)) return street;
+    return NOT_ROAD.test(prev) ? 'Saint' : street;
+  });
+  t = t.replace(/(?<![\p{L}\p{N}.'’-])Dr(\.?)(?![\p{L}\p{N}'’-])/gu, (m, dot, at) => {
+    const end = at + m.length, prev = wordBefore(at), next = wordAfter(end);
+    if (!isNamed(prev) || prev === 'The') return 'Doctor';
+    if (!/^\s+\p{Lu}/u.test(t.slice(end)) || ((ROAD_NEXT.test(next) || SENT_START.test(next)) && !NOT_ROAD.test(prev))) return 'Drive' + stop(dot, end);
+    return 'Doctor';
+  }).replace(/\bDrs\.(?=\s+\p{Lu})/gu, 'Doctors');
+  return t.replace(/\b(Gen|Col|Lt|Capt|Sgt|Adm|Rev|Prof|Gov|Sen|Rep|Mt|Ft)\.(?=\s*\p{Lu})/gu, (m, a) => RANKS[a])
+    .replace(/(\d)\s*ft\.?(?![\p{L}])/gu, '$1 feet')
+    .replace(/\b(Ave|Blvd|Rd|Hwy|Pkwy|Ln)\./g, (m, a, at, all) => { t = all; return ROADS[a] + stop('.', at + m.length); })
+    .replace(/\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.(?=\s+\d)/g, (m, a) => MONTHS[a])
+    .replace(/\bNo\.(?=\s*\d)/g, 'Number').replace(/\b(?:c|ca)\.(?=\s*\d{3,4}\b)/g, 'around').replace(/\bvs\./g, 'versus');
+}
+
 /* ---------- speech ---------- */
 const synth = window.speechSynthesis;
 let voices = [];
@@ -1687,6 +1747,7 @@ function phoneSay(text, done){
 }
 let speakToken = 0;
 function speak(text, onDone){
+  text = sayable(text);
   const nv = nvActive();
   if (!synth && !nv) { onDone && onDone(); return; }
   if (synth) synth.cancel();
@@ -2000,7 +2061,7 @@ function passingPick(){
   }
   return best;
 }
-window.__rl = {get candidates(){ return candidates; }, get heading(){ return heading; }, get pos(){ return pos; }, currentSpeed: () => currentSpeed(), passingPick: () => passingPick(), touchAgo: ms => { lastTouch = Date.now() - ms; }, srcStatus, fetchStory: p => fetchStory(p), loadPlacesNear: (a, r) => loadPlacesNear(a, r), moving: (h, spd) => { heading = h; speedHist = [spd, spd, spd]; }, speak: (t, cb) => speak(t, cb), navSay: t => navSay(t), get speaking(){ return speaking; }, NV}; // for testing
+window.__rl = {get candidates(){ return candidates; }, get heading(){ return heading; }, get pos(){ return pos; }, currentSpeed: () => currentSpeed(), passingPick: () => passingPick(), touchAgo: ms => { lastTouch = Date.now() - ms; }, srcStatus, fetchStory: p => fetchStory(p), loadPlacesNear: (a, r) => loadPlacesNear(a, r), moving: (h, spd) => { heading = h; speedHist = [spd, spd, spd]; }, speak: (t, cb) => speak(t, cb), navSay: t => navSay(t), sayable, spokenDist, get speaking(){ return speaking; }, NV}; // for testing
 function passBy(b){
   passed.add(keyOf(b.p));
   if (b.told) {
@@ -2024,13 +2085,15 @@ async function play(p, side){
   const where = direction(p);
   const ev = p.event && S.sources.events ? eventWhen(p) : '';
   const lp = layerPrefix(p);
-  const pre = `${p.src === 'com' ? 'A story shared by a fellow traveller. ' : ''}${(p.src === 'own' || p.src === 'com') && p.kind === 'history' && !ev ? 'A moment in history. ' : ''}${p.unverified ? 'A reported haunting. ' : p.haunted ? 'A haunted place. ' : ''}${ev ? 'A moment in history. ' + ev + ': ' : ''}`;
+  // open with the place itself, not a label for it; an anonymous report gets a lead-in only when its own words don't say it's a ghost story
+  const pre = `${p.src === 'com' ? 'A story shared by a fellow traveller. ' : ''}${ev ? ev + ': ' : ''}`;
+  const lead = p.unverified && !SPOOKY_RE.test(p.title + ' ' + current.text) ? pickLead(REPORT_LEADS, p.title) + ' ' : '';
   const intro = side ? `${pre}On your ${side} is ${sayName(p.title)}. `
     : `${pre}${sayName(p.title)}, ${spokenDist(p.d)}${where && p.d >= 60 ? ' ' + where : ''}. `;
   if (!side && !p.event && p.d > PASS[activeMode()] * 2) farTold.add(keyOf(p)); else passed.add(keyOf(p));
   saveHistory(current);
   renderNow();
-  speak(intro + (lp ? lp + ' ' : '') + current.text, () => { quietUntil = Date.now() + S.gap*1000; current && (current.done = true, current.doneAt = Date.now()); renderNow(); });
+  speak(intro + lead + (lp ? lp + ' ' : '') + current.text, () => { quietUntil = Date.now() + S.gap*1000; current && (current.done = true, current.doneAt = Date.now()); renderNow(); });
   slidesFor(p);
 }
 function saveHistory(p){
@@ -8093,6 +8156,7 @@ function distToLine(p, pts, from){
 }
 function navSay(text){
   if (!S.navVoice) return;
+  text = sayable(text);
   const nv = nvActive();
   if (nv) {
     quietUntil = Math.max(quietUntil, Date.now() + 2500 + text.length * 75);
