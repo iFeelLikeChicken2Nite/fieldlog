@@ -309,7 +309,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 @keyframes slamBlot{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(1.35)}}
 @keyframes slamShake{0%{transform:translate(0,0)}25%{transform:translate(-3px,2px) rotate(-.6deg)}50%{transform:translate(3px,-1px) rotate(.5deg)}75%{transform:translate(-1px,1px)}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){.slam .st::before,.slam.shake .card{animation:none}.slam .card{animation-duration:.01s}}
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 76px);transform:translateX(-50%);background:var(--ox);color:var(--on-ox);padding:10px 16px;border-radius:4px;max-width:90vw;z-index:1500;opacity:0;pointer-events:none;transition:opacity .2s;box-shadow:inset 0 0 0 3px var(--ox),inset 0 0 0 4px #d2a94e}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 76px);transform:translateX(-50%);background:var(--ox);color:var(--on-ox);padding:10px 16px;border-radius:4px;width:max-content;max-width:90vw;z-index:1500;opacity:0;pointer-events:none;transition:opacity .2s;box-shadow:inset 0 0 0 3px var(--ox),inset 0 0 0 4px #d2a94e}
 .toast.show{opacity:1}
 .ask{position:fixed;inset:0;z-index:1800;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}
 .askbox{background:var(--j);color:var(--ink);width:100%;max-height:85vh;overflow:auto;padding:20px 18px calc(env(safe-area-inset-bottom) + 18px);border-radius:16px 16px 0 0}
@@ -825,7 +825,15 @@ let watchId=null, tickTimer=null, wakeLock=null, quietUntil=0, speedHist=[], hea
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const toast = (m, ms) => { const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('show'), ms || 2600); };
+// On the map screen a message sits over the map, just above the panel (or beside it, phone on its side), never over the buttons
+function placeToast(){
+  const t = $('toast'), m = document.querySelector('#v-guide .mapbox').getBoundingClientRect(), s = document.querySelector('#v-guide .sheet').getBoundingClientRect();
+  if (!m.width) { t.style.left = t.style.bottom = t.style.maxWidth = ''; return; } // another tab is open
+  const floor = s.left >= m.right - 1 ? m.bottom : Math.min(m.bottom, s.top);
+  t.style.left = (m.left + m.width / 2) + 'px'; t.style.bottom = (innerHeight - floor + 24) + 'px'; t.style.maxWidth = (m.width - 24) + 'px';
+}
+if (window.ResizeObserver) new ResizeObserver(placeToast).observe(document.querySelector('#v-guide .mapbox')); // the panel grows when a story starts
+const toast = (m, ms) => { const t=$('toast'); t.textContent=m; placeToast(); t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('show'), ms || 2600); };
 const keyOf = p => p.key;
 
 /* ---------- geo maths ---------- */
