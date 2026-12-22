@@ -51,9 +51,46 @@ button{cursor:pointer}
 #v-guide .sheet{flex:none;display:flex;flex-direction:column;max-height:calc(66dvh + 22px);padding-bottom:calc(env(safe-area-inset-bottom) + 84px)}
 #v-guide .sheet-in{display:flex;flex-direction:column;min-height:0;width:100%}
 #nowBody{overflow:auto;min-height:0;flex:0 1 auto}
-#v-guide .ctrls,#v-guide .linkish{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline dotted;text-underline-offset:3px}
+#v-guide .linkish{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline dotted;text-underline-offset:3px}
 .stats{flex:none}
-@media (max-height:720px){.now h2{font-size:24px!important;margin:4px 0!important}#v-guide .sheet{padding-top:14px}}
+/* a story is up: its buttons stay pinned under the title, never scrolled out of sight */
+.tiles{flex:none;display:grid;gap:6px;margin-top:10px}
+.tiles[hidden]{display:none}
+.tiles .row{gap:6px}
+.tile{flex:1 1 0!important;min-height:52px;border:0;border-radius:14px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:color-mix(in srgb,var(--rule) 11%,transparent);color:var(--rule);font:600 12.5px/1.1 var(--ttl);text-decoration:none;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.tile svg{width:22px;height:22px;flex:none}
+.tile[data-vote="-1"] svg{transform:scaleY(-1)}
+.tile[aria-pressed=true],.tile[aria-expanded=true]{background:var(--ox);color:var(--on-ox)}
+.ctrls.on{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.ctrls.on .btn{min-height:66px}
+.ctrls.on .btn.big{grid-column:auto;order:5;flex-direction:column;gap:4px;padding:0;font-size:13px;line-height:1}
+.ctrls.on .btn.big svg{width:28px;height:28px}
+#v-guide.told .rule2{margin:10px 0}
+#v-guide.told .stats{margin-top:4px}
+#v-guide.told .now h2{font-size:clamp(21px,5.8vw,28px);margin:2px 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#v-guide.told .titlerow{align-items:center}
+#v-guide.told .titlerow .star{margin:0 -8px 0 0;width:48px;height:48px}
+#v-guide.told .cats{margin-bottom:4px}
+#v-guide.told .desc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v-guide.reading .now h2{-webkit-line-clamp:none}
+#v-guide.reading .desc{white-space:normal}
+#v-guide.reading .text{max-height:none}
+#v-guide.reading .mapbox{min-height:14dvh}
+#v-guide.reading .sheet{max-height:calc(86dvh + 22px)}
+@media (max-height:720px){#v-guide .sheet{padding-top:14px;padding-bottom:calc(env(safe-area-inset-bottom) + 74px)}#v-guide.told .now h2{font-size:21px;-webkit-line-clamp:2}}
+@media (max-height:680px){#v-guide.told:not(.reading) .desc,#v-guide.told .stats{display:none}#v-guide.told .rule2{margin:8px 0}}
+/* phone on its side: map on the left, panel on the right */
+@media (orientation:landscape) and (max-height:520px){
+ #v-guide{flex-direction:row;padding-bottom:calc(env(safe-area-inset-bottom) + 48px)}
+ #v-guide .mapbox{flex:1 1 44%;min-height:0}
+ #v-guide .sheet,#v-guide.reading .sheet{flex:1 1 56%;margin:0;max-height:none;border-radius:0;padding:12px 14px 8px}
+ #v-guide .sheet-in{height:100%;justify-content:center}
+ #v-guide .stats{display:none}
+ #v-guide.told .ctrls .btn{min-height:54px}
+ #v-guide.told .cats{display:none}
+ #v-guide .tile{min-height:46px}
+ .tabs button{min-height:48px}
+}
 .mapbox{position:relative;flex:1 1 auto;min-height:34vh;min-height:34dvh;background:var(--map);overflow:hidden}
 #map{position:absolute;inset:0;background:var(--map)}
 #map .leaflet-tile-pane{filter:var(--tilef)}
@@ -67,7 +104,7 @@ button{cursor:pointer}
 .tags .tag{font-size:13px;padding:4px 10px;display:flex;align-items:center;gap:6px;border:0}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}
 .dot.on{background:#3d9b4f}.dot.warn{background:var(--red)}
-button.tag{min-height:36px}
+button.tag{min-height:48px;padding:0 16px!important;font-size:15px!important;font-weight:700}
 /* map marks */
 .mk{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1.5px dashed var(--ink);background:color-mix(in srgb,var(--map) 70%,transparent);color:var(--ink);font:700 12px var(--ttl)}
 .mk.dim{opacity:.55;transform:scale(.85)}
@@ -127,10 +164,11 @@ button.tag{min-height:36px}
 .ctrls .btn .lbl{font-size:13px;line-height:1}
 .btn{min-height:52px;border-radius:4px;border:0;background:transparent;color:var(--rule);display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--rule),inset 0 0 0 3px var(--j2),inset 0 0 0 4px color-mix(in srgb,var(--rule) 45%,transparent)}
 .btn svg{width:28px;height:28px}
-.btn:disabled{opacity:.35;cursor:default}
+.btn:disabled{opacity:.5;cursor:default}
 .btn.big{display:flex;gap:8px;align-items:center;justify-content:center;white-space:nowrap;padding:0 10px;background:var(--ox);color:var(--on-ox);font-size:16px;font-weight:700;font-variant:small-caps;letter-spacing:.04em;box-shadow:inset 0 0 0 3px var(--ox),inset 0 0 0 4px #d2a94e,0 2px 0 rgba(0,0,0,.3)}
 .btn.big svg{width:22px;height:22px}
-.stats{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.stats .linkish{min-height:40px}
+.stats{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;margin-top:12px;color:var(--mute);font-size:13px}
 .titlerow{display:flex;align-items:flex-start;gap:10px;justify-content:space-between}
 .star{flex:none;width:56px;height:56px;border:0;background:none;display:grid;place-items:center;color:var(--rule);padding:0}
 .star svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
@@ -232,21 +270,23 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .pclist svg{display:block;width:100%;height:auto}
 .pclist span{font-size:14px;color:var(--mute);text-align:center}
 .pclist .empty{grid-column:1/-1;color:var(--mute)}
-.slides{position:absolute;inset:0;z-index:450;background:var(--map);opacity:0;visibility:hidden;transition:opacity .8s ease,visibility 0s linear .8s;cursor:pointer}
+.slides{position:absolute;inset:0;z-index:450;opacity:0;visibility:hidden;transition:opacity .8s ease,visibility 0s linear .8s;cursor:pointer}
 .slides.on{opacity:1;visibility:visible;transition:opacity .8s ease,visibility 0s}
 .slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.6s ease;transform:scale(1.04)}
 .slides img.show{opacity:1;animation:kb 9s ease-out both}
 @keyframes kb{from{transform:scale(1.04)}to{transform:scale(1.12)}}
 .slides .pics{position:absolute;inset:0}
 .slides.slide img{transition:none;opacity:0;animation:none;width:130%;max-width:none;inset:0 auto auto 0;transform:none}
-.slides.slide img.was{opacity:1;z-index:0}
+.slides img.show{z-index:1}
+.slides img.was{opacity:1;transition:none}
+.slides.slide img.was{opacity:1;z-index:0;left:-21.9%}
 .slides.slide img.show{opacity:1;z-index:1;animation:slin .42s cubic-bezier(.2,.8,.2,1) both,pan 9s linear .42s both}
 @keyframes slin{from{transform:translateX(-100%)}to{transform:none}}
 @keyframes pan{from{left:0}to{left:-30%}}
 /* nothing to read while photos show: logo, Follow me and credits step aside */
 .slides.on ~ .overlay{visibility:hidden}
 .creds{font-size:13px;color:var(--mute);margin:6px 0 0}
-@media (prefers-reduced-motion:reduce){.slides img.show,.slides.slide img.show{animation:none}}
+@media (prefers-reduced-motion:reduce){.slides img.show,.slides.slide img.show{animation:none}.slides.slide img.was{left:0}}
 .pocket .pk{position:absolute;left:var(--px,10%);top:var(--py,35%);max-width:80vw;transition:left 20s linear,top 20s linear}
 .pocket .pk b{display:block;font:700 26px/1.15 var(--ttl);color:#a8946a}
 .pocket .pk span{font-size:14px}
@@ -354,13 +394,14 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
       <div class="overlay">
         <span class="tag brand">Fieldlog</span>
         <div class="tags">
-          <button class="tag sc" id="recenter" hidden>follow me</button>
+          <button class="tag sc" id="recenter" hidden>Follow me</button>
         </div>
       </div>
     </div>
     <div class="sheet">
       <div class="sheet-in">
         <div class="now" id="nowBody"></div>
+        <div class="tiles" id="nowActs" hidden></div>
         <hr class="rule2">
         <div class="ctrls">
           <button class="btn big" id="startBtn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Start exploring</span></button>
@@ -912,7 +953,7 @@ const SOURCES = [
       const params = {
         generator:'geosearch', ggscoord:`${at.lat}|${at.lon}`, ggsradius:Math.min(10000, radius), ggslimit:50,
         prop:'info|description|coordinates|pageviews|pageimages|categories' + (S.lang==='en' ? '|pageassessments' : ''),
-        piprop:'thumbnail', pithumbsize:400, pilimit:50, colimit:50, pvipdays:30,
+        piprop:'thumbnail', pithumbsize:500, pilimit:50, colimit:50, pvipdays:30,
         clcategories:'Category:Featured articles|Category:Good articles', cllimit:'max'
       };
       if (S.lang==='en') params.palimit = 'max';
@@ -948,7 +989,7 @@ const SOURCES = [
       const j = await api({
         generator:'search', gsrsearch:`haunted OR ghost OR ghosts OR paranormal OR poltergeist nearcoord:${km}km,${at.lat},${at.lon}`,
         gsrlimit:30, gsrnamespace:0,
-        prop:'info|description|coordinates|pageviews|pageimages|categories', piprop:'thumbnail', pithumbsize:400, pilimit:30,
+        prop:'info|description|coordinates|pageviews|pageimages|categories', piprop:'thumbnail', pithumbsize:500, pilimit:30,
         colimit:30, pvipdays:30, cllimit:'max', clshow:'!hidden'
       });
       const out = [];
@@ -1160,7 +1201,7 @@ async function layersNearby(at, radius){
   let chain = new Promise(r => setTimeout(r, 1200)); // let the landmark lookup go first, then one search at a time, so Wikipedia doesn't throttle us
   for (const l of LAYERS) if (l.search && layerOn(l.id) && S.lang === 'en') jobs.push(chain = chain.catch(() => {}).then(() => api({
       generator:'search', gsrsearch:`${l.search} nearcoord:${kmS}km,${at.lat},${at.lon}`, gsrlimit:20, gsrnamespace:0,
-      prop:'info|description|coordinates|pageviews|pageimages', piprop:'thumbnail', pithumbsize:400, pilimit:20, colimit:20, pvipdays:30
+      prop:'info|description|coordinates|pageviews|pageimages', piprop:'thumbnail', pithumbsize:500, pilimit:20, colimit:20, pvipdays:30
     }).then(j => { for (const pg of (j.query && j.query.pages) || []) {
       const c = pg.coordinates && pg.coordinates[0]; if (!c || pg.missing) continue;
       if (!map.has(pg.title)) map.set(pg.title, {key:'en:' + pg.pageid, src:'layer', title:pg.title, desc:pg.description || '', lat:c.lat, lon:c.lon,
@@ -1391,7 +1432,7 @@ async function loadPlacesNear(at, r){
 // photo lists are kept too, and the first few photos warmed into the cache
 async function placeImages(p){
   const k = 'img/' + encodeURIComponent(p.key), saved = await offGet(k);
-  if (saved && saved.length) return saved;
+  if (saved && saved.length) return saved.map(x => ({...x, src:stdPhoto(x.src)})); // lists saved before Dec 2026 ask for a width that's now refused
   const got = await placeImagesLive(p);
   if (got.length) offPut(k, got);
   return got;
@@ -1399,7 +1440,7 @@ async function placeImages(p){
 const warmed = new Set();
 async function warm(url){
   if (!url || warmed.has(url)) return; warmed.add(url);
-  try { const r = await fetch(url, {mode:'cors', credentials:'omit', referrerPolicy:'no-referrer'}); await r.blob(); } catch (e) {}
+  try { const r = await fetch(url, {mode:'cors', credentials:'omit', referrerPolicy:'no-referrer'}); await r.blob(); if (!r.ok) warmed.delete(url); } catch (e) { warmed.delete(url); }
 }
 // Map comes from OpenFreeMap (OpenStreetMap data, free, no key, no usage limits; drawn on the phone by MapLibre).
 // OpenStreetMap's own tile servers block apps that save tiles for offline use, and CARTO now needs an API key.
@@ -1954,11 +1995,14 @@ const BAD_IMG = /(logo|icon|flag|seal|coat[_ ]of[_ ]arms|signature|locator|locat
 // Photos come, in order, from: the place's Wikipedia article, Wikimedia Commons files named after the place,
 // Commons photos taken right next to it, and (if still short) Openverse, which indexes openly licensed photos
 // on Flickr and elsewhere. None of these needs a key.
+// Wikimedia only serves thumbnails in set widths (…500, 960, 1280…) and refuses others with error 429
+const PHOTO_W = 960;
+const stdPhoto = u => String(u).replace(/(upload\.wikimedia\.org\/.*\/)900px-/, `$1${PHOTO_W}px-`);
 const imgKey = u => decodeURIComponent(u.split('?')[0].split('/').pop().replace(/^\d+px-/, '')).toLowerCase();
 const stripTags = t => String(t || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
 async function commonsImages(params, out, cap, keep){
   const u = new URL('https://commons.wikimedia.org/w/api.php');
-  Object.entries({action:'query', format:'json', formatversion:2, origin:'*', prop:'imageinfo', iiprop:'url|mime|size|extmetadata', iiurlwidth:900, iiextmetadatafilter:'Artist|LicenseShortName', ...params}).forEach(([k, v]) => u.searchParams.set(k, v));
+  Object.entries({action:'query', format:'json', formatversion:2, origin:'*', prop:'imageinfo', iiprop:'url|mime|size|extmetadata', iiurlwidth:PHOTO_W, iiextmetadatafilter:'Artist|LicenseShortName', ...params}).forEach(([k, v]) => u.searchParams.set(k, v));
   const j = await (await fetch(u)).json();
   for (const pg of (j.query && j.query.pages) || []) {
     const ii = pg.imageinfo && pg.imageinfo[0];
@@ -1970,9 +2014,11 @@ async function commonsImages(params, out, cap, keep){
     out.push({src, cap: who ? `Photo: ${who}${lic ? ', ' + lic : ''} · ${cap}` : `Photo: ${cap}`});
   }
 }
+// the article's own picture, known before anything is looked up; if there's no large copy, the small one will do
+const leadPhoto = p => ({src:p.thumb.replace(/\/(\d+)px-/, `/${PHOTO_W}px-`), alt:p.thumb, cap:'Photo: Wikipedia'});
 async function placeImagesLive(p){
   const out = [];
-  if (p.thumb) out.push({src:p.thumb.replace(/\/(\d+)px-/, '/900px-'), cap:'Photo: Wikipedia'});
+  if (p.thumb) out.push(leadPhoto(p));
   const name = cleanName(p.title), words = name.toLowerCase().split(/\W+/).filter(w => w.length > 3 && !/^(the|and|park|house|building|street|road|center|centre|church|school|hotel|museum|county|city|historic)$/.test(w));
   const named = pg => words.length ? words.some(w => pg.title.toLowerCase().includes(w)) : true;
   const jobs = [];
@@ -1980,7 +2026,7 @@ async function placeImagesLive(p){
     const lang = /^[a-z-]+:/.test(p.key) && !/^(ev|sh|wd):/.test(p.key) ? p.key.split(':')[0] : S.lang;
     jobs.push((async () => {
       const u = new URL(`https://${lang}.wikipedia.org/w/api.php`);
-      Object.entries({action:'query', format:'json', formatversion:2, origin:'*', generator:'images', titles:p.origTitle || p.title, gimlimit:30, redirects:1, prop:'imageinfo', iiprop:'url|mime|size', iiurlwidth:900}).forEach(([k, v]) => u.searchParams.set(k, v));
+      Object.entries({action:'query', format:'json', formatversion:2, origin:'*', generator:'images', titles:p.origTitle || p.title, gimlimit:30, redirects:1, prop:'imageinfo', iiprop:'url|mime|size', iiurlwidth:PHOTO_W}).forEach(([k, v]) => u.searchParams.set(k, v));
       const j = await (await fetch(u)).json(), got = [];
       for (const pg of (j.query && j.query.pages) || []) {
         const ii = pg.imageinfo && pg.imageinfo[0];
@@ -2011,26 +2057,46 @@ async function placeImagesLive(p){
   }
   return out.slice(0, 14);
 }
-async function slidesFor(p){
+// one picture, handed over only once it's fully loaded and ready to draw (null if it can't be had)
+function loadPhoto(x){
+  const get = src => new Promise((ok, no) => {
+    const im = new Image(); im.alt = ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer';
+    const t = setTimeout(() => { im.onload = im.onerror = null; im.src = ''; no(); }, 20000);
+    im.onload = () => { clearTimeout(t); (im.decode ? im.decode() : Promise.resolve()).then(() => ok(im), () => ok(im)); };
+    im.onerror = () => { clearTimeout(t); no(); };
+    im.src = src;
+  });
+  return get(x.src).catch(() => x.alt && x.alt !== x.src ? get(x.alt) : null).catch(() => null);
+}
+// the map stays up until the first photo is ready, and only photos that are ready take a turn
+async function slidesFor(p, lead){
   const tok = ++slideToken; slidesHidden = false;
   if (S.slides === 'off') return;
-  const imgs = await placeImages(p);
-  if (tok !== slideToken || !speaking || !imgs.length) return;
-  const box = $('slides'), pics = $('slidePics');
-  box.classList.toggle('slide', S.slides !== 'fade');
-  if (current && current.key === p.key) { current.photoCreds = [...new Set(imgs.map(x => x.cap.replace(/^Photo: /, '')))]; if (showText) renderNow(); }
-  pics.innerHTML = '';
-  imgs.forEach(x => { const im = new Image(); im.alt = ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.src = x.src; im.dataset.cap = x.cap; im.onerror = () => im.remove(); pics.appendChild(im); });
-  let i = 0;
+  const box = $('slides'), pics = $('slidePics'), live = () => tok === slideToken && speaking;
+  clearInterval(slideTimer);
+  let i = 0, fresh = true;
   const show = () => {
-    const list = pics.querySelectorAll('img'); if (!list.length) { slidesOff(); return; }
-    const k = i % list.length;
+    const list = pics.querySelectorAll('img'); if (!list.length) return;
+    const k = i++ % list.length;
     list.forEach((x, n) => { x.classList.toggle('was', x.classList.contains('show') && n !== k); x.classList.toggle('show', n === k); });
-    i++;
   };
-  show();
-  if (!slidesHidden) box.classList.add('on');
-  clearInterval(slideTimer); slideTimer = setInterval(show, 7000);
+  const add = im => {
+    if (!im || !live()) return;
+    if (fresh) { pics.innerHTML = ''; box.classList.toggle('slide', S.slides !== 'fade'); }
+    pics.appendChild(im);
+    if (!fresh) return;
+    fresh = false; show();
+    if (!slidesHidden) box.classList.add('on');
+    slideTimer = setInterval(show, 7000);
+  };
+  const first = p.thumb ? (lead || loadPhoto(leadPhoto(p))).then(add) : null;
+  const imgs = await placeImages(p).catch(() => []);
+  if (!live()) return;
+  if (current && current.key === p.key && imgs.length) { current.photoCreds = [...new Set(imgs.map(x => x.cap.replace(/^Photo: /, '')))]; if (showText) renderNow(); }
+  const rest = imgs.filter(x => !p.thumb || imgKey(x.src) !== imgKey(p.thumb));
+  // two at a time, so a weak signal isn't split between a dozen photos
+  const work = async () => { while (rest.length && live()) add(await loadPhoto(rest.shift())); };
+  const a = work(); if (first) await first; await Promise.all([a, work()]);
 }
 function slidesOff(){ slideToken++; clearInterval(slideTimer); $('slides').classList.remove('on'); }
 $('slides').addEventListener('click', () => { slidesHidden = true; $('slides').classList.remove('on'); });
@@ -2081,6 +2147,7 @@ async function play(p, side){
   current = {...p, text:'', url:'', at:Date.now()};
   played.add(keyOf(p)); store.set('played', [...played].slice(-3000));
   renderNow(); renderNext();
+  const firstPhoto = p.thumb && S.slides !== 'off' ? loadPhoto(leadPhoto(p)) : null; // starts loading while the story is fetched
   let story;
   try { story = await fetchStory(p); } catch (e) { story = {text:'', url:''}; }
   if (!current || current.key !== p.key) return;
@@ -2100,7 +2167,7 @@ async function play(p, side){
   saveHistory(current);
   renderNow();
   speak(intro + lead + (lp ? lp + ' ' : '') + current.text, () => { quietUntil = Date.now() + S.gap*1000; current && (current.done = true, current.doneAt = Date.now()); renderNow(); });
-  slidesFor(p);
+  slidesFor(p, firstPhoto);
 }
 function saveHistory(p){
   const old = history.find(h => h.key === keyOf(p));
@@ -7324,7 +7391,9 @@ function stop(){
 /* ---------- rendering ---------- */
 function renderControls(){
   const b = $('startBtn');
-  b.querySelector('span').textContent = running ? 'Stop exploring' : 'Start exploring';
+  b.querySelector('span').textContent = running ? 'Stop' : 'Start exploring';
+  b.setAttribute('aria-label', running ? 'Stop exploring' : 'Start exploring');
+  document.querySelector('.ctrls').classList.toggle('on', running);
   b.querySelector('svg').innerHTML = running ? '<path d="M6 6h12v12H6z"/>' : '<path d="M8 5v14l11-7z"/>';
   $('pauseBtn').disabled = !running;
   $('pauseBtn').setAttribute('aria-label', paused ? 'Resume' : 'Pause');
@@ -7402,7 +7471,7 @@ function linksHtml(p){
 (() => {
   let y0 = null;
   const sheet = document.querySelector('#v-guide .sheet');
-  sheet.addEventListener('touchstart', e => { y0 = e.target.closest('.text, .links, .ctrls, .acts') ? null : e.touches[0].clientY; }, {passive:true});
+  sheet.addEventListener('touchstart', e => { y0 = e.target.closest('.text, .links, .ctrls, .tiles') ? null : e.touches[0].clientY; }, {passive:true});
   sheet.addEventListener('touchend', e => {
     if (y0 == null || !current) return;
     const dy = e.changedTouches[0].clientY - y0; y0 = null;
@@ -7410,6 +7479,27 @@ function linksHtml(p){
     else if (dy > 40 && showText) { showText = false; renderNow(); mapFrame(); }
   }, {passive:true});
 })();
+// the story's own buttons: two rows that are always on screen while there's a story
+const TILE = {
+  text:'<path d="M5 5h14M5 10h14M5 15h14M5 20h8"/>', nav:'<path d="M20 4L3.5 11l7 2.5L13 20.5z"/>',
+  read:'<path d="M12 6.5C10 5 7 4.5 3.5 4.5v14c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2v-14C17 4.5 14 5 12 6.5zM12 6.5v14"/>',
+  yt:'<rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>',
+  flag:'<path d="M5 21V4h13l-3 4.5 3 4.5H5"/>', edit:'<path d="M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z"/>'
+};
+function storyTiles(p){
+  const ic = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TILE[k]}</svg>`;
+  const v = myVotes[p.key] || 0, one = [], two = [];
+  one.push(`<button type="button" class="tile" id="textTog" aria-expanded="${showText}">${ic('text')}${showText ? 'Hide text' : 'Story text'}</button>`);
+  if (p.lat != null) one.push(`<button type="button" class="tile" data-nav="${(+p.lat).toFixed(6)},${(+p.lon).toFixed(6)}" data-name="${esc(p.title || '')}">${ic('nav')}Navigate</button>`);
+  if (p.url) one.push(`<a class="tile" href="${esc(p.url)}" target="_blank" rel="noopener" aria-label="Read the full article">${ic('read')}Article</a>`);
+  if (p.src !== 'shadow') one.push(`<a class="tile" href="https://www.youtube.com/results?search_query=${encodeURIComponent(ytQ(p))}" target="_blank" rel="noopener" aria-label="Search YouTube for ${esc(ytQ(p))}">${ic('yt')}YouTube</a>`);
+  if (COM.api && p.key) two.push(
+    `<button type="button" class="tile" data-vote="1" aria-pressed="${v === 1}" aria-label="Interesting">${THUMB}Like${p.up ? ' ' + p.up : ''}</button>`,
+    `<button type="button" class="tile" data-vote="-1" aria-pressed="${v === -1}" aria-label="Not interesting">${THUMB}Dislike${p.down ? ' ' + p.down : ''}</button>`,
+    `<button type="button" class="tile" data-report="1">${ic('flag')}Report</button>`);
+  if (S.editor === 'on' && p.key) two.push(`<button type="button" class="tile" data-edit="${esc(p.key)}">${ic('edit')}Edit</button>`);
+  return `<div class="row">${one.join('')}</div>${two.length ? `<div class="row">${two.join('')}</div>` : ''}`;
+}
 function renderNow(){
   const el = $('nowBody');
   if (!current) {
@@ -7422,10 +7512,10 @@ function renderNow(){
       <div class="titlerow"><h2>${esc(current.title)}</h2>${history.some(h => h.key === current.key) ? starBtn(current.key, !!(history.find(h => h.key === current.key) || {}).fav, current.title) : ''}</div>
       ${current.desc ? `<div class="desc">${esc(current.desc)}</div>` : ''}
       ${showText ? `<div class="text">${current.text ? esc(current.text) : 'Opening the story…'}</div>${linksHtml(current)}${current.photoCreds && current.photoCreds.length ? `<p class="creds">Photos: ${esc(current.photoCreds.join('; '))}</p>` : ''}` : ''}
-      <div class="acts"><button type="button" class="mini" id="textTog" aria-expanded="${showText}">${showText ? 'Hide story text' : 'Show story text'}</button>${navBtn(current)}${edBtn(current)}</div>${voteHtml(current)}
-      ${current.url ? `<p class="more"><a href="${esc(current.url)}" target="_blank" rel="noopener">Read the full article</a></p>` : ''}
-      ${ytHtml(current)}`;
+      ${showText ? voteHint(current) : ''}`;
   }
+  const acts = $('nowActs'); acts.innerHTML = current ? storyTiles(current) : ''; acts.hidden = !current;
+  $('v-guide').classList.toggle('told', !!current); $('v-guide').classList.toggle('reading', !!current && showText);
   el.hidden = !current; document.querySelector('.rule2').hidden = !current;
   renderControls(); renderPass(); mapUpdate();
 }
@@ -7876,7 +7966,7 @@ function mapUpdate(list){
 }
 function mapRefreshColors(){ if (trailLine) trailLine.setStyle({color:getComputedStyle(document.documentElement).getPropertyValue('--red').trim()}); }
 function mapReset(){ trail = []; if (trailLine) trailLine.setLatLngs([]); follow = true; $('recenter').hidden = true; if (map && pos) map.setView([pos.lat, pos.lon], IDLE_ZOOM[activeMode()] || 15); }
-$('nowBody').addEventListener('click', e => { if (e.target.closest('#textTog')) { showText = !showText; renderNow(); mapFrame(); } });
+$('nowActs').addEventListener('click', e => { if (e.target.closest('#textTog')) { showText = !showText; renderNow(); mapFrame(); } });
 $('nearChip').addEventListener('click', () => { const names = {wp:'Landmarks', ghost:'Paranormal', shadow:'Shadowlands', events:'Events', layer:'Other interests'}; const parts = Object.entries(srcStatus).map(([k, v]) => `${names[k] || k}: ${v}`); toast(parts.length ? parts.join(' · ') : (fetching ? 'Still looking…' : 'No lookups yet'), 9000); });
 $('recenter').addEventListener('click', () => { follow = true; $('recenter').hidden = true; mapFrame(); });
 const INTERESTS = [
@@ -7927,6 +8017,7 @@ $('replayBtn').addEventListener('click', () => {
   if (!current || !current.text) return;
   paused = false;
   speak(`${sayName(current.title)}. ${current.text}`, () => { quietUntil = Date.now() + S.gap*1000; });
+  slidesFor(current);
   renderControls();
 });
 document.querySelector('.tabs').addEventListener('click', e => {
@@ -8652,10 +8743,9 @@ async function comMine(){
   } catch (e) {}
 }
 const THUMB = '<svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22"><path fill="currentColor" d="M2 21h4V9H2v12zm20-11c0-1.1-.9-2-2-2h-6.3l1-4.6v-.3c0-.4-.2-.8-.4-1.1L13.2 1 6.6 7.6C6.2 8 6 8.5 6 9v10c0 1.1.9 2 2 2h9c.8 0 1.5-.5 1.8-1.2l3-7.1c.1-.2.2-.5.2-.7v-2z"/></svg>';
-function voteHtml(p){
+function voteHint(p){
   if (!COM.api || !p || !p.key) return '';
-  const v = myVotes[p.key] || 0;
-  return `<div class="votes"><button type="button" class="mini" data-vote="1" aria-pressed="${v === 1}" aria-label="Interesting">${THUMB}<span>${p.up || ''}</span></button><button type="button" class="mini down" data-vote="-1" aria-pressed="${v === -1}" aria-label="Not interesting">${THUMB}<span>${p.down || ''}</span></button><button type="button" class="mini" data-report="1">Report</button></div>${store.get('votedOnce', false) ? '' : '<p class="hint">Votes are shared, not a personal algorithm: together they lift the most interesting places for every listener.</p>'}${p.src === 'com' ? `<p class="hint">${p.pending ? 'Your story. Others hear it once it\'s approved.' : 'Shared by a listener.'}</p>` : ''}`;
+  return `${store.get('votedOnce', false) ? '' : '<p class="hint">Votes are shared, not a personal algorithm: together they lift the most interesting places for every listener.</p>'}${p.src === 'com' ? `<p class="hint">${p.pending ? 'Your story. Others hear it once it\'s approved.' : 'Shared by a listener.'}</p>` : ''}`;
 }
 async function comVote(v){
   const p = current; if (!p) return;
@@ -8754,7 +8844,7 @@ function hereNow(then){
     {enableHighAccuracy:true, timeout:20000, maximumAge:30000});
 }
 $('shareHere').addEventListener('click', () => hereNow(at => shOpen(at)));
-$('nowBody').addEventListener('click', e => { const v = e.target.closest('[data-vote]'); if (v) { comVote(+v.dataset.vote); return; } if (e.target.closest('[data-report]')) comReport(); });
+$('nowActs').addEventListener('click', e => { const v = e.target.closest('[data-vote]'); if (v) { comVote(+v.dataset.vote); return; } if (e.target.closest('[data-report]')) comReport(); });
 
 /* ---------- boot ---------- */
 edLoad(); comLoad();
