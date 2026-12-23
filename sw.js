@@ -1,10 +1,10 @@
 // Fieldlog service worker: keeps the app, its map tiles, photos and Wikipedia answers available offline.
 // App files: network first (updates arrive as soon as you're online), cache after a short wait on a weak signal.
 // Map tiles and photos: cache first. Wikipedia / Wikidata / Commons answers: network first, cache when there's no signal.
-const SHELL = 'roadlore-shell-v6';
+const SHELL = 'roadlore-shell-v7';
 const TILES = 'roadlore-tiles-ofm', IMGS = 'roadlore-img', API = 'roadlore-api', VOICEJS = 'roadlore-voicejs';
 const LIMITS = {[TILES]:2500, [IMGS]:900, [API]:1500, [VOICEJS]:50};
-const FILES = ['./', './index.html', './manifest.webmanifest', './vendor/leaflet/leaflet.js', './vendor/leaflet/leaflet.css', './vendor/maplibre/maplibre-gl.js', './vendor/maplibre/maplibre-gl.css', './vendor/maplibre/leaflet-maplibre-gl.js', './icons/icon-192.png', './sounds/stamp-ink.mp3', './sounds/stamp-firmink.mp3', './sounds/stamp-wet.mp3', './sounds/stamp-page.mp3', './sounds/stamp-paper.mp3', './sounds/stamp-thud.mp3', './sounds/stamp-book.mp3'];
+const FILES = ['./', './index.html', './manifest.webmanifest', './vendor/leaflet/leaflet.js', './vendor/leaflet/leaflet.css', './vendor/maplibre/maplibre-gl.js', './vendor/maplibre/maplibre-gl.css', './vendor/maplibre/leaflet-maplibre-gl.js', './vendor/regions/regions.json', './icons/icon-192.png', './sounds/stamp-ink.mp3', './sounds/stamp-firmink.mp3', './sounds/stamp-wet.mp3', './sounds/stamp-page.mp3', './sounds/stamp-paper.mp3', './sounds/stamp-thud.mp3', './sounds/stamp-book.mp3'];
 
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).catch(() => {})); });
 self.addEventListener('activate', e => {
