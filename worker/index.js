@@ -1,7 +1,10 @@
-// Fieldlog community backend: listener-submitted stories (held for the owner's approval), votes and reports.
-// Cloudflare Worker + D1. The owner signs in with the same GitHub token the app's editor uses.
+// Fieldlog community backend: listener-submitted stories and photos (held for the owner's approval), votes and reports.
+// Cloudflare Worker + D1, with the photo files in R2. The owner signs in with the same GitHub token the app's editor uses.
 const KINDS = ['landmark', 'history', 'haunted', 'other'];
-const LIMITS = {submit:[5, 3600], vote:[300, 3600], report:[20, 3600]};
+const LIMITS = {submit:[5, 3600], vote:[300, 3600], report:[20, 3600], photo:[10, 3600]};
+// photo limits; the total stays well inside R2's free 10 GB
+const PHOTO_MAX = 2500000, PHOTO_TOTAL = 6e9, PHOTO_WAITING = 500;
+const OWNER_ONLY = ['/queue', '/moderate', '/ban', '/photo-file', '/photo-moderate'];
 const now = () => Date.now();
 const json = (data, status = 200, h = {}) => new Response(JSON.stringify(data), {status, headers:{'content-type':'application/json', ...h}});
 
@@ -10,6 +13,34 @@ const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u
 const noLinks = s => s.replace(/\b(?:https?:\/\/|www\.)\S+/gi, '').replace(/[ \t]{2,}/g, ' ').trim();
 const goodDevice = d => typeof d === 'string' && /^[a-z0-9-]{16,64}$/i.test(d);
 function goodUrl(u){ u = clean(u, 400); if (!u) return ''; try { const x = new URL(/^https?:\/\//i.test(u) ? u : 'https://' + u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch (e) { return ''; } }
+
+// Checks that the bytes are a JPEG and returns a copy without its metadata (EXIF, which can hold the GPS spot
+// where it was taken, XMP, comments), plus its size in pixels. Null if it isn't a JPEG we can read.
+function cleanJpeg(b){
+  if (b.length < 4 || b[0] !== 0xff || b[1] !== 0xd8) return null;
+  const parts = [b.subarray(0, 2)]; let i = 2, w = 0, h = 0;
+  while (i + 4 <= b.length) {
+    if (b[i] !== 0xff) return null;
+    const m = b[i + 1];
+    if (m === 0xff) { i++; continue; } // padding
+    const len = b[i + 2] << 8 | b[i + 3], end = i + 2 + len;
+    if (len < 2 || end > b.length) return null;
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) { h = b[i + 5] << 8 | b[i + 6]; w = b[i + 7] << 8 | b[i + 8]; }
+    // keep everything but APPn and comments; of the APPn, colour profiles (2) and Adobe's colour flag (14) matter
+    if (!(m >= 0xe0 && m <= 0xef || m === 0xfe) || m === 0xe0 || m === 0xee || m === 0xe2 && String.fromCharCode(...b.subarray(i + 4, i + 15)) === 'ICC_PROFILE') parts.push(b.subarray(i, end));
+    i = end;
+    if (m === 0xda) { // picture data, up to the end marker
+      let e = b.length - 2; while (e >= i && !(b[e] === 0xff && b[e + 1] === 0xd9)) e--;
+      if (e < i || !w || !h) return null;
+      parts.push(b.subarray(i, e + 2));
+      const out = new Uint8Array(parts.reduce((n, x) => n + x.length, 0)); let at = 0;
+      for (const x of parts) { out.set(x, at); at += x.length; }
+      return {bytes:out, w, h};
+    }
+  }
+  return null;
+}
+const photoFile = id => `photos/${id}.jpg`;
 
 async function limited(env, kind, who){
   const [max, win] = LIMITS[kind], b = kind + ':' + who, t = now();
@@ -39,7 +70,10 @@ const pub = s => ({id:s.id, kind:s.kind, title:s.title, text:s.text, url:s.url |
 async function handle(req, env){
   const u = new URL(req.url), path = u.pathname.replace(/\/+$/, '') || '/';
   const ip = await sha((req.headers.get('cf-connecting-ip') || '') + 'fieldlog');
-  const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
+  const upload = path === '/photo' && req.method === 'POST';
+  if (upload && !(+req.headers.get('content-length') <= PHOTO_MAX + 20000)) return json({error:'That photo is too big.'}, 413);
+  const form = upload ? await req.formData().catch(() => null) : null;
+  const body = form ? Object.fromEntries(form) : req.method === 'POST' && !upload ? await req.json().catch(() => ({})) : {};
   const dev = body.device || u.searchParams.get('device');
 
   if (path === '/near' && req.method === 'GET') {
@@ -51,15 +85,24 @@ async function handle(req, env){
     return json({stories:results.map(s => ({...pub(s), up:s.up || 0, down:s.down || 0}))}, 200, {'cache-control':'public, max-age=120'});
   }
   if (path === '/tallies' && req.method === 'POST') {
-    const keys = (Array.isArray(body.keys) ? body.keys : []).filter(k => typeof k === 'string' && k.length < 200).slice(0, 100);
-    if (!keys.length) return json({tallies:{}, mine:{}});
+    const keys = (Array.isArray(body.keys) ? body.keys : []).filter(k => typeof k === 'string' && k.length < 200).slice(0, 99); // D1 takes 100 values per query, and one is the device
+    if (!keys.length) return json({tallies:{}, mine:{}, photos:{}});
     const q = keys.map(() => '?').join(',');
     const {results} = await env.DB.prepare(`SELECT key, up, down FROM tallies WHERE key IN (${q})`).bind(...keys).all();
     const mine = {};
     if (goodDevice(dev)) { const m = await env.DB.prepare(`SELECT key, v FROM votes WHERE device = ? AND key IN (${q})`).bind(dev, ...keys).all(); for (const x of m.results) mine[x.key] = x.v; }
-    return json({tallies:Object.fromEntries(results.map(x => [x.key, {up:x.up, down:x.down}])), mine});
+    const photos = {}, ph = await env.DB.prepare(`SELECT id, key, credit FROM photos WHERE status = 'approved' AND key IN (${q}) ORDER BY created DESC LIMIT 400`).bind(...keys).all();
+    for (const x of ph.results) (photos[x.key] ||= []).push({id:x.id, credit:x.credit || ''});
+    return json({tallies:Object.fromEntries(results.map(x => [x.key, {up:x.up, down:x.down}])), mine, photos});
   }
-  if (!['/queue', '/moderate', '/ban'].includes(path) && req.method === 'POST' && !goodDevice(dev)) return json({error:'device'}, 400);
+  const shot = path.match(/^\/photo\/([a-f0-9]{16})\.jpg$/);
+  if (shot && req.method === 'GET') {
+    const ok = await env.DB.prepare("SELECT 1 FROM photos WHERE id = ? AND status = 'approved'").bind(shot[1]).first();
+    const f = ok && await env.PHOTOS.get(photoFile(shot[1]));
+    if (!f) return json({error:'not found'}, 404);
+    return new Response(f.body, {headers:{'content-type':'image/jpeg', 'cache-control':'public, max-age=86400', 'x-content-type-options':'nosniff'}});
+  }
+  if (!OWNER_ONLY.includes(path) && req.method === 'POST' && !goodDevice(dev)) return json({error:'device'}, 400);
   if (goodDevice(dev) && await env.DB.prepare('SELECT 1 FROM banned WHERE device = ?').bind(dev).first()) return json({ok:true}); // silently ignored
 
   if (path === '/submit' && req.method === 'POST') {
@@ -75,10 +118,32 @@ async function handle(req, env){
       .bind(id, kind, title, text, url || null, kind === 'history' && year > -5000 && year < 2100 ? year : null, lat, lon, 'pending', dev, ip, now()).run();
     return json({ok:true, id});
   }
+  if (upload) {
+    if (await limited(env, 'photo', dev) || await limited(env, 'photo', ip)) return json({error:'Too many photos for now. Try again in an hour.'}, 429);
+    const key = clean(body.key, 200), title = clean(body.title, 200), credit = noLinks(clean(body.credit, 40)), lat = parseFloat(body.lat), lon = parseFloat(body.lon);
+    if (!key || !title) return json({error:'Which place is this?'}, 400);
+    if (body.agree !== '1') return json({error:'Please confirm that you took the photo.'}, 400);
+    const raw = body.photo && body.photo.arrayBuffer ? new Uint8Array(await body.photo.arrayBuffer()) : null;
+    if (raw && raw.length > PHOTO_MAX) return json({error:'That photo is too big.'}, 413);
+    const pic = raw && cleanJpeg(raw);
+    if (!pic) return json({error:'That photo couldn\'t be read.'}, 400);
+    if (Math.max(pic.w, pic.h) < 500 || Math.min(pic.w, pic.h) < 300) return json({error:'That photo is too small to fill the screen.'}, 400);
+    const t = await env.DB.prepare("SELECT COALESCE(SUM(bytes), 0) AS total, COALESCE(SUM(status = 'pending'), 0) AS waiting FROM photos WHERE status != 'rejected'").first();
+    if (t.waiting >= PHOTO_WAITING || t.total + pic.bytes.length > PHOTO_TOTAL) return json({error:'No room for more photos right now. Try again another day.'}, 503);
+    const id = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+    await env.PHOTOS.put(photoFile(id), pic.bytes, {httpMetadata:{contentType:'image/jpeg'}});
+    try {
+      await env.DB.prepare("INSERT INTO photos (id, key, title, credit, lat, lon, w, h, bytes, status, device, ip, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)")
+        .bind(id, key, title, credit || null, isFinite(lat) ? lat : null, isFinite(lon) ? lon : null, pic.w, pic.h, pic.bytes.length, dev, ip, now()).run();
+    } catch (e) { await env.PHOTOS.delete(photoFile(id)); throw e; }
+    return json({ok:true, id});
+  }
   if (path === '/mine' && req.method === 'GET') {
     if (!goodDevice(dev)) return json({error:'device'}, 400);
     const {results} = await env.DB.prepare('SELECT * FROM subs WHERE device = ? ORDER BY created DESC LIMIT 100').bind(dev).all();
-    return json({stories:results.map(s => ({...pub(s), status:s.status === 'rejected' ? 'not approved' : s.status}))});
+    const ph = await env.DB.prepare('SELECT id, title, status FROM photos WHERE device = ? ORDER BY created DESC LIMIT 100').bind(dev).all();
+    const said = s => s.status === 'rejected' ? 'not approved' : s.status;
+    return json({stories:results.map(s => ({...pub(s), status:said(s)})), photos:ph.results.map(s => ({id:s.id, title:s.title, status:said(s)}))});
   }
   if (path === '/vote' && req.method === 'POST') {
     const key = clean(body.key, 200), v = [1, -1, 0].includes(body.v) ? body.v : null;
@@ -108,12 +173,30 @@ async function handle(req, env){
     return json({ok:true});
   }
   // ---- owner only ----
-  if (['/queue', '/moderate', '/ban'].includes(path)) {
+  if (OWNER_ONLY.includes(path)) {
     if (!await isOwner(req, env)) return json({error:'Only the owner can do that.'}, 403);
     if (path === '/queue') {
       const {results} = await env.DB.prepare("SELECT s.*, t.up, t.down, t.reports FROM subs s LEFT JOIN tallies t ON t.key = 'sub:' || s.id WHERE s.status = 'pending' ORDER BY s.flagged DESC, s.created LIMIT 100").all();
       const rep = await env.DB.prepare("SELECT t.key, t.reports, t.up, t.down, (SELECT group_concat(why, ' | ') FROM reports r WHERE r.key = t.key) AS why FROM tallies t WHERE t.reports > 0 AND t.key NOT LIKE 'sub:%' ORDER BY t.reports DESC LIMIT 50").all();
-      return json({pending:results.map(s => ({...pub(s), created:s.created, flagged:!!s.flagged, up:s.up || 0, down:s.down || 0, reports:s.reports || 0, device:s.device})), reported:rep.results});
+      const cols = 'id, key, title, credit, lat, lon, w, h, status, device, created';
+      const ph = await env.DB.prepare(`SELECT * FROM (SELECT ${cols} FROM photos WHERE status = 'pending' ORDER BY created LIMIT 60) UNION ALL SELECT * FROM (SELECT ${cols} FROM photos WHERE status = 'approved' ORDER BY reviewed DESC LIMIT 60)`).all();
+      return json({pending:results.map(s => ({...pub(s), created:s.created, flagged:!!s.flagged, up:s.up || 0, down:s.down || 0, reports:s.reports || 0, device:s.device})), reported:rep.results,
+        photos:ph.results.filter(x => x.status === 'pending'), shown:ph.results.filter(x => x.status === 'approved')});
+    }
+    if (path === '/photo-file') { // the owner looks at a photo before it's approved
+      const f = await env.PHOTOS.get(photoFile(clean(u.searchParams.get('id'), 40)));
+      if (!f) return json({error:'not found'}, 404);
+      return new Response(f.body, {headers:{'content-type':'image/jpeg', 'cache-control':'no-store', 'x-content-type-options':'nosniff'}});
+    }
+    if (path === '/photo-moderate') {
+      const id = clean(body.id, 40), act = body.action;
+      if (!await env.DB.prepare('SELECT 1 FROM photos WHERE id = ?').bind(id).first()) return json({error:'not found'}, 404);
+      if (act === 'approve') await env.DB.prepare("UPDATE photos SET status = 'approved', reviewed = ?, credit = CASE WHEN ? THEN NULL ELSE credit END WHERE id = ? AND status = 'pending'").bind(now(), body.noName === true ? 1 : 0, id).run();
+      else if (act === 'reject') { // also takes down one approved earlier; the file itself is deleted
+        await env.DB.prepare("UPDATE photos SET status = 'rejected', reviewed = ? WHERE id = ?").bind(now(), id).run();
+        await env.PHOTOS.delete(photoFile(id));
+      } else return json({error:'action'}, 400);
+      return json({ok:true});
     }
     if (path === '/moderate') {
       const id = clean(body.id, 40), act = body.action;
@@ -133,6 +216,8 @@ async function handle(req, env){
       if (!goodDevice(body.target)) return json({error:'device'}, 400);
       await env.DB.prepare('INSERT OR IGNORE INTO banned (device, created) VALUES (?, ?)').bind(body.target, now()).run();
       await env.DB.prepare("UPDATE subs SET status = 'rejected' WHERE device = ? AND status = 'pending'").bind(body.target).run();
+      const {results} = await env.DB.prepare("UPDATE photos SET status = 'rejected', reviewed = ? WHERE device = ? AND status = 'pending' RETURNING id").bind(now(), body.target).all();
+      if (results.length) await env.PHOTOS.delete(results.map(x => photoFile(x.id)));
       return json({ok:true});
     }
   }

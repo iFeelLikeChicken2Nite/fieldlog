@@ -340,6 +340,8 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .chk{display:flex;gap:10px;align-items:flex-start;font-size:15px}.chk input{width:22px;height:22px;flex:none;margin-top:2px}
 .rv{padding:12px 0;border-bottom:1px solid color-mix(in srgb,var(--rule) 30%,transparent);list-style:none}.rv .t{font:700 17px/1.3 var(--ttl)}.rv .s{color:var(--mute);font-size:14px}.rv p{margin:6px 0;white-space:pre-wrap}.rv .row{flex-wrap:wrap}.rv .row .mini{flex:1 1 auto}
 #rvList{padding:0;margin:0}#rvList li{list-style:none}
+.phpick{display:grid;place-items:center;width:100%;min-height:150px;padding:0;overflow:hidden;border:2px dashed color-mix(in srgb,var(--rule) 60%,transparent);border-radius:14px;background:var(--field);color:var(--ink);font:700 17px/1.3 var(--ttl)}.phpick img{display:block;width:100%;max-height:38vh;object-fit:contain}
+.rv .rvpic{display:block;width:100%;min-height:120px;max-height:52vh;object-fit:contain;margin:8px 0;border-radius:10px;background:color-mix(in srgb,var(--rule) 12%,transparent)}.rv .rvpic.small{min-height:80px;max-height:22vh}
 .listening .askq::after{content:' …';animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:0}}
 :root[data-style=lantern]{--old:'Nunito',system-ui,sans-serif;--map:#dfe1fb;--j:#f4f3ff;--j2:#ffffff;--rule:#5b3df5;--ink:#1b1640;--mute:#5a5680;--ox:#5b3df5;--on-ox:#ffffff;--red:#e0457b;--field:#ffffff;--shadow:rgba(40,30,120,.16);--glow:rgba(91,61,245,.35);
@@ -564,6 +566,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
         <button class="mini wide" id="shareHere">Share a story where I am</button>
         <span class="hint">Know a landmark, a bit of local history or a haunting that Fieldlog doesn't tell? Share it here, or long-press any spot on the map. Each story is reviewed before other travellers hear it.</span>
         <span class="hint">Thumbs up and down work on every story, Wikipedia ones included. Votes are shared, not a personal algorithm: together they lift the most interesting places for every listener. Report flags a story for review.</span>
+        <span class="hint">Have a good photo of a place? Tap Photo while its story plays, or open its stamp in your Passport later. Photos are reviewed too.</span>
         <ul class="list" id="mySubs"></ul>
       </div>
       <div class="field" style="margin-top:14px">
@@ -671,7 +674,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
         <div class="row"><button class="mini" id="edPublish">Publish now</button><button class="mini" id="edCopy">Copy my edits</button></div>
         <span class="hint" id="edStatus"></span>
         <div id="edWiki" hidden style="margin-top:12px"><span class="lab">Changed on Wikipedia since you edited</span><ul id="edWikiList" style="padding:0;margin:0"></ul></div>
-        <button class="mini wide" id="rvOpen" hidden style="margin-top:12px">Review shared stories</button>
+        <button class="mini wide" id="rvOpen" hidden style="margin-top:12px">Review stories and photos</button>
       </div>
     </section>
 
@@ -735,9 +738,21 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
     <div class="askbtns" style="grid-template-columns:1fr 1fr"><button class="btn" id="shSend" type="button">Share</button><button class="btn" id="shCancel" type="button">Cancel</button></div>
   </div>
 </div>
+<div class="ask" id="phSheet" hidden role="dialog" aria-modal="true" aria-labelledby="phTitle">
+  <div class="askbox frame edbox">
+    <h3 id="phTitle">Add a photo</h3>
+    <p class="asksub" id="phSub"></p>
+    <input type="file" id="phFile" accept="image/*" hidden>
+    <button type="button" class="phpick" id="phPick"><span id="phEmpty">Take or choose a photo</span><img id="phPrev" alt="The photo you chose" hidden></button>
+    <div class="field"><label class="lab" for="phCredit">Name to show with it (optional)</label><input type="text" id="phCredit" maxlength="40" autocomplete="off" placeholder="Leave empty to stay anonymous"></div>
+    <label class="chk field"><input type="checkbox" id="phAgree"><span>I took this photo, and it may be shown to other travellers under CC BY-SA, like Wikipedia's.</span></label>
+    <p class="hint">Please leave out people's faces, number plates and private homes. The location saved inside the photo is removed before it's sent.</p>
+    <div class="askbtns" style="grid-template-columns:1fr 1fr"><button class="btn" id="phSend" type="button">Send</button><button class="btn" id="phCancel" type="button">Cancel</button></div>
+  </div>
+</div>
 <div class="ask" id="rvSheet" hidden role="dialog" aria-modal="true" aria-labelledby="rvTitle">
   <div class="askbox frame edbox">
-    <h3 id="rvTitle">Shared stories to review</h3>
+    <h3 id="rvTitle">Shared by listeners</h3>
     <ul id="rvList"></ul>
     <div class="askbtns" style="grid-template-columns:1fr;margin-top:12px"><button class="btn" id="rvClose" type="button">Done</button></div>
   </div>
@@ -1471,6 +1486,12 @@ async function loadPlacesNear(at, r){
 }
 // photo lists are kept too, and the first few photos warmed into the cache
 async function placeImages(p){
+  const [found, shared] = await Promise.all([placeImagesFound(p).catch(() => []), comPhotos(p).catch(() => [])]);
+  // listeners' approved photos come right after the article's own picture
+  const n = p.thumb && found.length ? 1 : 0;
+  return [...found.slice(0, n), ...shared.slice(0, 6), ...found.slice(n)];
+}
+async function placeImagesFound(p){
   const k = 'img2/' + encodeURIComponent(p.key), saved = await offGet(k); // 'img/' lists were made before photos had to match the subject
   if (saved && saved.length) return saved;
   const got = await placeImagesLive(p);
@@ -7821,6 +7842,7 @@ const TILE = {
   text:'<path d="M5 5h14M5 10h14M5 15h14M5 20h8"/>', nav:'<path d="M20 4L3.5 11l7 2.5L13 20.5z"/>',
   read:'<path d="M12 6.5C10 5 7 4.5 3.5 4.5v14c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2v-14C17 4.5 14 5 12 6.5zM12 6.5v14"/>',
   yt:'<rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>',
+  photo:'<path d="M4 7.5h3.5L9 5h6l1.5 2.5H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>',
   flag:'<path d="M5 21V4h13l-3 4.5 3 4.5H5"/>', edit:'<path d="M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z"/>'
 };
 function storyTiles(p){
@@ -7833,7 +7855,8 @@ function storyTiles(p){
   if (COM.api && p.key) two.push(
     `<button type="button" class="tile" data-vote="1" aria-pressed="${v === 1}" aria-label="Interesting">${THUMB}Like${p.up ? ' ' + p.up : ''}</button>`,
     `<button type="button" class="tile" data-vote="-1" aria-pressed="${v === -1}" aria-label="Not interesting">${THUMB}Dislike${p.down ? ' ' + p.down : ''}</button>`,
-    `<button type="button" class="tile" data-report="1">${ic('flag')}Report</button>`);
+    `<button type="button" class="tile" data-report="1">${ic('flag')}Report</button>`,
+    `<button type="button" class="tile" data-photo="${esc(p.key)}" aria-label="Add a photo of ${esc(p.title || 'this place')}">${ic('photo')}Photo</button>`);
   if (S.editor === 'on' && p.key) two.push(`<button type="button" class="tile" data-edit="${esc(p.key)}">${ic('edit')}Edit</button>`);
   return `<div class="row">${one.join('')}</div>${two.length ? `<div class="row">${two.join('')}</div>` : ''}`;
 }
@@ -8209,7 +8232,7 @@ function inkStamp(h, i){
 function stampDetail(h){
   const fmt = new Intl.DateTimeFormat(undefined, {month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit'});
   return `<li class="sdetail"><div class="t">${esc(h.title)}</div><div class="s">Collected ${esc(fmt.format(new Date(h.at)))}${h.desc ? ' · ' + esc(h.desc) : ''}</div>
-  <div class="rr">${badge(h.cls, h.haunted, h.event)}${starBtn(h.key, !!h.fav, h.title)}${h.url ? `<a class="mini" href="${esc(h.url)}" target="_blank" rel="noopener">Read the article</a>` : ''}${navBtn(h)}</div></li>`;
+  <div class="rr">${badge(h.cls, h.haunted, h.event)}${starBtn(h.key, !!h.fav, h.title)}${h.url ? `<a class="mini" href="${esc(h.url)}" target="_blank" rel="noopener">Read the article</a>` : ''}${navBtn(h)}${phBtn(h)}</div></li>`;
 }
 function renderHistory(){
   $('histCount').textContent = history.length ? `${history.length} stamped` : '';
@@ -8291,7 +8314,7 @@ function mapUpdate(list){
     const st = stampOf(p);
     const html = `<div class="mk${p.inRange ? '' : ' dim'}" title="${esc(p.title)}">${esc(st.t)}</div>`;
     let m = placeMks.get(p.key);
-    if (!m) { m = L.marker([p.lat, p.lon], {icon:L.divIcon({className:'', html, iconSize:[26,26]})}).addTo(map); m.bindPopup(() => { const c = candidates.get(p.key) || p; return `<div class="mkpop"><b>${esc(sayName(c.title))}</b><div class="s">${c.d != null ? esc(fmtDist(c.d)) : ''}${c.desc ? ' · ' + esc(c.desc) : ''}</div>${navBtn(c)}${edBtn(c)}</div>`; }, {closeButton:false, autoPanPadding:[40, 60]}); placeMks.set(p.key, m); }
+    if (!m) { m = L.marker([p.lat, p.lon], {icon:L.divIcon({className:'', html, iconSize:[26,26]})}).addTo(map); m.bindPopup(() => { const c = candidates.get(p.key) || p; return `<div class="mkpop"><b>${esc(sayName(c.title))}</b><div class="s">${c.d != null ? esc(fmtDist(c.d)) : ''}${c.desc ? ' · ' + esc(c.desc) : ''}</div>${navBtn(c)}${phBtn(c)}${edBtn(c)}</div>`; }, {closeButton:false, autoPanPadding:[40, 60]}); placeMks.set(p.key, m); }
     else m.setIcon(L.divIcon({className:'', html, iconSize:[26,26]}));
   }
   for (const [k, m] of placeMks) if (!keep.has(k)) { map.removeLayer(m); placeMks.delete(k); }
@@ -9033,8 +9056,8 @@ $('edCopy').addEventListener('click', async () => {
 /* ---------- community: stories shared by listeners, votes and reports ----------
    The backend (worker/ in the repo, a Cloudflare Worker) lives at the address in community.json.
    A shared story is heard by others only after the owner approves it; the sharer hears it right away. */
-const COM = {api:'', device:store.get('device', '') || (() => { const d = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).replace(/[^a-z0-9-]/gi, ''); store.set('device', d); return d; })(), tallied:new Map(), queue:null};
-let mySubs = store.get('mySubs', []), myVotes = store.get('myVotes', {}), shTarget = null, shKindV = 'landmark';
+const COM = {api:'', device:store.get('device', '') || (() => { const d = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).replace(/[^a-z0-9-]/gi, ''); store.set('device', d); return d; })(), tallied:new Map(), photos:new Map(), queue:null};
+let mySubs = store.get('mySubs', []), myPhotos = store.get('myPhotos', []), myVotes = store.get('myVotes', {}), shTarget = null, shKindV = 'landmark';
 function voteMult(p){ const up = p.up || 0, down = p.down || 0; if (!(up + down)) return 1; return Math.max(0.4, Math.min(1.6, 1 + 0.6 * (up - down) / (up + down + 4))); }
 async function comCall(path, body, auth){
   if (!COM.api) throw new Error('not set up');
@@ -9047,7 +9070,7 @@ async function comCall(path, body, auth){
 async function comLoad(){
   try { const r = await fetch('community.json', {cache:'no-cache'}); if (r.ok) { const j = await r.json(); COM.api = j.api || ''; } } catch (e) {}
   renderSources(); comRenderSettings();
-  if (COM.api) comMine();
+  if (COM.api) { comMine(); comWaiting(); }
 }
 function comPlace(s, pending){
   return {key:'sub:' + s.id, src:'com', kind:s.kind || 'other', title:s.title, desc:'', lat:+s.lat, lon:+s.lon, length:0, views:0, assess:[], thumb:'', text:s.text, url:s.url || '',
@@ -9062,21 +9085,116 @@ async function comNearby(at, radius){
 // votes for the places around you, fetched in batches and remembered for 10 minutes
 async function comTallies(){
   if (!COM.api) return;
-  const keys = [...candidates.keys()].filter(k => !(COM.tallied.get(k) > Date.now() - 600000)).slice(0, 100);
+  const keys = [...candidates.keys()].filter(k => !(COM.tallied.get(k) > Date.now() - 600000)).slice(0, 99);
   if (!keys.length) return;
   keys.forEach(k => COM.tallied.set(k, Date.now()));
   try {
     const j = await comCall('/tallies', {keys});
     for (const [k, t] of Object.entries(j.tallies || {})) { const p = candidates.get(k); if (p) { p.up = t.up; p.down = t.down; p.base = baseScore(p); } }
     for (const [k, v] of Object.entries(j.mine || {})) myVotes[k] = v;
+    if (j.photos) keys.forEach(k => phKeep(k, j.photos[k] || []));
   } catch (e) { keys.forEach(k => COM.tallied.delete(k)); }
 }
+// ---- photos added by listeners: approved ones join the place's slideshow ----
+const PH_FRESH = 600000;
+function phKeep(key, list){
+  const had = COM.photos.get(key);
+  COM.photos.set(key, {at:Date.now(), list});
+  // kept for no signal; an empty list is only written over an older one
+  if (list.length || had && had.list.length) offPut('pho/' + encodeURIComponent(key), list);
+}
+async function comPhotos(p){
+  if (!COM.api || !p.key) return [];
+  let hit = COM.photos.get(p.key);
+  if (!hit || Date.now() - hit.at > PH_FRESH) {
+    try {
+      const j = await Promise.race([comCall('/tallies', {keys:[p.key]}), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 4000))]);
+      phKeep(p.key, (j.photos || {})[p.key] || []);
+      hit = COM.photos.get(p.key);
+    } catch (e) { if (!hit) hit = {list:await offGet('pho/' + encodeURIComponent(p.key)) || []}; }
+  }
+  return hit.list.map(x => ({src:`${COM.api.replace(/\/$/, '')}/photo/${x.id}.jpg`, cap:`Photo: ${x.credit || 'a fellow traveller'}, CC BY-SA 4.0 · shared on Fieldlog`}));
+}
+const phBtn = p => COM.api && p && p.key ? `<button type="button" class="mini" data-photo="${esc(p.key)}">Add a photo</button>` : '';
+let phTarget = null, phBlob = null, phUrl = '', phPicked = 0;
+function phClear(){ phPicked++; phBlob = null; if (phUrl) URL.revokeObjectURL(phUrl); phUrl = ''; $('phPrev').hidden = true; $('phPrev').removeAttribute('src'); $('phEmpty').hidden = false; $('phEmpty').textContent = 'Take or choose a photo'; $('phFile').value = ''; }
+function phOpen(key){
+  const p = current && current.key === key ? current : candidates.get(key) || history.find(h => h.key === key);
+  if (!p) return;
+  phTarget = {key, title:p.title, lat:p.lat, lon:p.lon};
+  phClear();
+  $('phSub').textContent = `${p.title}. The owner looks at each photo before other travellers see it.`;
+  $('phCredit').value = store.get('phCredit', ''); $('phAgree').checked = false; $('phSend').disabled = false;
+  $('phSheet').hidden = false;
+}
+function phClose(){ $('phSheet').hidden = true; phTarget = null; phClear(); }
+// redraws the photo at a sensible size, which also drops everything saved inside the file (place, time, phone)
+async function phShrink(file){
+  const url = URL.createObjectURL(file);
+  try {
+    const im = new Image(); im.src = url; await im.decode();
+    const w = im.naturalWidth, h = im.naturalHeight;
+    if (Math.max(w, h) < 500 || Math.min(w, h) < 300) throw new Error('That photo is too small to fill the screen.');
+    for (const [side, q] of [[1600, .84], [1600, .7], [1280, .7]]) {
+      const k = Math.min(1, side / Math.max(w, h)), c = document.createElement('canvas');
+      c.width = Math.round(w * k); c.height = Math.round(h * k);
+      if (Math.min(c.width, c.height) < 300) throw new Error('That photo is too narrow. Try one that isn\'t a panorama.');
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+      const b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', q));
+      if (b && b.size < 1500000) return b;
+    }
+    throw new Error('That photo is too big.');
+  } catch (e) { throw e.name === 'EncodingError' ? new Error('This phone can\'t open that photo. Try another one.') : e; }
+  finally { URL.revokeObjectURL(url); }
+}
+async function phChoose(){
+  const f = $('phFile').files[0]; if (!f) return;
+  phClear(); $('phEmpty').textContent = 'Getting it ready…';
+  const n = phPicked;
+  try {
+    const b = await phShrink(f);
+    if (n !== phPicked || !phTarget) return;
+    phBlob = b; phUrl = URL.createObjectURL(b); $('phPrev').src = phUrl; $('phPrev').hidden = false; $('phEmpty').hidden = true;
+  } catch (e) { if (n === phPicked) { phClear(); toast(e.message, 5000); } }
+}
+async function phSend(){
+  const t = phTarget; if (!t) return;
+  if (!phBlob) { toast('Choose a photo first.'); return; }
+  if (!$('phAgree').checked) { toast('Please tick the box to confirm you took the photo.'); return; }
+  const credit = $('phCredit').value.trim(); store.set('phCredit', credit);
+  const f = new FormData();
+  for (const [k, v] of Object.entries({device:COM.device, key:t.key, title:t.title, credit, lat:t.lat ?? '', lon:t.lon ?? '', agree:'1'})) f.append(k, v);
+  f.append('photo', phBlob, 'photo.jpg');
+  $('phSend').disabled = true; $('phSend').textContent = 'Sending…';
+  try {
+    const r = await fetch(COM.api.replace(/\/$/, '') + '/photo', {method:'POST', body:f}), j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+    if (j.id) { myPhotos.unshift({id:j.id, title:t.title, status:'pending'}); store.set('myPhotos', myPhotos); }
+    toast('Thanks! Your photo joins this place once it\'s approved.', 4500);
+    if (phTarget === t) phClose();
+    comRenderSettings();
+  } catch (e) { toast('Not sent: ' + (e instanceof TypeError ? 'no connection. Try again when you have signal.' : e.message), 6000); }
+  $('phSend').disabled = false; $('phSend').textContent = 'Send';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-photo]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  if (map) map.closePopup();
+  phOpen(b.dataset.photo);
+}, true);
+$('phPick').addEventListener('click', () => $('phFile').click());
+$('phFile').addEventListener('change', phChoose);
+$('phSend').addEventListener('click', phSend);
+$('phCancel').addEventListener('click', phClose);
+$('phSheet').addEventListener('click', e => { if (e.target === $('phSheet')) phClose(); });
+
 async function comMine(){
   try {
     const j = await comCall('/mine?device=' + encodeURIComponent(COM.device));
     const byId = new Map((j.stories || []).map(s => [s.id, s]));
     mySubs = mySubs.map(s => byId.get(s.id) ? {...s, ...byId.get(s.id)} : s);
     for (const s of byId.values()) if (!mySubs.some(m => m.id === s.id)) mySubs.push(s);
+    if (j.photos) { myPhotos = j.photos; store.set('myPhotos', myPhotos); }
     store.set('mySubs', mySubs); comRenderSettings();
   } catch (e) {}
 }
@@ -9136,21 +9254,68 @@ async function shSend(){
 function comRenderSettings(){
   if (!$('comBox')) return;
   $('comBox').hidden = !COM.api;
-  $('mySubs').innerHTML = mySubs.length ? mySubs.slice(0, 30).map(s => `<li class="item"><div><div class="t">${esc(s.title)}</div><div class="s">${esc(s.status === 'approved' ? 'Approved: others can hear it' : s.status === 'pending' ? 'Waiting for review' : 'Not approved')}</div></div></li>`).join('') : '';
-  if ($('rvOpen')) { $('rvOpen').hidden = !COM.api; $('rvOpen').textContent = COM.queue ? `Review shared stories (${COM.queue.pending.length + COM.queue.reported.length})` : 'Review shared stories'; }
+  const said = (s, live) => s.status === 'approved' ? 'Approved: ' + live : s.status === 'pending' ? 'Waiting for review' : 'Not approved';
+  const row = (t, st) => `<li class="item"><div><div class="t">${esc(t)}</div><div class="s">${esc(st)}</div></div></li>`;
+  $('mySubs').innerHTML = mySubs.slice(0, 30).map(s => row(s.title, said(s, 'others can hear it'))).join('') + myPhotos.slice(0, 30).map(s => row('Photo of ' + s.title, said(s, 'others can see it'))).join('');
+  if ($('rvOpen')) { $('rvOpen').hidden = !COM.api; $('rvOpen').textContent = `Review stories and photos${COM.queue ? ` (${COM.queue.pending.length + COM.queue.reported.length + (COM.queue.photos || []).length})` : ''}`; }
+}
+// the owner hears about anything waiting for review when the app opens
+async function comWaiting(){
+  if (!S.edUnlocked || !S.ghToken) return;
+  try { COM.queue = await comCall('/queue', {}, true); } catch (e) { return; }
+  comRenderSettings();
+  const n = COM.queue.pending.length, m = (COM.queue.photos || []).length;
+  if (n + m) toast(`${[n && `${n} shared stor${n === 1 ? 'y' : 'ies'}`, m && `${m} photo${m === 1 ? '' : 's'}`].filter(Boolean).join(' and ')} waiting for your review. See Settings > Editor.`, 7000);
+}
+// photos not yet approved are only given out to the owner, so they're fetched with the token instead of by a plain address
+let rvUrls = [];
+function rvPics(){
+  rvUrls.forEach(u => URL.revokeObjectURL(u)); rvUrls = [];
+  const list = [...$('rvList').querySelectorAll('[data-pic]')], q = COM.queue;
+  const next = async () => {
+    for (let im; (im = list.shift()) && q === COM.queue;) {
+      try {
+        const r = await fetch(`${COM.api.replace(/\/$/, '')}/photo-file?id=${im.dataset.pic}`, {headers:{authorization:'Bearer ' + S.ghToken.trim()}});
+        if (!r.ok) throw 0;
+        const u = URL.createObjectURL(await r.blob()); rvUrls.push(u); im.src = u;
+      } catch (e) { im.alt = 'This photo didn\'t load'; }
+    }
+  };
+  next(); next();
+}
+function rvPhoto(x, i, shown){
+  const w = wikiKey(x.key), at = x.lat != null ? `<a href="https://www.openstreetmap.org/?mlat=${+x.lat}&mlon=${+x.lon}#map=17/${+x.lat}/${+x.lon}" target="_blank" rel="noopener">see on map</a>` : '';
+  const art = w ? `<a href="https://${esc(w[1])}.wikipedia.org/?curid=${esc(w[2])}" target="_blank" rel="noopener">article</a>` : '';
+  const bt = (a, t) => `<button class="mini" data-rp="${a}" data-list="${shown ? 'shown' : 'photos'}" data-i="${i}">${t}</button>`;
+  return `<li class="rv"><div class="t">${esc(x.title)}</div><div class="s">${[x.credit ? 'By ' + esc(x.credit) : 'No name given', art, at].filter(Boolean).join(' · ')}</div><img class="rvpic${shown ? ' small' : ''}" data-pic="${esc(x.id)}" alt="Photo sent for ${esc(x.title)}"><div class="row">${shown ? bt('reject', 'Take down') : bt('approve', 'Approve') + (x.credit ? bt('noname', 'Approve without name') : '') + bt('reject', 'Reject') + bt('ban', 'Block sender')}</div></li>`;
 }
 async function comQueue(){
   if (!S.ghToken) { toast('Paste your GitHub token above first.'); return; }
-  $('rvList').innerHTML = '<li class="item"><div class="s">Loading…</div></li>'; $('rvSheet').hidden = false;
+  $('rvList').innerHTML = '<li class="rv"><div class="s">Loading…</div></li>'; $('rvSheet').hidden = false;
   try { COM.queue = await comCall('/queue', {}, true); }
   catch (e) { $('rvList').innerHTML = `<li class="item"><div class="s">${esc(e.message)}</div></li>`; return; }
   const q = COM.queue, kindName = {landmark:'Landmark', history:'History', haunted:'Haunting', other:'Other'};
-  $('rvList').innerHTML = (q.pending.length ? q.pending.map((s, i) => `<li class="rv"><div class="t">${esc(s.title)}</div><div class="s">${esc(kindName[s.kind] || s.kind)}${s.year ? ' · ' + s.year : ''}${s.flagged ? ' · reported ' + s.reports + '×, hidden until you approve again' : ''} · <a href="https://www.openstreetmap.org/?mlat=${s.lat}&mlon=${s.lon}#map=17/${s.lat}/${s.lon}" target="_blank" rel="noopener">see on map</a></div><p>${esc(s.text)}</p>${s.url ? `<p class="s">${esc(s.url)}</p>` : ''}<div class="row"><button class="mini" data-rv="approve" data-i="${i}">Approve</button><button class="mini" data-rv="edit" data-i="${i}">Edit</button><button class="mini" data-rv="reject" data-i="${i}">Reject</button><button class="mini" data-rv="ban" data-i="${i}">Block sender</button></div></li>`).join('') : '<li class="item"><div class="s">No shared stories waiting.</div></li>') +
-    (q.reported.length ? '<li class="lenhead">Reported stories</li>' + q.reported.map((r, i) => `<li class="rv"><div class="t">${esc((r.why || '').split(' | ')[0] || r.key)}</div><div class="s">Reported ${r.reports}× · ${r.up} up, ${r.down} down</div><div class="row"><button class="mini" data-rh="${i}">Hide for everyone</button></div></li>`).join('') : '');
+  const photos = q.photos || [], shown = q.shown || [];
+  $('rvList').innerHTML = (photos.length ? '<li class="lenhead">Photos waiting</li>' + photos.map((x, i) => rvPhoto(x, i)).join('') : '') + (q.pending.length && photos.length ? '<li class="lenhead">Stories waiting</li>' : '') + (q.pending.length ? q.pending.map((s, i) => `<li class="rv"><div class="t">${esc(s.title)}</div><div class="s">${esc(kindName[s.kind] || s.kind)}${s.year ? ' · ' + s.year : ''}${s.flagged ? ' · reported ' + s.reports + '×, hidden until you approve again' : ''} · <a href="https://www.openstreetmap.org/?mlat=${s.lat}&mlon=${s.lon}#map=17/${s.lat}/${s.lon}" target="_blank" rel="noopener">see on map</a></div><p>${esc(s.text)}</p>${s.url ? `<p class="s">${esc(s.url)}</p>` : ''}<div class="row"><button class="mini" data-rv="approve" data-i="${i}">Approve</button><button class="mini" data-rv="edit" data-i="${i}">Edit</button><button class="mini" data-rv="reject" data-i="${i}">Reject</button><button class="mini" data-rv="ban" data-i="${i}">Block sender</button></div></li>`).join('') : photos.length ? '' : '<li class="rv"><div class="s">Nothing waiting for review.</div></li>') +
+    (q.reported.length ? '<li class="lenhead">Reported stories</li>' + q.reported.map((r, i) => `<li class="rv"><div class="t">${esc((r.why || '').split(' | ')[0] || r.key)}</div><div class="s">Reported ${r.reports}× · ${r.up} up, ${r.down} down</div><div class="row"><button class="mini" data-rh="${i}">Hide for everyone</button></div></li>`).join('') : '') +
+    (shown.length ? '<li class="lenhead">Photos you approved</li>' + shown.map((x, i) => rvPhoto(x, i, true)).join('') : '');
+  rvPics();
   comRenderSettings();
 }
 $('rvList').addEventListener('click', async e => {
-  const b = e.target.closest('[data-rv],[data-rh]'); if (!b || !COM.queue) return;
+  const b = e.target.closest('[data-rv],[data-rh],[data-rp]'); if (!b || !COM.queue) return;
+  if (b.dataset.rp) {
+    const x = COM.queue[b.dataset.list][+b.dataset.i], a = b.dataset.rp;
+    b.disabled = true;
+    try {
+      if (a === 'ban') await comCall('/ban', {target:x.device}, true);
+      else await comCall('/photo-moderate', {id:x.id, action:a === 'noname' ? 'approve' : a, noName:a === 'noname'}, true);
+      COM.photos.delete(x.key);
+      toast(a === 'ban' ? 'Sender blocked; everything they had waiting was rejected.' : a === 'reject' ? (b.dataset.list === 'shown' ? 'Taken down.' : 'Rejected and deleted.') : 'Approved. It joins the photos for this place.');
+      comQueue();
+    } catch (err) { toast('Failed: ' + err.message); b.disabled = false; }
+    return;
+  }
   if (b.dataset.rh != null) {
     const r = COM.queue.reported[+b.dataset.rh];
     edLocal.edits[r.key] = {...(ED.edits[r.key] || {}), hide:true}; edCommit(); toast('Hidden for everyone.'); b.disabled = true; return;
@@ -9161,7 +9326,7 @@ $('rvList').addEventListener('click', async e => {
   try {
     if (act === 'ban') await comCall('/ban', {target:s.device}, true);
     else await comCall('/moderate', {id:s.id, action:act}, true);
-    toast(act === 'approve' ? 'Approved.' : act === 'ban' ? 'Sender blocked; their waiting stories were rejected.' : 'Rejected.');
+    toast(act === 'approve' ? 'Approved.' : act === 'ban' ? 'Sender blocked; everything they had waiting was rejected.' : 'Rejected.');
     comQueue();
   } catch (err) { toast('Failed: ' + err.message); b.disabled = false; }
 });
