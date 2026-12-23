@@ -948,7 +948,8 @@ function ranked(){
     out.push(p);
   }
   out.sort((a,b) => b.score - a.score);
-  out.forEach(p => p.inRange = p.d <= m.announce);
+  const say = reach > m.search ? Math.max(m.announce, MODES.drive.announce) : m.announce; // nothing close by: tell the ones farther out
+  out.forEach(p => p.inRange = p.d <= say);
   return out;
 }
 
@@ -1321,6 +1322,10 @@ function isDuplicate(p){
   return false;
 }
 const srcStatus = {};
+// When nothing worth telling is within the usual distance (an industrial area, a quiet suburb), look as far as when driving
+const WIDE = MODES.drive.search;
+let reach = 0; // how far the last lookup went, in metres
+const anyWithin = (at, r) => [...candidates.values()].some(p => p.base >= PICK[S.pick] && dist(at, p) <= r && !isAreaArticle(p) && sourceOn(p) && !excluded(p));
 async function fetchNearby(){
   if (!pos || fetching) return;
   fetching = true; const gen = fetchGen;
@@ -1363,10 +1368,17 @@ async function fetchNearby(){
       if (anyLayerOn()) for (const q of candidates.values()) { const n = (q.layers || []).length; tagLayers(q); if ((q.layers || []).length !== n) q.base = baseScore(q); }
       renderNext();
     };
-    await Promise.allSettled(SOURCES.filter(s => s.enabled()).map(s => s.nearby(at, m.search).then(list => { if (s.id !== 'own' && s.id !== 'com') savePlaces(list); try { merge(list, s.id); } catch (e) { srcStatus[s.id] = 'error (' + e.message + ')'; console.error(e); } }, e => { failed++; srcStatus[s.id] = 'failed (' + (e && e.message || e) + ')'; console.warn('Fieldlog source failed', e); })));
+    const look = r => Promise.allSettled(SOURCES.filter(s => s.enabled()).map(s => s.nearby(at, r).then(list => { if (s.id !== 'own' && s.id !== 'com') savePlaces(list); try { merge(list, s.id); } catch (e) { srcStatus[s.id] = 'error (' + e.message + ')'; console.error(e); } }, e => { failed++; srcStatus[s.id] = 'failed (' + (e && e.message || e) + ')'; console.warn('Fieldlog source failed', e); })));
+    await look(m.search);
     if (gen !== fetchGen) return;
+    let far = m.search;
+    if (far < WIDE && !anyWithin(at, far)) {
+      far = WIDE;
+      if (ok) { await look(far); if (gen !== fetchGen) return; }
+    }
+    reach = far;
     // a source couldn't be reached (no signal): add the places saved for this area while there was one
-    const saved = failed ? await loadPlacesNear(at, m.search) : [];
+    const saved = failed ? await loadPlacesNear(at, far) : [];
     if (gen !== fetchGen) return;
     if (saved.length) { merge(saved, 'saved'); srcStatus.saved = saved.length + ' saved for no signal'; }
     if (!ok || !navigator.onLine) {
@@ -8064,7 +8076,7 @@ function mapUpdate(list){
 function mapRefreshColors(){ if (trailLine) trailLine.setStyle({color:getComputedStyle(document.documentElement).getPropertyValue('--red').trim()}); }
 function mapReset(){ trail = []; if (trailLine) trailLine.setLatLngs([]); follow = true; $('recenter').hidden = true; if (map && pos) map.setView([pos.lat, pos.lon], IDLE_ZOOM[activeMode()] || 15); }
 $('nowActs').addEventListener('click', e => { if (e.target.closest('#textTog')) { showText = !showText; renderNow(); mapFrame(); } });
-$('nearChip').addEventListener('click', () => { const names = {wp:'Landmarks', ghost:'Paranormal', shadow:'Shadowlands', events:'Events', layer:'Other interests'}; const parts = Object.entries(srcStatus).map(([k, v]) => `${names[k] || k}: ${v}`); toast(parts.length ? parts.join(' · ') : (fetching ? 'Still looking…' : 'No lookups yet'), 9000); });
+$('nearChip').addEventListener('click', () => { const names = {wp:'Landmarks', ghost:'Paranormal', shadow:'Shadowlands', events:'Events', layer:'Other interests', com:'Shared stories', own:'Your stories', saved:'Saved'}; const parts = Object.entries(srcStatus).map(([k, v]) => `${names[k] || k}: ${v}`); toast(parts.length ? (reach ? `Within ${fmtDist(reach)}: ` : '') + parts.join(' · ') : (fetching ? 'Still looking…' : 'No lookups yet'), 9000); });
 $('recenter').addEventListener('click', () => { follow = true; $('recenter').hidden = true; mapFrame(); });
 const INTERESTS = [
   {id:'wp', name:'Landmarks', blurb:'Notable places near you from Wikipedia, best-written and most important first.'},
