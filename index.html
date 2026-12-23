@@ -1467,8 +1467,8 @@ async function loadPlacesNear(at, r){
 }
 // photo lists are kept too, and the first few photos warmed into the cache
 async function placeImages(p){
-  const k = 'img/' + encodeURIComponent(p.key), saved = await offGet(k);
-  if (saved && saved.length) return saved.map(x => ({...x, src:stdPhoto(x.src)})); // lists saved before Dec 2026 ask for a width that's now refused
+  const k = 'img2/' + encodeURIComponent(p.key), saved = await offGet(k); // 'img/' lists were made before photos had to match the subject
+  if (saved && saved.length) return saved;
   const got = await placeImagesLive(p);
   if (got.length) offPut(k, got);
   return got;
@@ -2028,17 +2028,17 @@ $('askSheet').addEventListener('click', e => { if (e.target === $('askSheet')) a
 /* ---------- slideshow: pictures of the place while its story plays ---------- */
 let slideTimer = null, slideToken = 0, slidesHidden = false;
 const BAD_IMG = /(logo|icon|flag|seal|coat[_ ]of[_ ]arms|signature|locator|location[_ ]map|_map|map_|blank|symbol|commons-|wiki|stub|question|edit-clear|padlock|disambig|portal)/i;
-// Photos come, in order, from: the place's Wikipedia article, Wikimedia Commons files named after the place,
-// Commons photos taken right next to it, and (if still short) Openverse, which indexes openly licensed photos
-// on Flickr and elsewhere. None of these needs a key.
+// A photo has to show the place itself, not just something near it. In order: the main photo of its Wikipedia
+// article, then the Wikimedia Commons category for that exact place (linked through Wikidata). Anything else (other
+// pictures in the article, Commons search, Commons photos taken nearby, Openverse) must have the place's full name
+// in its title. If nothing passes, the map stays up. None of these needs a key.
 // Wikimedia only serves thumbnails in set widths (…500, 960, 1280…) and refuses others with error 429
 const PHOTO_W = 960;
-const stdPhoto = u => String(u).replace(/(upload\.wikimedia\.org\/.*\/)900px-/, `$1${PHOTO_W}px-`);
 const imgKey = u => decodeURIComponent(u.split('?')[0].split('/').pop().replace(/^\d+px-/, '')).toLowerCase();
 const stripTags = t => String(t || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
 async function commonsImages(params, out, cap, keep){
   const u = new URL('https://commons.wikimedia.org/w/api.php');
-  Object.entries({action:'query', format:'json', formatversion:2, origin:'*', prop:'imageinfo', iiprop:'url|mime|size|extmetadata', iiurlwidth:PHOTO_W, iiextmetadatafilter:'Artist|LicenseShortName', ...params}).forEach(([k, v]) => u.searchParams.set(k, v));
+  Object.entries({action:'query', format:'json', formatversion:2, origin:'*', prop:'imageinfo|coordinates', colimit:'max', iiprop:'url|mime|size|extmetadata', iiurlwidth:PHOTO_W, iiextmetadatafilter:'Artist|LicenseShortName', ...params}).forEach(([k, v]) => u.searchParams.set(k, v));
   const j = await (await fetch(u)).json();
   for (const pg of (j.query && j.query.pages) || []) {
     const ii = pg.imageinfo && pg.imageinfo[0];
@@ -2052,39 +2052,75 @@ async function commonsImages(params, out, cap, keep){
 }
 // the article's own picture, known before anything is looked up; if there's no large copy, the small one will do
 const leadPhoto = p => ({src:p.thumb.replace(/\/(\d+)px-/, `/${PHOTO_W}px-`), alt:p.thumb, cap:'Photo: Wikipedia'});
+const plainWords = t => ' ' + String(t || '').normalize('NFD').replace(/\p{M}|['’‘`]/gu, '').replace(/&/g, ' and ').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
+const hasPhrase = (text, phrase) => phrase.trim().length > 1 && plainWords(text).includes(phrase);
+// decides whether a photo's title is about this place
+function photoMatcher(p){
+  const title = p.origTitle || p.title, name = cleanName(title), full = plainWords(name);
+  // a title like "First Baptist Church (Boise, Idaho)" says the name is shared with other places, and so may a
+  // reported haunting or a traveller's story; those photos must also be from here or name the town
+  const extra = title.replace(/^.*?(?=[,(])|^[^,(]*$/, '').split(/[,()]+/).map(plainWords).filter(x => x.trim());
+  const town = p.src === 'shadow' ? (p.desc || '').split(/[,(]/)[0].trim() : curCity;
+  const shared = extra.length > 0 || /^(shadow|own|com)$/.test(p.src);
+  if (town && /^(shadow|own|com)$/.test(p.src)) extra.push(plainWords(town));
+  const named = t => hasPhrase(t, full);
+  return {name, town, named, here: (t, at) => {
+    if (!named(t)) return false;
+    if (at && p.lat != null) return dist(p, at) <= (shared ? 2000 : 25000); // a big place can be photographed from far off
+    return !shared || extra.some(x => hasPhrase(t, x));
+  }};
+}
+// the article's main photo, and the Commons category for the same subject
+async function subjectImages(lang, title, hasLead){
+  const got = [], u = new URL(`https://${lang}.wikipedia.org/w/api.php`);
+  Object.entries({action:'query', format:'json', formatversion:2, origin:'*', prop:'pageimages|pageprops', piprop:'thumbnail|name', pithumbsize:PHOTO_W, ppprop:'wikibase_item', titles:title, redirects:1}).forEach(([k, v]) => u.searchParams.set(k, v));
+  const j = await (await fetch(u)).json(), pg = j.query && j.query.pages && j.query.pages[0];
+  if (!pg) return got;
+  if (!hasLead && pg.thumbnail && !BAD_IMG.test(pg.pageimage || '')) got.push({src:pg.thumbnail.source, cap:'Photo: Wikipedia'});
+  const qid = pg.pageprops && pg.pageprops.wikibase_item;
+  if (!qid) return got;
+  try {
+    const d = await (await fetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${encodeURIComponent(qid)}&props=claims|sitelinks&sitefilter=commonswiki&format=json&origin=*`)).json();
+    const e = d.entities[qid], c = e.claims && e.claims.P373 && e.claims.P373[0], link = e.sitelinks && e.sitelinks.commonswiki && e.sitelinks.commonswiki.title || '';
+    const cat = c && c.mainsnak.datavalue ? 'Category:' + c.mainsnak.datavalue.value : /^Category:/.test(link) ? link : '';
+    if (cat) await commonsImages({generator:'categorymembers', gcmtitle:cat, gcmtype:'file', gcmlimit:30}, got, 'Wikimedia Commons');
+  } catch (e) {}
+  return got;
+}
 async function placeImagesLive(p){
   const out = [];
   if (p.thumb) out.push(leadPhoto(p));
-  const name = cleanName(p.title), words = name.toLowerCase().split(/\W+/).filter(w => w.length > 3 && !/^(the|and|park|house|building|street|road|center|centre|church|school|hotel|museum|county|city|historic)$/.test(w));
-  const named = pg => words.length ? words.some(w => pg.title.toLowerCase().includes(w)) : true;
+  const {name, town, named, here} = photoMatcher(p);
+  const inCommons = pg => { const c = pg.coordinates && pg.coordinates[0]; return here(pg.title, c); };
   const jobs = [];
-  if (p.src !== 'shadow') {
-    const lang = /^[a-z-]+:/.test(p.key) && !/^(ev|sh|wd):/.test(p.key) ? p.key.split(':')[0] : S.lang;
+  if (!/^(shadow|own|com)$/.test(p.src)) {
+    const lang = (/^(?:(?:ev|wd):)?([a-z-]+):/.exec(p.key) || [])[1] || S.lang, title = p.origTitle || p.title;
+    jobs.push(subjectImages(lang, title, !!p.thumb));
     jobs.push((async () => {
       const u = new URL(`https://${lang}.wikipedia.org/w/api.php`);
-      Object.entries({action:'query', format:'json', formatversion:2, origin:'*', generator:'images', titles:p.origTitle || p.title, gimlimit:30, redirects:1, prop:'imageinfo', iiprop:'url|mime|size', iiurlwidth:PHOTO_W}).forEach(([k, v]) => u.searchParams.set(k, v));
+      Object.entries({action:'query', format:'json', formatversion:2, origin:'*', generator:'images', titles:title, gimlimit:50, redirects:1, prop:'imageinfo', iiprop:'url|mime|size', iiurlwidth:PHOTO_W}).forEach(([k, v]) => u.searchParams.set(k, v));
       const j = await (await fetch(u)).json(), got = [];
       for (const pg of (j.query && j.query.pages) || []) {
         const ii = pg.imageinfo && pg.imageinfo[0];
-        if (!ii || !/jpeg|png|webp/.test(ii.mime || '') || BAD_IMG.test(pg.title) || (ii.width || 0) < 400 || (ii.height || 0) < 250) continue;
+        if (!ii || !/jpeg|png|webp/.test(ii.mime || '') || BAD_IMG.test(pg.title) || (ii.width || 0) < 400 || (ii.height || 0) < 250 || !named(pg.title)) continue;
         got.push({src:ii.thumburl || ii.url, cap:'Photo: Wikipedia'});
       }
       return got;
     })());
-    if (name.length > 3) jobs.push((async () => { const got = []; await commonsImages({generator:'search', gsrsearch:`"${name}" filetype:bitmap`, gsrnamespace:6, gsrlimit:15}, got, 'Wikimedia Commons'); return got; })());
   }
-  if (p.lat != null) jobs.push((async () => { const got = []; await commonsImages({generator:'geosearch', ggscoord:`${p.lat}|${p.lon}`, ggsradius:p.src === 'shadow' ? 300 : 120, ggsnamespace:6, ggslimit:20}, got, 'Wikimedia Commons', p.src === 'shadow' ? null : named); return got; })());
+  if (name.length > 3) jobs.push((async () => { const got = []; await commonsImages({generator:'search', gsrsearch:`"${name}" filetype:bitmap`, gsrnamespace:6, gsrlimit:30}, got, 'Wikimedia Commons', inCommons); return got; })());
+  if (p.lat != null) jobs.push((async () => { const got = []; await commonsImages({generator:'geosearch', ggscoord:`${p.lat}|${p.lon}`, ggsradius:300, ggsnamespace:6, ggslimit:50}, got, 'Wikimedia Commons', pg => named(pg.title)); return got; })());
   const res = await Promise.allSettled(jobs);
   for (const r of res) if (r.status === 'fulfilled') for (const x of r.value) if (!out.some(y => imgKey(y.src) === imgKey(x.src))) out.push(x);
   if (out.length < 4 && name.length > 3) {
     try {
-      const q = name + (curCity && !name.includes(curCity) ? ' ' + curCity : '');
+      const q = name + (town && !name.includes(town) ? ' ' + town : '');
       const u = new URL('https://api.openverse.org/v1/images/');
       Object.entries({q, page_size:12, mature:'false', license_type:'all-cc', category:'photograph'}).forEach(([k, v]) => u.searchParams.set(k, v));
       const j = await (await fetch(u)).json();
       for (const x of (j.results || [])) {
         if (!x.url || (x.width && x.width < 500) || BAD_IMG.test(x.title || '')) continue;
-        if (words.length && !words.some(w => ((x.title || '') + ' ' + (x.tags || []).map(t => t.name).join(' ')).toLowerCase().includes(w))) continue;
+        if (!here(x.title)) continue; // Openverse gives no location, so only the title can vouch for it
         if (out.some(y => imgKey(y.src) === imgKey(x.url))) continue;
         const lic = x.license ? `CC ${String(x.license).toUpperCase()}${x.license_version ? ' ' + x.license_version : ''}`.replace('CC CC0', 'CC0').replace('CC PDM', 'Public domain') : '';
         out.push({src:x.thumbnail || x.url, cap:`Photo: ${String(x.creator || 'unknown').slice(0, 40)}${lic ? ', ' + lic : ''} · ${x.source ? x.source[0].toUpperCase() + x.source.slice(1) : 'Openverse'} via Openverse`});
@@ -2168,7 +2204,7 @@ function passingPick(){
   }
   return best;
 }
-window.__rl = {get candidates(){ return candidates; }, get heading(){ return heading; }, get pos(){ return pos; }, currentSpeed: () => currentSpeed(), passingPick: () => passingPick(), touchAgo: ms => { lastTouch = Date.now() - ms; }, srcStatus, fetchStory: p => fetchStory(p), loadPlacesNear: (a, r) => loadPlacesNear(a, r), moving: (h, spd) => { heading = h; speedHist = [spd, spd, spd]; }, speak: (t, cb) => speak(t, cb), navSay: t => navSay(t), sayable, spokenDist, get speaking(){ return speaking; }, NV}; // for testing
+window.__rl = {get candidates(){ return candidates; }, get heading(){ return heading; }, get pos(){ return pos; }, currentSpeed: () => currentSpeed(), passingPick: () => passingPick(), touchAgo: ms => { lastTouch = Date.now() - ms; }, srcStatus, fetchStory: p => fetchStory(p), placeImages: p => placeImages(p), slidesFor: p => slidesFor(p), loadPlacesNear: (a, r) => loadPlacesNear(a, r), moving: (h, spd) => { heading = h; speedHist = [spd, spd, spd]; }, speak: (t, cb) => speak(t, cb), navSay: t => navSay(t), sayable, spokenDist, get speaking(){ return speaking; }, NV}; // for testing
 function passBy(b){
   passed.add(keyOf(b.p));
   if (b.told) {
