@@ -10,3 +10,7 @@ ORIGINS = "https://ifeellikechicken2nite.github.io,http://localhost:8123"
 binding = "DB"
 database_name = "fieldlog-community"
 database_id = "63774ac3-584c-4055-9dfb-5bef9842d4d4"
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "fieldlog-photos"
