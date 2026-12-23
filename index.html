@@ -225,6 +225,9 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{min-height:44px;border-radius:4px;border:0;background:transparent;padding:0 12px;font-size:15px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rule) 60%,transparent)}
 .chips button[aria-pressed=true]{background:var(--ox);color:var(--on-ox);text-decoration:line-through}
+.picks{display:flex;flex-wrap:wrap;gap:8px}
+.picks button{min-height:44px;border-radius:4px;border:0;background:transparent;padding:6px 14px;font-size:15px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rule) 60%,transparent)}
+.picks button[aria-pressed=true]{background:var(--ox);color:var(--on-ox)}
 .lenrow{display:grid;gap:6px;padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--rule) 25%,transparent)}
 .lenrow:last-child{border-bottom:0}
 .lenhead{padding:14px 0 2px;font:600 13px/1.2 var(--ttl);letter-spacing:.06em;text-transform:uppercase;opacity:.75}
@@ -341,7 +344,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 :root[data-style=lantern][data-theme=dark]{--map:#121230;--j:#0b0b1a;--j2:#15142b;--rule:#ffc24b;--ink:#efeaff;--mute:#a29dc9;--ox:#ffc24b;--on-ox:#1a1000;--red:#ff6fae;--field:#15142b;--shadow:rgba(0,0,0,.6);--glow:rgba(255,194,75,.45);
  --tilef:invert(1) grayscale(.3) hue-rotate(200deg) saturate(.8) brightness(.62) contrast(1.1)}
 :root[data-style=lantern] body *{font-variant:normal!important;letter-spacing:0!important}
-[data-style=lantern] .tag,[data-style=lantern] .badge,[data-style=lantern] .btn,[data-style=lantern] .mini,[data-style=lantern] .seg button,[data-style=lantern] .chips button,[data-style=lantern] .note{border-radius:99px;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--rule) 45%,transparent)}
+[data-style=lantern] .tag,[data-style=lantern] .badge,[data-style=lantern] .btn,[data-style=lantern] .mini,[data-style=lantern] .seg button,[data-style=lantern] .chips button,[data-style=lantern] .picks button,[data-style=lantern] .note{border-radius:99px;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--rule) 45%,transparent)}
 [data-style=lantern] .tag{background:var(--j2);box-shadow:0 2px 14px var(--glow)}
 [data-style=lantern] .badge{padding:1px 9px;line-height:1.6;font-weight:700}
 [data-style=lantern] .badge.red{color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red)}
@@ -568,11 +571,15 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
         <span class="hint">Entering a city or town gets a quick intro: population, when it was founded and a line or two about it. A neighbourhood just gets "Welcome to…", unless it's especially notable.</span>
       </div>
       <div class="field">
-        <span class="lab">Welcome to forests, preserves and reservations</span>
-        <div class="seg" id="landSeg" role="group" aria-label="Welcome to forests, preserves and reservations">
-          <button data-v="off">Off</button><button data-v="on">On</button>
+        <span class="lab">Also welcome me to</span>
+        <div class="picks" id="landPicks" role="group" aria-label="Also welcome me to">
+          <button data-k="lands">Forests, preserves and reservations</button>
+          <button data-k="states">State lines</button>
+          <button data-k="districts">Historic districts</button>
+          <button data-k="byways">Scenic byways and Route 66</button>
+          <button data-k="regions">Mountains, deserts and valleys</button>
         </div>
-        <span class="hint">Says "Welcome to…" when you enter a national forest, a nature preserve or an Indian reservation, with a line or two about it the first time. United States only, using US Geological Survey and Census Bureau maps.</span>
+        <span class="hint">Tap to turn each one on or off. The first time you enter one, you also hear a line or two about it. United States only.</span>
       </div>
       <div class="field">
         <span class="lab">Postcard town names</span>
@@ -758,6 +765,7 @@ const stampQ = []; let slamBusy = false, slamCtx = null, slamTimer = 0;
 S.sources = Object.assign({wp:true, ghost:false, shadow:true, events:true, com:true}, S.sources || {});
 S.excludeWords = S.excludeWords || '';
 if (!S.lands) S.lands = S.welcome === 'off' ? 'off' : 'on'; // someone who turned welcomes off doesn't get new ones
+for (const k of ['states', 'districts', 'byways', 'regions']) if (!S[k]) S[k] = S.lands;
 S.lens = Object.assign({wp: S.len || 'medium', events:'long', ghost:'medium'}, S.lens || {});
 if (!S.topicLen) {
   const defs = {religion:'skip', sports:'skip', edu:'skip', business:'skip', neigh:'line', transport:'short'};
@@ -7281,6 +7289,7 @@ async function checkArea(){
   if (now - areaAt < 20000 || (areaPos && dist(areaPos, pos) < 250 && now - areaAt < 300000)) return;
   areaAt = now; areaPos = {...pos};
   checkLands().catch(() => {});
+  checkRegions().catch(() => {});
   try {
     const a = (await nomi(17)).address || {};
     const city = a.city || a.town || a.village || a.municipality || a.hamlet || '';
@@ -7288,19 +7297,24 @@ async function checkArea(){
     curState = a.state || a.region || ''; curCountry = (a.country_code || '').toUpperCase(); curStateCode = /^US-([A-Z]{2})$/.test(a['ISO3166-2-lvl4'] || '') ? a['ISO3166-2-lvl4'].slice(3) : '';
     // small colonial states have a postcard of their own, shown on crossing in (and the first time you're ever there)
     if (curStateCode && curStateCode !== checkArea.st) { const prev = checkArea.st, sn = US_STATES[curStateCode] || ''; checkArea.st = curStateCode; const own = PC_CITY[pcNorm(sn) + '|' + curStateCode]; if (own && own.state && (prev || !postcards[sn + '|' + curStateCode])) showPostcard({name:sn, st:curStateCode, lat:pos.lat, lon:pos.lon, pop:0}); }
+    noteState();
+    noteRoad(a.road || '');
     if (city && city !== curCity) { curCity = city; curHood = hood; noteTown(city); if (S.welcome !== 'off') queueWelcome('city', city); }
     else if (hood && hood !== curHood) { curHood = hood; if (S.welcome === 'all') queueWelcome('hood', hood); }
   } catch (e) { /* offline or rate-limited: try again later */ }
 }
-/* national forests, nature preserves and Indian reservations (US) */
-// One small "what is this point inside?" question to each of two public maps: the USGS Protected Areas Database
-// (forests, preserves) and the Census Bureau's reservation boundaries. Asked at the same pace as checkArea.
+/* national forests, nature preserves, Indian reservations, historic districts and scenic byways (US) */
+// One small "what is this point inside?" question to each public map: the USGS Protected Areas Database (forests, preserves),
+// the Census Bureau's reservation boundaries, the National Park Service's National Register map (historic districts) and
+// the US DOT's national scenic byways. Asked at the same pace as checkArea.
 const PADUS_URL = 'https://services.arcgis.com/v01gqwM5QqNysAAi/ArcGIS/rest/services/Manager_Name_PADUS/FeatureServer/0/query';
 const TIGER_AIANNH = 'https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/AIANNHA/MapServer/'; // 2 = federal reservations, 4 = state reservations
+const NRHP_URL = 'https://mapservices.nps.gov/arcgis/rest/services/cultural_resources/nrhp_locations/MapServer/1/query';
+const BYWAY_URL = 'https://geo.dot.gov/server/rest/services/US_Scenic_Byways/MapServer/107/query';
 let landGen = 0;
-async function pointIn(url, at, fields){
+async function pointIn(url, at, fields, extra){
   const u = new URL(url);
-  Object.entries({f:'json', where:'1=1', geometry:`${at.lon.toFixed(5)},${at.lat.toFixed(5)}`, geometryType:'esriGeometryPoint', inSR:4326, spatialRel:'esriSpatialRelIntersects', outFields:fields, returnGeometry:false}).forEach(([k, v]) => u.searchParams.set(k, v));
+  Object.entries({f:'json', where:'1=1', geometry:`${at.lon.toFixed(5)},${at.lat.toFixed(5)}`, geometryType:'esriGeometryPoint', inSR:4326, spatialRel:'esriSpatialRelIntersects', outFields:fields, returnGeometry:false, ...extra}).forEach(([k, v]) => u.searchParams.set(k, v));
   const r = await fetch(u, {signal:AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined}); if (!r.ok) throw new Error('Map service ' + r.status);
   const j = await r.json(); if (j.error) throw new Error(j.error.message || 'Map service error');
   return (Array.isArray(j.features) ? j.features : []).map(f => f && f.attributes).filter(Boolean);
@@ -7318,39 +7332,114 @@ function reservation(a){
   const name = String(a.NAME || '').replace(/\s+and Off-Reservation Trust Land.*$/i, '').replace(/\bNation Reservation$/, 'Nation').trim();
   return name ? {kind:'reservation', name} : null;
 }
-const landSpoken = l => (/\b(Reservation|Nation)$/.test(l.name) ? 'the ' : '') + l.name;
+function historicDistrict(a){
+  const name = noParens(a.RESNAME || '').replace(/\s+/g, ' ').trim();
+  return /\bdistrict$/i.test(name) && /\bhistoric/i.test(name + ' ' + (a.ResType || '')) ? {kind:'district', name} : null;
+}
+// "Historic Route 66 - Arizona" and the like: one name for the whole road
+function byway(a){
+  const name = String(a.Trail_Name || '').replace(/\s+/g, ' ').trim();
+  return !name ? null : /\broute 66\b/i.test(name) ? ROUTE66 : {kind:'byway', name};
+}
+const ROUTE66 = {kind:'byway', name:'Historic Route 66', title:'U.S. Route 66'};
+const landSpoken = l => (/\b(Reservation|Nation|District|Byway|Trail|Road|Parkway|Highway|Drive|Loop|Tour|Way|Skyway|Corridor)$/i.test(l.name) && !/^the /i.test(l.name) ? 'the ' : '') + l.name;
+// A road is welcomed once two checks in a row find you on it, so just crossing it says nothing
+const onRoad = {map:new Set(), street:false};
+function keepOn(found, was){ return {hit:found.filter(b => was.has(b.name)), now:new Set(found.map(b => b.name))}; }
+// Old Route 66 streets the byway map leaves out, from the name of the street you're on. Other roads numbered 66 exist, hence the states.
+function noteRoad(road){
+  const on = curCountry === 'US' && ['IL','MO','KS','OK','TX','NM','AZ','CA'].includes(curStateCode) && /\b(route|highway|hwy) 66\b/i.test(road) && !/\b(state|county)\b/i.test(road);
+  if (on && onRoad.street && S.byways === 'on' && pos) meetLand(ROUTE66, {lat:pos.lat, lon:pos.lon});
+  onRoad.street = on;
+}
+// State lines: only on crossing one, including between two outings
+function noteState(){
+  if (curCountry !== 'US' || !US_STATES[curStateCode] || curStateCode === 'DC') return; // Washington gets its city welcome
+  const prev = store.get('lastState', '');
+  if (prev === curStateCode) return;
+  store.set('lastState', curStateCode);
+  const name = US_STATES[curStateCode];
+  if (prev && S.states === 'on' && pos) meetLand({kind:'state', name, title:{GA:'Georgia (U.S. state)', NY:'New York (state)', WA:'Washington (state)'}[curStateCode] || name}, {lat:pos.lat, lon:pos.lon});
+}
+const inUS = p => p.lat > 18 && p.lat < 72 && p.lon > -180 && p.lon < -64; // roughly
 async function checkLands(){
-  if (S.lands === 'off' || !pos || pos.lat < 18 || pos.lat > 72 || pos.lon < -180 || pos.lon > -64) return; // roughly the US
-  const at = {lat:pos.lat, lon:pos.lon}, gen = ++landGen;
-  // one map being down doesn't silence the other
-  const got = await Promise.all([
+  if (!pos || !inUS(pos)) return;
+  const at = {lat:pos.lat, lon:pos.lon}, gen = ++landGen, ask = [];
+  if (S.lands === 'on') ask.push(
     pointIn(PADUS_URL, at, 'Unit_Nm,Category').then(r => r.map(protectedLand)),
     pointIn(TIGER_AIANNH + '2/query', at, 'NAME').then(r => r.map(reservation)),
-    pointIn(TIGER_AIANNH + '4/query', at, 'NAME').then(r => r.map(reservation))
-  ].map(p => p.catch(() => [])));
+    pointIn(TIGER_AIANNH + '4/query', at, 'NAME').then(r => r.map(reservation)));
+  if (S.districts === 'on') ask.push(pointIn(NRHP_URL, at, 'RESNAME,ResType').then(r => r.map(historicDistrict)));
+  if (S.byways === 'on') ask.push(pointIn(BYWAY_URL, at, 'Trail_Name', {distance:60, units:'esriSRUnit_Meter'}).then(r => {
+    if (gen !== landGen) return [];
+    const k = keepOn(r.map(byway).filter(Boolean), onRoad.map); onRoad.map = k.now; return k.hit;
+  }));
+  // one map being down doesn't silence the others
+  const got = await Promise.all(ask.map(p => p.catch(() => [])));
   if (gen !== landGen || !running) return;
   const seen = new Set();
   for (const l of got.flat()) {
     if (!l || seen.has(norm(l.name))) continue;
     seen.add(norm(l.name));
-    const k = 'land:' + l.name, last = welcomed.get(k) || 0;
-    // the clock restarts while you're inside, so private land dotted through a forest doesn't bring a second welcome
-    welcomed.set(k, Date.now());
-    if (Date.now() - last > 3600000) queueLand(l, at);
+    meetLand(l, at);
+  }
+}
+function meetLand(l, at){
+  const k = 'land:' + l.name, last = welcomed.get(k) || 0;
+  // the clock restarts while you're inside, so private land dotted through a forest doesn't bring a second welcome
+  welcomed.set(k, Date.now());
+  if (Date.now() - last > 3600000) queueLand(l, at).catch(() => {});
+}
+/* mountain ranges, deserts and valleys: outlines that come with the app, so no signal is needed (vendor/regions/SOURCES.md) */
+let regionList = null;
+function loadRegions(){
+  return regionList || (regionList = fetch('./vendor/regions/regions.json').then(r => { if (!r.ok) throw new Error('regions ' + r.status); return r.json(); }).catch(e => { regionList = null; throw e; }));
+}
+function inRegion(r, lat, lon){
+  const x = lon * 1000, y = lat * 1000;
+  if (x < r.b[0] || y < r.b[1] || x > r.b[2] || y > r.b[3]) return false;
+  let inside = false;
+  for (const d of r.p) {
+    let px = 0, py = 0; const pts = [];
+    for (let i = 0; i < d.length; i += 2) { px += d[i]; py += d[i + 1]; pts.push([px, py]); }
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const [ax, ay] = pts[i], [bx, by] = pts[j];
+      if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) inside = !inside;
+    }
+  }
+  return inside;
+}
+// These are huge, so the ones you're in are remembered between outings: living in the Sonoran Desert isn't an arrival every day.
+// {name: 0 while inside, or when you left}; coming back counts only after an hour outside.
+async function checkRegions(){
+  if (S.regions !== 'on' || !pos || !inUS(pos)) return;
+  const at = {lat:pos.lat, lon:pos.lon}, list = await loadRegions();
+  if (!running) return;
+  const here = store.get('regionsIn', {}), now = Date.now(), fresh = [];
+  const within = list.filter(r => inRegion(r, at.lat, at.lon));
+  for (const n of Object.keys(here)) if (!here[n] && !within.some(r => r.n === n)) here[n] = now;
+  for (const r of within) { if (!(r.n in here) || here[r.n] && now - here[r.n] > 3600000) fresh.push(r); here[r.n] = 0; }
+  store.set('regionsIn', here);
+  // where several overlap (the Front Range is in the Rockies), only the most local one of each kind is named
+  for (const kind of ['desert', 'range', 'valley']) {
+    const r = fresh.filter(x => x.k === kind).sort((a, b) => a.a - b.a)[0];
+    if (r) meetLand({kind, name:r.n, title:r.t}, at);
   }
 }
 // The Wikipedia article for a forest, preserve or reservation: only one that sits near where you are, so a namesake elsewhere never gets read
 async function landArticle(l, at){
+  if (l.title) return l.title;
   const base = l.name.replace(/ Reservation$/, '');
-  const titles = l.kind === 'reservation' ? [l.name, base + ' Indian Reservation', base] : [l.name];
+  const titles = l.kind === 'reservation' ? [l.name, base + ' Indian Reservation', base] : l.kind === 'district' && curCity ? [`${l.name} (${curCity}, ${curState})`, l.name] : [l.name];
   const u = new URL('https://en.wikipedia.org/w/api.php');
   Object.entries({action:'query', format:'json', formatversion:2, origin:'*', prop:'coordinates|pageprops', ppprop:'disambiguation', titles:[...new Set(titles)].join('|'), redirects:1}).forEach(([k, v]) => u.searchParams.set(k, v));
   const q = (await (await fetch(u)).json()).query || {}, pages = q.pages || [];
   const follow = t => { for (const list of [q.normalized, q.redirects]) { const m = (list || []).find(x => x.from === t); if (m) t = m.to; } return t; };
-  const far = l.kind === 'preserve' ? 40000 : 250000;
+  const far = l.kind === 'district' ? 8000 : l.kind === 'preserve' ? 40000 : 250000;
   for (const t of titles) {
     const pg = pages.find(p => p.title === follow(t)), c = pg && pg.coordinates && pg.coordinates[0];
-    if (c && !pg.missing && !pg.pageprops && dist(at, c) < far) return pg.title;
+    if (!pg || pg.missing || pg.pageprops) continue;
+    if (c ? dist(at, c) < far : l.kind === 'byway') return pg.title; // articles about long roads often have no coordinates
   }
   return '';
 }
@@ -7369,7 +7458,8 @@ async function queueLand(l, at){
   }
   if (!running) return;
   welcomeQueue = welcomeQueue.filter(w => w.kind !== l.kind);
-  welcomeQueue.push({kind:l.kind, name:landSpoken(l), text, sub:'', url:''});
+  const w = {kind:l.kind, name:landSpoken(l), text, sub:'', url:''};
+  l.kind === 'state' ? welcomeQueue.unshift(w) : welcomeQueue.push(w); // the state line comes first
   tick();
 }
 function wpTitleFromTag(tag){ // OSM wikipedia tag looks like "en:Tucson, Arizona"
@@ -8105,7 +8195,7 @@ function renderSettings(){
     TOPICS.map(t => { const v = S.topicLen[t.id] || 'normal'; return segRow('data-topic', t.id, t.name, v === 'normal' ? S.lens.wp : v, [['skip','Skip'], ...LOPTS], ' topic'); }).join('');
   if (document.activeElement !== $('exWords')) $('exWords').value = S.excludeWords;
   const seg = (id, val) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
-  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('themeSeg', S.theme); seg('styleSeg', S.style); seg('welcomeSeg', S.welcome); seg('landSeg', S.lands); seg('passSeg', S.passing); seg('stampSeg', S.stampFx); seg('pcSeg', S.postcards); seg('unitSeg', S.units); seg('dimSeg', String(S.dim)); seg('slidesSeg', S.slides); seg('offlineSeg', S.offline); seg('edSeg', S.editor || 'off'); edRenderSettings(); comRenderSettings();
+  seg('modeSeg', S.mode); seg('pickSeg', S.pick); seg('themeSeg', S.theme); seg('styleSeg', S.style); seg('welcomeSeg', S.welcome); document.querySelectorAll('#landPicks button').forEach(b => b.setAttribute('aria-pressed', String(S[b.dataset.k] === 'on'))); seg('passSeg', S.passing); seg('stampSeg', S.stampFx); seg('pcSeg', S.postcards); seg('unitSeg', S.units); seg('dimSeg', String(S.dim)); seg('slidesSeg', S.slides); seg('offlineSeg', S.offline); seg('edSeg', S.editor || 'off'); edRenderSettings(); comRenderSettings();
   $('lang').value = S.lang;
   $('rate').value = S.rate; $('rateVal').textContent = `(${Number(S.rate).toFixed(2)}×)`;
   $('gap').value = S.gap; $('gapVal').textContent = `(${S.gap} s)`;
@@ -8145,7 +8235,7 @@ segBind('pickSeg', 'pick', renderNext);
 segBind('themeSeg', 'theme', applyTheme);
 segBind('styleSeg', 'style', applyTheme);
 segBind('welcomeSeg', 'welcome');
-segBind('landSeg', 'lands', () => { areaAt = 0; });
+$('landPicks').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[b.dataset.k] = S[b.dataset.k] === 'on' ? 'off' : 'on'; areaAt = 0; saveS(); renderSettings(); });
 segBind('passSeg', 'passing');
 segBind('pcSeg', 'postcards', () => { if (S.postcards === 'on') showPostcard({name:curCountry === 'US' && curCity ? curCity : 'Santa Fe', st:curCountry === 'US' && curStateCode ? curStateCode : 'NM', lat:pos ? pos.lat : 35.69, lon:pos ? pos.lon : -105.94, pop:0, demo:true}); });
 segBind('stampSeg', 'stampFx', () => { if (S.stampFx !== 'off') { stampQ.push({demo:true}); stampFlush(true); } });
@@ -8193,7 +8283,7 @@ async function setSim(){
     } catch (e) { $('simHint').textContent = 'Could not reach Wikipedia. Check your connection.'; return; }
   }
   candidates.clear(); fetchGen++; lastFetchPos = null; pos = null; current = null; mapReset();
-  curCity = ''; curHood = ''; landGen++; areaAt = 0; areaPos = null; welcomeQueue = [];
+  curCity = ''; curHood = ''; landGen++; onRoad.map = new Set(); onRoad.street = false; areaAt = 0; areaPos = null; welcomeQueue = [];
   if (running) { stopGeo(); startGeo(); }
   renderSettings(); renderNow(); renderNext(); renderStats();
 }
