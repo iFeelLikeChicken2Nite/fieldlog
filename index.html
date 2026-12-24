@@ -1559,7 +1559,7 @@ async function placeImagesFound(p){
   const k = 'img2/' + encodeURIComponent(p.key), saved = await offGet(k); // 'img/' lists were made before photos had to match the subject
   if (saved && saved.length) return saved;
   const got = await placeImagesLive(p);
-  if (got.length) offPut(k, got);
+  if (got.length && !got.partial) offPut(k, got); // a source that was busy gets another chance next time
   return got;
 }
 const warmed = new Set();
@@ -2227,6 +2227,7 @@ async function commonsImages(params, out, cap, keep){
   const u = new URL('https://commons.wikimedia.org/w/api.php');
   Object.entries({action:'query', format:'json', formatversion:2, origin:'*', prop:'imageinfo|coordinates', colimit:'max', iiprop:'url|mime|size|extmetadata', iiurlwidth:PHOTO_W, iiextmetadatafilter:'Artist|LicenseShortName', ...params}).forEach(([k, v]) => u.searchParams.set(k, v));
   const j = await (await fetch(u)).json();
+  if (j.error) throw new Error(j.error.code);
   for (const pg of (j.query && j.query.pages) || []) {
     const ii = pg.imageinfo && pg.imageinfo[0];
     if (!ii || !/jpeg|png|webp/.test(ii.mime || '') || BAD_IMG.test(pg.title) || (ii.width || 0) < 500 || (ii.height || 0) < 300) continue;
@@ -2234,7 +2235,7 @@ async function commonsImages(params, out, cap, keep){
     const src = ii.thumburl || ii.url;
     if (out.some(x => imgKey(x.src) === imgKey(src))) continue;
     const m = ii.extmetadata || {}, who = stripTags(m.Artist && m.Artist.value).slice(0, 40), lic = m.LicenseShortName && m.LicenseShortName.value || '';
-    out.push({src, cap: who ? `Photo: ${who}${lic ? ', ' + lic : ''} · ${cap}` : `Photo: ${cap}`});
+    out.push({src, title:pg.title, cap: who ? `Photo: ${who}${lic ? ', ' + lic : ''} · ${cap}` : `Photo: ${cap}`});
   }
 }
 // the article's own picture, known before anything is looked up; if there's no large copy, the small one will do
@@ -2258,7 +2259,7 @@ function photoMatcher(p){
   }};
 }
 // the article's main photo, and the Commons category for the same subject
-async function subjectImages(lang, title, hasLead){
+async function subjectImages(lang, title, hasLead, named){
   const got = [], u = new URL(`https://${lang}.wikipedia.org/w/api.php`);
   Object.entries({action:'query', format:'json', formatversion:2, origin:'*', prop:'pageimages|pageprops', piprop:'thumbnail|name', pithumbsize:PHOTO_W, ppprop:'wikibase_item', titles:title, redirects:1}).forEach(([k, v]) => u.searchParams.set(k, v));
   const j = await (await fetch(u)).json(), pg = j.query && j.query.pages && j.query.pages[0];
@@ -2270,8 +2271,12 @@ async function subjectImages(lang, title, hasLead){
     const d = await (await fetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${encodeURIComponent(qid)}&props=claims|sitelinks&sitefilter=commonswiki&format=json&origin=*`)).json();
     const e = d.entities[qid], c = e.claims && e.claims.P373 && e.claims.P373[0], link = e.sitelinks && e.sitelinks.commonswiki && e.sitelinks.commonswiki.title || '';
     const cat = c && c.mainsnak.datavalue ? 'Category:' + c.mainsnak.datavalue.value : /^Category:/.test(link) ? link : '';
-    if (cat) await commonsImages({generator:'categorymembers', gcmtitle:cat, gcmtype:'file', gcmlimit:30}, got, 'Wikimedia Commons');
-  } catch (e) {}
+    if (cat) {
+      const all = []; // files that name the place come first; the rest can be documents or small details
+      await commonsImages({generator:'categorymembers', gcmtitle:cat, gcmtype:'file', gcmlimit:30}, all, 'Wikimedia Commons');
+      got.push(...all.filter(x => named(x.title)), ...all.filter(x => !named(x.title)));
+    }
+  } catch (e) { got.partial = true; }
   return got;
 }
 async function placeImagesLive(p){
@@ -2282,7 +2287,7 @@ async function placeImagesLive(p){
   const jobs = [];
   if (!/^(shadow|own|com)$/.test(p.src)) {
     const lang = (/^(?:(?:ev|wd):)?([a-z-]+):/.exec(p.key) || [])[1] || S.lang, title = p.origTitle || p.title;
-    jobs.push(subjectImages(lang, title, !!p.thumb));
+    jobs.push(subjectImages(lang, title, !!p.thumb, named));
     jobs.push((async () => {
       const u = new URL(`https://${lang}.wikipedia.org/w/api.php`);
       Object.entries({action:'query', format:'json', formatversion:2, origin:'*', generator:'images', titles:title, gimlimit:50, redirects:1, prop:'imageinfo', iiprop:'url|mime|size', iiurlwidth:PHOTO_W}).forEach(([k, v]) => u.searchParams.set(k, v));
@@ -2298,6 +2303,7 @@ async function placeImagesLive(p){
   if (name.length > 3) jobs.push((async () => { const got = []; await commonsImages({generator:'search', gsrsearch:`"${name}" filetype:bitmap`, gsrnamespace:6, gsrlimit:30}, got, 'Wikimedia Commons', inCommons); return got; })());
   if (p.lat != null) jobs.push((async () => { const got = []; await commonsImages({generator:'geosearch', ggscoord:`${p.lat}|${p.lon}`, ggsradius:300, ggsnamespace:6, ggslimit:50}, got, 'Wikimedia Commons', pg => named(pg.title)); return got; })());
   const res = await Promise.allSettled(jobs);
+  if (res.some(r => r.status === 'rejected' || r.value.partial)) out.partial = true;
   for (const r of res) if (r.status === 'fulfilled') for (const x of r.value) if (!out.some(y => imgKey(y.src) === imgKey(x.src))) out.push(x);
   if (out.length < 4 && name.length > 3) {
     try {
@@ -2314,7 +2320,8 @@ async function placeImagesLive(p){
       }
     } catch (e) {}
   }
-  return out.slice(0, 14);
+  const best = out.slice(0, 14); best.partial = out.partial;
+  return best;
 }
 // one picture, handed over only once it's fully loaded and ready to draw (null if it can't be had)
 function loadPhoto(x){
