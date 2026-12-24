@@ -59,7 +59,59 @@ button{cursor:pointer}
 .tiles .row{gap:6px}
 .tile{flex:1 1 0!important;min-height:52px;border:0;border-radius:14px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:color-mix(in srgb,var(--rule) 11%,transparent);color:var(--rule);font:600 12.5px/1.1 var(--ttl);text-decoration:none;white-space:nowrap;-webkit-tap-highlight-color:transparent}
 .tile svg{width:22px;height:22px;flex:none}
-.tile[data-vote="-1"] svg{transform:scaleY(-1)}
+/* the vote bar: Boring | swipe hint | Interesting; the side you chose fills in */
+.vbar{flex:2.9 1 0!important;display:flex;border-radius:14px;overflow:hidden;background:color-mix(in srgb,var(--rule) 7%,transparent);container-type:inline-size;--no:var(--red);--yes:var(--teal);--onv:#fff}
+[data-theme=dark] .vbar{--onv:#0d1a16}
+.vbar button{min-height:52px;flex:1 1 auto;border:0;background:none;padding:4px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:600 12.5px/1.1 var(--ttl);white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.vbar svg{width:22px;height:22px}
+.vbar [data-vote="-1"]{color:var(--no);background:color-mix(in srgb,var(--no) 14%,transparent)}
+.vbar [data-vote="1"]{color:var(--yes);background:color-mix(in srgb,var(--yes) 14%,transparent)}
+.vbar [data-vote][aria-pressed=true]{color:var(--onv);font-weight:700;flex-grow:4}
+.vbar [data-vote="-1"][aria-pressed=true]{background:var(--no)}.vbar [data-vote="1"][aria-pressed=true]{background:var(--yes)}
+.vbar .m{color:var(--mute);font-size:12px;line-height:1.15}
+.vbar i{font-style:normal}
+.vbar span::first-letter{text-transform:uppercase}
+.mapbox:has(.vveil.on) .leaflet-control-attribution{visibility:hidden}
+@container (max-width:185px){.vbar .m,.vbar i{display:none}}
+.flip{transform:scaleY(-1)}
+/* the vote wheel: opens around the finger on the photos and map */
+#map,.slides,.vveil{touch-action:none!important}
+.vveil{position:absolute;inset:0;z-index:560;overflow:hidden;background:rgba(27,22,64,.62);opacity:0;visibility:hidden;transition:opacity .16s,visibility .16s;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.vveil.on{opacity:1;visibility:visible}
+[data-theme=dark] .vveil{background:rgba(4,4,14,.7)}
+.slides{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.v-edge{position:absolute;inset:0 auto 0 0;width:46%;background:linear-gradient(90deg,#c92d64,transparent);opacity:0;pointer-events:none}
+.v-edge.r{inset:0 0 0 auto;background:linear-gradient(270deg,#0b9a8b,transparent)}
+.v-wheel{position:absolute;width:0;height:0;transform:scale(var(--s,1))}
+.v-wheel>*{position:absolute}
+.v-dial{left:-86px;top:-86px;width:172px;height:172px;overflow:visible;transform:scale(.3);transition:transform .26s cubic-bezier(.2,1.5,.4,1)}
+.v-dial path{fill:none;stroke-linecap:round;stroke-width:9}
+.v-dial .bg{stroke:rgba(255,255,255,.28);stroke-width:7}
+.v-dial .pn{stroke:#ff5c96}.v-dial .py{stroke:#2fd3bf}
+.v-head{left:-44px;top:-44px;width:88px;height:88px;border-radius:50%;overflow:hidden;border:4px solid #fff;background:var(--ox) center/cover;color:var(--on-ox);display:grid;place-items:center;box-shadow:0 6px 24px rgba(0,0,0,.45);transform:translateX(var(--dx,0px)) rotate(var(--rot,0deg))}
+.v-head svg{width:52px;height:52px}
+.v-head::after{content:'';position:absolute;inset:0;background:var(--tint,transparent);opacity:var(--to,0)}
+.v-opt{z-index:1;top:-36px;width:112px;height:72px;padding:0;border:0;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:#fff;font:800 17px/1 var(--ttl);box-shadow:0 5px 18px rgba(0,0,0,.35);transition:transform .26s cubic-bezier(.2,1.5,.4,1),background .12s,color .12s}
+.v-opt svg{width:26px;height:26px}
+.v-opt.n{right:54px;color:#c92d64;transform:translateX(70px) scale(.2)}
+.v-opt.y{left:54px;color:#0b7a6f;transform:translateX(-70px) scale(.2)}
+.on .v-dial,.on .v-opt{transform:none}
+.v-opt.was::after{content:'Your vote';position:absolute;top:80px;color:#fff;font:600 13px/1 var(--ttl);white-space:nowrap}
+.vveil .v-opt.hot{color:#fff;transform:scale(1.1)}
+.v-opt.n.hot{background:#c92d64}.v-opt.y.hot{background:#0b7a6f}
+.v-tip{left:0;top:98px;transform:translateX(-50%);width:max-content;padding:7px 16px;border-radius:99px;background:rgba(12,10,34,.85);color:#fff;font:600 16px/1.25 var(--ttl)}
+.v-wheel.back .v-head{transition:transform .28s cubic-bezier(.2,1.5,.4,1)}
+.v-wheel.fly .v-head{opacity:0;transition:transform .24s ease-in,opacity .24s}
+.v-wheel.fly>:not(.v-head){opacity:0;transition:opacity .15s}
+.v-hint{position:absolute;z-index:460;left:50%;bottom:52px;transform:translateX(-50%);width:max-content;max-width:94%;padding:8px 16px;border-radius:99px;background:rgba(12,10,34,.82);color:#fff;font:600 15px/1.25 var(--ttl);text-align:center;pointer-events:none}
+.v-mark{position:absolute;z-index:570;left:50%;top:50%;pointer-events:none;display:flex;align-items:center;gap:10px;padding:12px 20px 12px 16px;border:5px solid;border-radius:18px;font:800 36px/1 var(--ttl);white-space:nowrap;background:var(--j2);box-shadow:0 0 0 5px var(--j2),0 14px 40px var(--shadow);opacity:0}
+.v-mark svg{width:42px;height:42px}
+.v-mark[data-v="1"]{color:var(--teal);--r:7deg}.v-mark[data-v="-1"]{color:var(--red);--r:-7deg}.v-mark[data-v="0"]{color:var(--mute);--r:0deg;font-size:24px;border-width:4px;padding:14px 20px}
+.v-mark.go{animation:vmark 1.35s both}
+@keyframes vmark{0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--r)) scale(calc(var(--k,1)*1.7))}12%{opacity:1;transform:translate(-50%,-50%) rotate(var(--r)) scale(calc(var(--k,1)*.93))}20%,72%{opacity:1;transform:translate(-50%,-50%) rotate(var(--r)) scale(var(--k,1))}100%{opacity:0;transform:translate(-50%,120px) scale(.3)}}
+@keyframes vfade{0%,100%{opacity:0;transform:translate(-50%,-50%) scale(var(--k,1))}10%,80%{opacity:1;transform:translate(-50%,-50%) scale(var(--k,1))}}
+@media (prefers-reduced-motion:reduce){.v-dial,.v-opt,.v-wheel .v-head{transition:none!important}.v-mark.go{animation-name:vfade}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .tile[aria-pressed=true],.tile[aria-expanded=true]{background:var(--ox);color:var(--on-ox)}
 .ctrls.on{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .ctrls.on .btn{min-height:66px}
@@ -405,6 +457,18 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
           <button class="tag sc" id="recenter" hidden>Follow me</button>
         </div>
       </div>
+      <div class="v-hint" id="vHint" hidden></div>
+      <div class="vveil" id="vVeil" role="dialog" aria-label="Vote on this story" inert>
+        <div class="v-edge" id="vEdgeN"></div><div class="v-edge r" id="vEdgeY"></div>
+        <div class="v-wheel" id="vWheel">
+          <svg class="v-dial" viewBox="-86 -86 172 172" aria-hidden="true"><path class="bg" d="M-24-66A70 70 0 0 0-24 66M24-66A70 70 0 0 1 24 66"/><path class="pn" id="vArcN" pathLength="100" d="M-24-66A70 70 0 0 0-24 66"/><path class="py" id="vArcY" pathLength="100" d="M24-66A70 70 0 0 1 24 66"/></svg>
+          <button type="button" class="v-opt n" id="vOptN"></button><button type="button" class="v-opt y" id="vOptY"></button>
+          <div class="v-head" id="vHead"></div>
+          <div class="v-tip" id="vTip"></div>
+        </div>
+      </div>
+      <div class="v-mark" id="vMark" aria-hidden="true"></div>
+      <div class="sr" id="vLive" aria-live="polite"></div>
     </div>
     <div class="sheet">
       <div class="sheet-in">
@@ -565,7 +629,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
         <span class="lab">Share a story</span>
         <button class="mini wide" id="shareHere">Share a story where I am</button>
         <span class="hint">Know a landmark, a bit of local history or a haunting that Fieldlog doesn't tell? Share it here, or long-press any spot on the map. Each story is reviewed before other travellers hear it.</span>
-        <span class="hint">Thumbs up and down work on every story, Wikipedia ones included. Votes are shared, not a personal algorithm: together they lift the most interesting places for every listener. Report flags a story for review.</span>
+        <span class="hint">While a story is up, swipe the photos or map right for interesting or left for boring. The same swipe again takes your vote back, and two fingers move the map. It works on every story, Wikipedia ones included. Votes are shared, not a personal algorithm: together they lift the most interesting places for every listener. Report flags a story for review.</span>
         <span class="hint">Have a good photo of a place? Tap Photo while its story plays, or open its stamp in your Passport later. Photos are reviewed too.</span>
         <ul class="list" id="mySubs"></ul>
       </div>
@@ -7860,8 +7924,7 @@ function storyTiles(p){
   if (p.url) one.push(`<a class="tile" href="${esc(p.url)}" target="_blank" rel="noopener" aria-label="Read the full article">${ic('read')}Article</a>`);
   if (p.src !== 'shadow') one.push(`<a class="tile" href="https://www.youtube.com/results?search_query=${encodeURIComponent(ytQ(p))}" target="_blank" rel="noopener" aria-label="Search YouTube for ${esc(ytQ(p))}">${ic('yt')}YouTube</a>`);
   if (COM.api && p.key) two.push(
-    `<button type="button" class="tile" data-vote="1" aria-pressed="${v === 1}" aria-label="Interesting">${THUMB}Like${p.up ? ' ' + p.up : ''}</button>`,
-    `<button type="button" class="tile" data-vote="-1" aria-pressed="${v === -1}" aria-label="Not interesting">${THUMB}Dislike${p.down ? ' ' + p.down : ''}</button>`,
+    `<div class="vbar" role="group" aria-label="Vote on this story"><button type="button" data-vote="-1" aria-pressed="${v === -1}">${THUMB.replace('<svg', '<svg class="flip"')}<span>${v === -1 ? '<i>You voted </i>boring' : 'Boring'}${p.down ? ' ' + p.down : ''}</span></button>${v ? '' : '<button type="button" class="m" data-wheel aria-label="Open the vote wheel">Swipe<br>above</button>'}<button type="button" data-vote="1" aria-pressed="${v === 1}">${THUMB}<span>${v === 1 ? '<i>You voted </i>interesting' : 'Interesting'}${p.up ? ' ' + p.up : ''}</span></button></div>`,
     `<button type="button" class="tile" data-report="1">${ic('flag')}Report</button>`,
     `<button type="button" class="tile" data-photo="${esc(p.key)}" aria-label="Add a photo of ${esc(p.title || 'this place')}">${ic('photo')}Photo</button>`);
   if (S.editor === 'on' && p.key) two.push(`<button type="button" class="tile" data-edit="${esc(p.key)}">${ic('edit')}Edit</button>`);
@@ -7884,7 +7947,7 @@ function renderNow(){
   const acts = $('nowActs'); acts.innerHTML = current ? storyTiles(current) : ''; acts.hidden = !current;
   $('v-guide').classList.toggle('told', !!current); $('v-guide').classList.toggle('reading', !!current && showText);
   el.hidden = !current; document.querySelector('.rule2').hidden = !current;
-  renderControls(); renderPass(); mapUpdate();
+  renderControls(); renderPass(); mapUpdate(); voteHintShow();
 }
 function renderNext(){
   const list = ranked();
@@ -9210,9 +9273,10 @@ function voteHint(p){
   if (!COM.api || !p || !p.key) return '';
   return `${store.get('votedOnce', false) ? '' : '<p class="hint">Votes are shared, not a personal algorithm: together they lift the most interesting places for every listener.</p>'}${p.src === 'com' ? `<p class="hint">${p.pending ? 'Your story. Others hear it once it\'s approved.' : 'Shared by a listener.'}</p>` : ''}`;
 }
-async function comVote(v){
-  const p = current; if (!p) return;
-  const was = myVotes[p.key] || 0, now = was === v ? 0 : v;
+async function comVote(v, p = current){
+  if (!p) return;
+  const was = myVotes[p.key] || 0, now = was === v ? 0 : v;   // the same vote again takes it back
+  voteMark(v, now);
   myVotes[p.key] = now; store.set('myVotes', myVotes); store.set('votedOnce', true);
   const c = candidates.get(p.key);
   for (const q of [p, c].filter(Boolean)) { q.up = Math.max(0, (q.up || 0) + (now === 1) - (was === 1)); q.down = Math.max(0, (q.down || 0) + (now === -1) - (was === -1)); }
@@ -9220,6 +9284,115 @@ async function comVote(v){
   renderNow();
   try { await comCall('/vote', {key:p.key, v:now}); } catch (e) { toast('Vote not sent: ' + e.message); }
 }
+/* ---------- the vote wheel: swipe the photos or map, left for boring, right for interesting ----------
+   While a story is up, one finger sideways votes and two fingers move or zoom the map; with no story, one finger
+   moves the map as usual. A mouse always moves the map (it has no second finger) and votes with the buttons. */
+const VOTE_REACH = 62;                       // how far to swipe before letting go counts
+const VOTE_BUZZ = {open:18, ready:35, back:15, yes:[30, 70, 60], no:150, undo:[20, 60, 20]};
+const voteBuzz = k => { try { navigator.vibrate && navigator.vibrate(VOTE_BUZZ[k]); } catch (e) {} };
+const voteWord = v => v > 0 ? 'interesting' : 'boring';
+const voteIcon = v => v > 0 ? THUMB : THUMB.replace('<svg', '<svg class="flip"');
+const canVote = () => !!(COM.api && current && current.key);
+const canSwipe = () => running && canVote();   // once the tour is stopped the map is just a map again
+let wheelFor = null, wheelArmed = 0, wheelT = null, vg = null, vMute = 0, vHintT = null, vHintKey = '';
+$('vOptN').innerHTML = voteIcon(-1) + 'Boring'; $('vOptY').innerHTML = voteIcon(1) + 'Interesting';
+function voteSay(t, ms){ clearTimeout(vHintT); $('vHint').textContent = t; $('vHint').hidden = !t; if (t) vHintT = setTimeout(() => { $('vHint').hidden = true; }, ms); }
+// a short reminder on each new story until the first swipe
+function voteHintShow(){
+  const k = canSwipe() ? current.key : '';
+  if (k === vHintKey) return;
+  vHintKey = k; voteSay(k && !store.get('swiped', false) ? 'Swipe left for boring, right for interesting' : '', 7000);
+}
+function wheelPull(dx){
+  const k = Math.max(-1, Math.min(1, dx / VOTE_REACH)), now = Math.abs(dx) >= VOTE_REACH ? Math.sign(dx) : 0, h = $('vHead').style;
+  for (const [arc, edge, n] of [['vArcN', 'vEdgeN', -k], ['vArcY', 'vEdgeY', k]]) {
+    $(arc).style.strokeDasharray = `${Math.max(0, n) * 100} 200`; $(arc).style.opacity = n > .02 ? 1 : 0; $(edge).style.opacity = Math.max(0, n) * .6;
+  }
+  h.setProperty('--dx', Math.max(-24, Math.min(24, dx * .4)) + 'px'); h.setProperty('--rot', k * 16 + 'deg');
+  h.setProperty('--tint', k < 0 ? '#c92d64' : '#0b7a6f'); h.setProperty('--to', Math.abs(k) * .5);
+  if (now !== wheelArmed && wheelFor) voteBuzz(now ? 'ready' : 'back');
+  wheelArmed = now; $('vOptN').classList.toggle('hot', now < 0); $('vOptY').classList.toggle('hot', now > 0);
+  $('vTip').textContent = !now ? 'Left for boring, right for interesting' : (myVotes[wheelFor && wheelFor.key] || 0) === now ? `Let go to take back "${voteWord(now)}"` : `Let go to vote ${voteWord(now)}`;
+}
+function wheelOpen(x, y){
+  if (wheelFor || !canVote()) return;
+  clearTimeout(wheelT); voteSay('');
+  const b = document.querySelector('#v-guide .mapbox').getBoundingClientRect(), h = b.height - 22;   // the panel covers the last 22px
+  const sc = Math.max(.6, Math.min(1, h / 236, b.width / 344)), w = 174 * sc, wh = $('vWheel');
+  wh.style.setProperty('--s', sc);
+  wh.style.left = Math.max(Math.min(w, b.width / 2), Math.min(Math.max(b.width - w, b.width / 2), x - b.left)) + 'px';
+  wh.style.top = Math.max(94 * sc, Math.min(h - 138 * sc, y - b.top)) + 'px';
+  wh.classList.remove('fly', 'back');
+  const img = $('slidePics').querySelector('img.show'), src = (img && $('slides').classList.contains('on') && img.src) || current.thumb || '', head = $('vHead');
+  head.style.backgroundImage = src ? `url(${JSON.stringify(src)})` : '';
+  head.innerHTML = src ? '' : `<svg viewBox="-16 -16 32 32" aria-hidden="true"><path d="${STAMP_ICONS[stampIcon({title:current.title, desc:current.desc, haunted:current.haunted, event:current.event && current.event.year})]}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const v = myVotes[current.key] || 0; $('vOptN').classList.toggle('was', v < 0); $('vOptY').classList.toggle('was', v > 0);
+  wheelPull(0); wheelFor = current; $('vVeil').inert = false; $('vVeil').classList.add('on'); voteBuzz('open');
+}
+function wheelOpenMid(){ const r = document.querySelector('#v-guide .mapbox').getBoundingClientRect(); wheelOpen(r.left + r.width / 2, r.top + r.height / 2); }
+function wheelClose(){ wheelFor = null; wheelPull(0); $('vVeil').inert = true; $('vVeil').classList.remove('on'); }
+function wheelCast(v){
+  const p = wheelFor; if (!p) return;
+  $('vWheel').classList.add('fly'); $('vHead').style.setProperty('--dx', v * 260 + 'px'); $('vHead').style.setProperty('--rot', v * 40 + 'deg');
+  wheelFor = null; $('vVeil').inert = true; wheelT = setTimeout(wheelClose, 200);
+  comVote(v, p);
+}
+// what just happened, stamped over the photos: the vote, or that it was taken back
+function voteMark(v, now){
+  const m = $('vMark'); m.dataset.v = now; m.innerHTML = now ? voteIcon(now) + (now > 0 ? 'Interesting' : 'Boring') : 'Vote taken back';
+  m.style.setProperty('--k', Math.min(1, m.parentElement.clientWidth / 350));
+  m.classList.remove('go'); void m.offsetWidth; m.classList.add('go');
+  voteBuzz(now ? (now > 0 ? 'yes' : 'no') : 'undo'); $('vLive').textContent = now ? `You voted ${voteWord(now)}` : 'Vote taken back';
+}
+(() => {
+  const box = document.querySelector('#v-guide .mapbox'), touches = new Map();
+  const photos = () => $('slides').classList.contains('on');
+  const quiet = () => { vMute = performance.now() + 80; };                   // the click that ends a swipe isn't a tap
+  const grab = id => { try { box.setPointerCapture(id); } catch (e) {} };
+  box.addEventListener('pointerdown', e => {
+    const mouse = e.pointerType === 'mouse';
+    // Leaflet starts a drag from the touch event that follows this one, so decide here who gets the finger
+    if (map) { if (mouse || !canSwipe()) map.dragging.enable(); else map.dragging.disable(); }
+    if (e.isPrimary) touches.clear();
+    if (e.target.closest('.navbar, .overlay button, .leaflet-control, .leaflet-popup')) return;
+    if (mouse && !wheelFor) return;
+    touches.set(e.pointerId, 1);
+    if (touches.size > 1) { if (vg) clearTimeout(vg.hold); vg = null; if (wheelFor) wheelClose(); return; }   // two fingers: the map, never a vote
+    if (!canSwipe() && !wheelFor) return;
+    vg = {id:e.pointerId, x:e.clientX, y:e.clientY, inWheel:!!wheelFor, mode:wheelFor ? 'pull' : 'wait', btn:e.target.closest('.v-opt')};
+    if (wheelFor) $('vWheel').classList.remove('back');
+    else if (photos()) vg.hold = setTimeout(() => { if (vg && vg.mode === 'wait') { vg.mode = 'pull'; vg.held = true; grab(vg.id); wheelOpen(vg.x, vg.y); } }, 350);
+  }, true);
+  box.addEventListener('pointermove', e => {
+    if (touches.size > 1 && touches.has(e.pointerId) && map && !photos() && canSwipe()) { follow = false; $('recenter').hidden = false; }
+    if (!vg || e.pointerId !== vg.id) return;
+    const dx = e.clientX - vg.x, dy = e.clientY - vg.y;
+    if (vg.mode === 'wait') {
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) { clearTimeout(vg.hold); vg.mode = 'pull'; vg.moved = true; grab(vg.id); wheelOpen(vg.x, vg.y); }
+      else if (Math.abs(dy) > 14) { clearTimeout(vg.hold); vg.mode = 'none'; if (map && !photos()) voteSay('Use two fingers to move the map', 2500); }
+    }
+    if (Math.abs(dx) > 10) vg.moved = true;
+    if (vg.mode === 'pull' && vg.moved && wheelFor) { grab(vg.id); wheelPull(dx); }
+  });
+  const up = e => {
+    touches.delete(e.pointerId);
+    if (!vg || e.pointerId !== vg.id) return;
+    const g = vg; vg = null; clearTimeout(g.hold);
+    if (g.moved || g.held || g.mode === 'none') quiet();
+    if (e.type === 'pointercancel') { if (wheelFor) wheelClose(); return; }
+    if (g.mode !== 'pull' || !wheelFor) return;
+    if (g.moved) {
+      if (wheelArmed) { store.set('swiped', true); wheelCast(wheelArmed); }
+      else if (g.inWheel) { $('vWheel').classList.add('back'); wheelPull(0); }
+      else wheelClose();
+    } else if (g.inWheel && !g.btn && !e.target.closest('.v-wheel')) { quiet(); wheelClose(); }
+  };
+  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+  box.addEventListener('click', e => { if (performance.now() < vMute) { e.stopPropagation(); e.preventDefault(); } }, true);
+  $('slides').addEventListener('contextmenu', e => e.preventDefault()); $('vVeil').addEventListener('contextmenu', e => e.preventDefault());
+  $('vOptN').addEventListener('click', () => wheelCast(-1)); $('vOptY').addEventListener('click', () => wheelCast(1));
+  window.addEventListener('keydown', e => { if (!wheelFor) return; if (e.key === 'Escape') wheelClose(); else if (e.key === 'ArrowLeft') wheelCast(-1); else if (e.key === 'ArrowRight') wheelCast(1); });
+})();
 async function comReport(){
   const p = current; if (!p) return;
   try { await comCall('/report', {key:p.key, why:p.title}); toast('Reported. Thanks, the owner will take a look.'); } catch (e) { toast('Not sent: ' + e.message); }
@@ -9354,7 +9527,7 @@ function hereNow(then){
     {enableHighAccuracy:true, timeout:20000, maximumAge:30000});
 }
 $('shareHere').addEventListener('click', () => hereNow(at => shOpen(at)));
-$('nowActs').addEventListener('click', e => { const v = e.target.closest('[data-vote]'); if (v) { comVote(+v.dataset.vote); return; } if (e.target.closest('[data-report]')) comReport(); });
+$('nowActs').addEventListener('click', e => { const v = e.target.closest('[data-vote]'); if (v) { comVote(+v.dataset.vote); return; } if (e.target.closest('[data-wheel]')) { wheelOpenMid(); return; } if (e.target.closest('[data-report]')) comReport(); });
 
 /* ---------- boot ---------- */
 edLoad(); comLoad();
