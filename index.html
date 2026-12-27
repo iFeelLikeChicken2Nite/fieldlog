@@ -1072,6 +1072,9 @@ const api = (params) => {
   const once = () => fetch(u).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(j => { if (j.error) throw new Error(j.error.code || 'api error'); return j; });
   return once().catch(e => new Promise(res => setTimeout(res, 1500 + Math.random() * 1500)).then(once));
 };
+// Wikipedia looks up page views for only about five new articles per request and leaves the rest out. Those places are
+// marked noViews, so they aren't mistaken for unread ones, and fillViews() asks for them a few at a time.
+const viewsOf = pg => ({views:Object.values(pg.pageviews || {}).reduce((a, b) => a + (b || 0), 0), ...(pg.pageviews ? {} : {noViews:1})});
 const SOURCES = [
   {
     id:'wp', name:'Wikipedia landmarks', blurb:'Notable places near you, best-written and most important first.', available:() => true, enabled:() => S.sources.wp,
@@ -1092,7 +1095,7 @@ const SOURCES = [
         const cats = (pg.categories || []).map(x => x.title);
         out.push({
           key: S.lang + ':' + pg.pageid, src:'wp', title: pg.title, desc: pg.description || '', lat: c.lat, lon: c.lon,
-          length: pg.length || 0, views: Object.values(pg.pageviews || {}).reduce((a,b) => a + (b||0), 0),
+          length: pg.length || 0, ...viewsOf(pg),
           assess: Object.entries(pg.pageassessments || {}).map(([project, a]) => ({project, class:a.class, importance:a.importance})),
           featured: cats.some(t => /Featured articles/.test(t)), good: cats.some(t => /Good articles/.test(t)),
           thumb: pg.thumbnail && pg.thumbnail.source || ''
@@ -1126,7 +1129,7 @@ const SOURCES = [
         const confirmed = cats.some(t => /haunted|ghost|paranormal/i.test(t));
         out.push({
           key: 'en:' + pg.pageid, src:'ghost', title: pg.title, desc: pg.description || '', lat: c.lat, lon: c.lon,
-          length: pg.length || 0, views: Object.values(pg.pageviews || {}).reduce((a,b) => a + (b||0), 0), assess: [],
+          length: pg.length || 0, ...viewsOf(pg), assess: [],
           haunted: confirmed ? 2 : 1, thumb: pg.thumbnail && pg.thumbnail.source || ''
         });
       }
@@ -1331,7 +1334,7 @@ async function layersNearby(at, radius){
     }).then(j => { for (const pg of (j.query && j.query.pages) || []) {
       const c = pg.coordinates && pg.coordinates[0]; if (!c || pg.missing) continue;
       if (!map.has(pg.title)) map.set(pg.title, {key:'en:' + pg.pageid, src:'layer', title:pg.title, desc:pg.description || '', lat:c.lat, lon:c.lon,
-        length:pg.length || 0, views:Object.values(pg.pageviews || {}).reduce((a, b) => a + (b || 0), 0), assess:[], thumb:pg.thumbnail && pg.thumbnail.source || '', layers:[]});
+        length:pg.length || 0, ...viewsOf(pg), assess:[], thumb:pg.thumbnail && pg.thumbnail.source || '', layers:[]});
       addLayer(map.get(pg.title), l.id);
     } })));
   const res = await Promise.allSettled(jobs);
@@ -1456,6 +1459,7 @@ async function fetchNearby(){
         }
         tagLayers(p);
         const had = candidates.get(p.key);
+        if (had && had.noViews && !p.noViews) setViews(had, p.views);
         if (had) { // same article from two sources: keep one, remember it's haunted
           if (p.haunted && !had.haunted) { had.haunted = p.haunted; had.alsoWp = had.src === 'wp'; had.src = 'ghost'; had.base = baseScore(had); }
           else if (had.src === 'ghost' && p.src === 'wp') had.alsoWp = true;
@@ -1502,6 +1506,7 @@ async function fetchNearby(){
     offlineNow = false;
     setGps(true);
     prefetchSoon();
+    fillViews();
   } catch (e) {
     offlineNow = !navigator.onLine;
     setGps(false, navigator.onLine ? 'No connection to Wikipedia' : 'No signal, and nothing saved for this spot yet');
@@ -1509,6 +1514,37 @@ async function fetchNearby(){
     fetching = false;
     renderNext();
   }
+}
+/* ---------- page views Wikipedia left out ---------- */
+const VIEWS_BATCH = 10, VIEWS_GAP = 2000, VIEWS_REST = 60000; // at most 30 requests a minute; Wikipedia allows 200
+let viewsBusy = false, viewsRestUntil = 0;
+function setViews(p, views){ p.views = views; delete p.noViews; p.base = baseScore(p); }
+// nearest first, and only places that could be told if they turned out to be popular
+function viewsWanted(){
+  const mine = new RegExp('^' + S.lang + ':\\d+$');
+  return [...candidates.values()].filter(p => p.noViews && mine.test(p.key) && !played.has(keyOf(p)) && !isAreaArticle(p) && sourceOn(p) && !excluded(p)
+    && baseScore({...p, views:1e6}) >= PICK[S.pick]).sort((a, b) => dist(pos, a) - dist(pos, b)).slice(0, VIEWS_BATCH);
+}
+async function fillViews(){
+  if (viewsBusy) return; viewsBusy = true;
+  try {
+    while (running && pos && navigator.onLine && Date.now() >= viewsRestUntil) {
+      const ask = viewsWanted();
+      if (!ask.length) break;
+      const j = await api({prop:'pageviews', pvipdays:30, pageids:ask.map(p => p.key.split(':')[1]).join('|')});
+      const got = new Map(((j.query && j.query.pages) || []).filter(pg => pg.pageviews).map(pg => [String(pg.pageid), viewsOf(pg).views]));
+      const filled = [];
+      for (const p of ask) {
+        const v = got.get(p.key.split(':')[1]);
+        if (v != null) { setViews(p, v); filled.push(p); }
+        else if (!got.size && ++p.noViews > 3) delete p.noViews; // Wikipedia has no numbers for it
+      }
+      saveViews(filled);
+      renderNext();
+      await sleep(VIEWS_GAP);
+    }
+  } catch (e) { viewsRestUntil = Date.now() + VIEWS_REST; } // busy or no signal: the next lookup tries again
+  finally { viewsBusy = false; }
 }
 const LAYER_SRC = () => SOURCES.find(s => s.id === 'layer');
 const storySrc = p => (p.src === 'own' || p.src === 'com' || p.src === 'shadow' ? srcOf(p) : p.haunted && S.sources.ghost ? SOURCES[1] : layersOf(p).some(id => LAYER_BY[id].tale) ? LAYER_SRC() : p.src === 'ghost' || p.src === 'layer' ? SOURCES[0] : srcOf(p));
@@ -1548,7 +1584,25 @@ function savePlaces(list){
   placeWrites = placeWrites.then(async () => {
     for (const [cell, ps] of Object.entries(by)) {
       const k = 'places/' + lang + '/' + cell, had = (await offGet(k)) || {};
-      for (const p of ps) had[p.key] = JSON.parse(JSON.stringify(p, (key, v) => DERIVED.has(key) ? undefined : v));
+      for (const p of ps) {
+        const old = had[p.key], now = JSON.parse(JSON.stringify(p, (key, v) => DERIVED.has(key) ? undefined : v));
+        if (now.noViews && old && !old.noViews) { now.views = old.views; delete now.noViews; } // keep numbers found earlier
+        had[p.key] = now;
+      }
+      await offPut(k, had);
+    }
+  }).catch(() => {});
+}
+// page views that came later, added to the places already saved
+function saveViews(list){
+  if (!list.length || !window.caches) return;
+  const lang = S.lang, by = {};
+  for (const p of list) (by[cellOf(p.lat, p.lon)] ||= []).push({key:p.key, views:p.views});
+  placeWrites = placeWrites.then(async () => {
+    for (const [cell, ps] of Object.entries(by)) {
+      const k = 'places/' + lang + '/' + cell, had = await offGet(k);
+      if (!had) continue;
+      for (const {key, views} of ps) if (had[key]) { had[key].views = views; delete had[key].noViews; }
       await offPut(k, had);
     }
   }).catch(() => {});
