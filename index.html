@@ -340,6 +340,10 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 @keyframes pan{from{left:0}to{left:-30%}}
 /* nothing to read while photos show: logo, Follow me and credits step aside */
 .slides.on ~ .overlay{visibility:hidden}
+.phask{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 10px);z-index:500;display:none;align-items:center;gap:6px;min-height:48px;padding:0 14px 0 12px;border:0;border-radius:99px;background:rgba(18,14,40,.62);color:#fff;font:600 14px/1 var(--ttl)}
+.phask svg{width:18px;height:18px}
+.slides.on ~ .phask{display:inline-flex}
+.navving .phask{top:var(--nvh,96px)}
 .creds{font-size:13px;color:var(--mute);margin:6px 0 0}
 @media (prefers-reduced-motion:reduce){.slides img.show,.slides.slide img.show{animation:none}.slides.slide img.was{left:0}}
 .pocket .pk{position:absolute;left:var(--px,10%);top:var(--py,35%);max-width:80vw;transition:left 20s linear,top 20s linear}
@@ -394,6 +398,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 #rvList{padding:0;margin:0}#rvList li{list-style:none}
 .phpick{display:grid;place-items:center;width:100%;min-height:150px;padding:0;overflow:hidden;border:2px dashed color-mix(in srgb,var(--rule) 60%,transparent);border-radius:14px;background:var(--field);color:var(--ink);font:700 17px/1.3 var(--ttl)}.phpick.slim{min-height:72px}.phpick img{display:block;width:100%;max-height:38vh;object-fit:contain}
 .rv .rvpic{display:block;width:100%;min-height:120px;max-height:52vh;object-fit:contain;margin:8px 0;border-radius:10px;background:color-mix(in srgb,var(--rule) 12%,transparent)}.rv .rvpic.small{min-height:80px;max-height:22vh}
+.rmpic{display:block;width:100%;max-height:30vh;object-fit:contain;border-radius:10px;background:color-mix(in srgb,var(--rule) 12%,transparent)}.seg.rmwhy{grid-template-columns:1fr 1fr}
 .listening .askq::after{content:' …';animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:0}}
 :root[data-style=lantern]{--old:'Nunito',system-ui,sans-serif;--map:#dfe1fb;--j:#f4f3ff;--j2:#ffffff;--rule:#5b3df5;--ink:#1b1640;--mute:#5a5680;--ox:#5b3df5;--on-ox:#ffffff;--red:#e0457b;--field:#ffffff;--shadow:rgba(40,30,120,.16);--glow:rgba(91,61,245,.35);
@@ -443,6 +448,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
     <div class="mapbox">
       <div id="map" aria-label="Map of stories around you"></div>
       <div class="slides" id="slides" role="button" aria-label="Pictures of this place. Tap to show the map."><div class="pics" id="slidePics"></div></div>
+      <button type="button" class="phask" id="phAsk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h13l-3 4.5 3 4.5H5"/></svg>Request photo removal</button>
       <div class="postcard" id="postcard" hidden role="button" aria-label="Postcard. Tap to put it away."></div>
       <div class="mapempty" id="mapEmpty"><div><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2"><circle cx="50" cy="50" r="34" stroke-dasharray="3 5"/><path d="M50 10 L57 50 L50 90 L43 50z" fill="currentColor"/><path d="M10 50 L50 57 L90 50 L50 43z"/></svg><p class="sc">Your map appears once the tour starts</p></div></div>
       <div class="navbar" id="navBar" hidden>
@@ -830,6 +836,18 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
     <label class="chk field"><input type="checkbox" id="phAgree"><span>I took this photo, and it may be shown to other travellers under CC BY-SA, like Wikipedia's.</span></label>
     <p class="hint">Please leave out people's faces, number plates and private homes. The location saved inside the photo is removed before it's sent.</p>
     <div class="askbtns" style="grid-template-columns:1fr 1fr"><button class="btn" id="phSend" type="button">Send</button><button class="btn" id="phCancel" type="button">Cancel</button></div>
+  </div>
+</div>
+<div class="ask" id="rmSheet" hidden role="dialog" aria-modal="true" aria-labelledby="rmTitle">
+  <div class="askbox frame edbox">
+    <h3 id="rmTitle">Request photo removal</h3>
+    <p class="asksub" id="rmSub"></p>
+    <img class="rmpic" id="rmPic" alt="The photo you're asking about">
+    <div class="field"><span class="lab">What's wrong with it?</span>
+      <div class="seg rmwhy" id="rmWhy" role="group" aria-label="What's wrong with it?"><button type="button" data-v="wrong">Not this place</button><button type="button" data-v="mine">I'm in it, or it's mine</button><button type="button" data-v="bad">Offensive</button><button type="button" data-v="other">Something else</button></div></div>
+    <div class="field"><label class="lab" for="rmNote">Anything to add? (optional)</label><input type="text" id="rmNote" maxlength="300" autocomplete="off"></div>
+    <p class="hint">The owner decides whether it comes out for everyone. On this phone it's hidden right away.</p>
+    <div class="askbtns" style="grid-template-columns:1fr 1fr"><button class="btn" id="rmSend" type="button">Send request</button><button class="btn" id="rmCancel" type="button">Cancel</button></div>
   </div>
 </div>
 <div class="ask" id="rvSheet" hidden role="dialog" aria-modal="true" aria-labelledby="rvTitle">
@@ -1571,7 +1589,7 @@ async function placeImages(p){
   const [found, shared] = await Promise.all([placeImagesFound(p).catch(() => []), comPhotos(p).catch(() => [])]);
   // listeners' approved photos come right after the article's own picture
   const n = p.thumb && found.length ? 1 : 0;
-  return [...found.slice(0, n), ...shared.slice(0, 6), ...found.slice(n)];
+  return [...found.slice(0, n), ...shared.slice(0, 6), ...found.slice(n)].filter(x => !phGone(p.key, x.src));
 }
 async function placeImagesFound(p){
   const k = 'img2/' + encodeURIComponent(p.key), saved = await offGet(k); // 'img/' lists were made before photos had to match the subject
@@ -2350,7 +2368,7 @@ function loadPhoto(x){
     im.onerror = () => { clearTimeout(t); no(); };
     im.src = src;
   });
-  return get(x.src).catch(() => x.alt && x.alt !== x.src ? get(x.alt) : null).catch(() => null);
+  return get(x.src).catch(() => x.alt && x.alt !== x.src ? get(x.alt) : null).catch(() => null).then(im => { if (im) im.photo = x; return im; });
 }
 // the map stays up until the first photo is ready, and only photos that are ready take a turn
 async function slidesFor(p, lead){
@@ -2365,7 +2383,7 @@ async function slidesFor(p, lead){
     list.forEach((x, n) => { x.classList.toggle('was', x.classList.contains('show') && n !== k); x.classList.toggle('show', n === k); });
   };
   const add = im => {
-    if (!im || !live()) return;
+    if (!im || !live() || phGone(p.key, im.photo.src)) return;
     if (fresh) { pics.innerHTML = ''; box.classList.toggle('slide', S.slides !== 'fade'); }
     pics.appendChild(im);
     if (!fresh) return;
@@ -2427,6 +2445,7 @@ function passBy(b){
 
 async function play(p, side){
   if (!p) return;
+  if (p.thumb && phGone(p.key, leadPhoto(p).src)) p = {...p, thumb:''};
   stopSpeech();
   current = {...p, text:'', url:'', at:Date.now()};
   played.add(keyOf(p)); store.set('played', [...played].slice(-3000));
@@ -9164,7 +9183,7 @@ async function comCall(path, body, auth){
 async function comLoad(){
   try { const r = await fetch('community.json', {cache:'no-cache'}); if (r.ok) { const j = await r.json(); COM.api = j.api || ''; } } catch (e) {}
   renderSources(); comRenderSettings();
-  if (COM.api) { comMine(); comWaiting(); }
+  if (COM.api) { phRemovedLoad(); comMine(); comWaiting(); }
 }
 function comPlace(s, pending){
   return {key:'sub:' + s.id, src:'com', kind:s.kind || 'other', title:s.title, desc:'', lat:+s.lat, lon:+s.lon, length:0, views:0, assess:[], thumb:'', text:s.text, url:s.url || '',
@@ -9209,6 +9228,57 @@ async function comPhotos(p){
   }
   return hit.list.map(x => ({src:`${COM.api.replace(/\/$/, '')}/photo/${x.id}.jpg`, cap:`Photo: ${x.credit || 'a fellow traveller'}, CC BY-SA 4.0 · shared on Fieldlog`}));
 }
+// ---- photos taken out: by the owner for everyone, or on this phone after asking for it ----
+// the Worker names photos the same way (photoPid)
+function phPid(src){
+  let u; try { u = new URL(src); } catch (e) { return ''; }
+  const own = u.pathname.match(/^\/photo\/([a-f0-9]{16})\.jpg$/); if (own) return 'fl:' + own[1];
+  if (u.hostname !== 'upload.wikimedia.org') return 'url:' + u.origin + u.pathname;
+  let f = u.pathname.split('/').pop().replace(/^\d+px-/, ''); try { f = decodeURIComponent(f); } catch (e) {}
+  return 'wm:' + f.toLowerCase();
+}
+const phMark = (pid, key) => pid + ' ' + key;
+let phRemoved = new Set(store.get('phRemoved', [])), phMine = store.get('phAsked', []), phMineSet = new Set(phMine);
+function phGone(key, src){
+  const pid = phPid(src);
+  return phRemoved.has(phMark(pid, '*')) || phRemoved.has(phMark(pid, key)) || phMineSet.has(phMark(pid, key));
+}
+async function phRemovedLoad(){
+  try { const l = (await comCall('/removed')).removed.map(x => phMark(x[0], x[1])); phRemoved = new Set(l); store.set('phRemoved', l); } catch (e) {}
+}
+// takes a photo out of the slideshow that's on screen
+function phDrop(src){
+  const pics = $('slidePics'), pid = phPid(src);
+  pics.querySelectorAll('img').forEach(im => { if (im.photo && phPid(im.photo.src) === pid) im.remove(); });
+  if (pics.querySelector('img.show')) return;
+  const next = pics.querySelector('img');
+  if (next) next.classList.add('show'); else $('slides').classList.remove('on');
+}
+let rmTarget = null, rmWhyV = '';
+const rmWhySet = v => { rmWhyV = v; $('rmWhy').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); };
+$('phAsk').addEventListener('click', () => {
+  const im = $('slidePics').querySelector('img.show'); if (!im || !im.photo || !current) return;
+  if (!COM.api) { toast('That needs a connection. Try again when you have signal.'); return; }
+  rmTarget = {key:current.key, title:current.title, src:im.photo.src, cap:im.photo.cap || ''};
+  $('rmSub').textContent = `${current.title} · ${rmTarget.cap}`; $('rmPic').src = im.src; $('rmNote').value = ''; $('rmSend').disabled = false; rmWhySet('');
+  $('rmSheet').hidden = false;
+});
+function rmClose(){ $('rmSheet').hidden = true; rmTarget = null; $('rmPic').removeAttribute('src'); }
+$('rmWhy').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) rmWhySet(b.dataset.v); });
+$('rmCancel').addEventListener('click', rmClose);
+$('rmSheet').addEventListener('click', e => { if (e.target === $('rmSheet')) rmClose(); });
+$('rmSend').addEventListener('click', async () => {
+  const t = rmTarget; if (!t) return;
+  if (!rmWhyV) { toast('Please pick what\'s wrong with it.'); return; }
+  $('rmSend').disabled = true;
+  try {
+    await comCall('/removal', {...t, why:rmWhyV, note:$('rmNote').value.trim()});
+    phMine = [...phMine, phMark(phPid(t.src), t.key)].slice(-500); phMineSet = new Set(phMine); store.set('phAsked', phMine);
+    phDrop(t.src);
+    toast('Request sent. The photo is hidden on this phone, and the owner will take a look.', 5000);
+    if (rmTarget === t) rmClose();
+  } catch (e) { toast('Not sent: ' + (e instanceof TypeError ? 'no connection. Try again when you have signal.' : e.message), 6000); $('rmSend').disabled = false; }
+});
 const phBtn = p => COM.api && p && p.key ? `<button type="button" class="mini" data-photo="${esc(p.key)}">Add a photo</button>` : '';
 // one "take or choose a photo" box; the Photo sheet and both story forms each have their own (ids start with x)
 function phBox(x){
@@ -9397,7 +9467,7 @@ function voteMark(v, now){
     // Leaflet starts a drag from the touch event that follows this one, so decide here who gets the finger
     if (map) { if (mouse || !canSwipe()) map.dragging.enable(); else map.dragging.disable(); }
     if (e.isPrimary) touches.clear();
-    if (e.target.closest('.navbar, .overlay button, .leaflet-control, .leaflet-popup')) return;
+    if (e.target.closest('.navbar, .overlay button, .phask, .leaflet-control, .leaflet-popup')) return;
     if (mouse && !wheelFor) return;
     touches.set(e.pointerId, 1);
     if (touches.size > 1) { if (vg) clearTimeout(vg.hold); vg = null; if (wheelFor) wheelClose(); return; }   // two fingers: the map, never a vote
@@ -9488,15 +9558,15 @@ function comRenderSettings(){
   const said = (s, live) => s.status === 'approved' ? 'Approved: ' + live : s.status === 'pending' ? 'Waiting for review' : 'Not approved';
   const row = (t, st) => `<li class="item"><div><div class="t">${esc(t)}</div><div class="s">${esc(st)}</div></div></li>`;
   $('mySubs').innerHTML = mySubs.slice(0, 30).map(s => row(s.title, said(s, 'others can hear it'))).join('') + myPhotos.slice(0, 30).map(s => row('Photo of ' + s.title, said(s, 'others can see it'))).join('');
-  if ($('rvOpen')) { $('rvOpen').hidden = !COM.api; $('rvOpen').textContent = `Review stories and photos${COM.queue ? ` (${COM.queue.pending.length + COM.queue.reported.length + (COM.queue.photos || []).length})` : ''}`; }
+  if ($('rvOpen')) { $('rvOpen').hidden = !COM.api; $('rvOpen').textContent = `Review stories and photos${COM.queue ? ` (${COM.queue.pending.length + COM.queue.reported.length + (COM.queue.photos || []).length + (COM.queue.removals || []).length})` : ''}`; }
 }
 // the owner hears about anything waiting for review when the app opens
 async function comWaiting(){
   if (!S.edUnlocked || !S.ghToken) return;
   try { COM.queue = await comCall('/queue', {}, true); } catch (e) { return; }
   comRenderSettings();
-  const n = COM.queue.pending.length, m = (COM.queue.photos || []).length;
-  if (n + m) toast(`${[n && `${n} shared stor${n === 1 ? 'y' : 'ies'}`, m && `${m} photo${m === 1 ? '' : 's'}`].filter(Boolean).join(' and ')} waiting for your review. See Settings > Editor.`, 7000);
+  const n = COM.queue.pending.length, m = (COM.queue.photos || []).length, k = (COM.queue.removals || []).length;
+  if (n + m + k) toast(`${[n && `${n} shared stor${n === 1 ? 'y' : 'ies'}`, m && `${m} photo${m === 1 ? '' : 's'}`, k && `${k} photo removal request${k === 1 ? '' : 's'}`].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1')} waiting for your review. See Settings > Editor.`, 7000);
 }
 // photos not yet approved are only given out to the owner, so they're fetched with the token instead of by a plain address
 let rvUrls = [];
@@ -9521,21 +9591,43 @@ function rvPhoto(x, i, shown){
   const bt = (a, t) => `<button class="mini" data-rp="${a}" data-list="${shown ? 'shown' : 'photos'}" data-i="${i}">${t}</button>`;
   return `<li class="rv"><div class="t">${esc(x.title)}</div><div class="s">${[withStory && 'Goes with the story below', x.credit ? 'By ' + esc(x.credit) : 'No name given', art, at].filter(Boolean).join(' · ')}</div><img class="rvpic${shown ? ' small' : ''}" data-pic="${esc(x.id)}" alt="Photo sent for ${esc(x.title)}"><div class="row">${shown ? bt('reject', 'Take down') : bt('approve', 'Approve') + (x.credit ? bt('noname', 'Approve without name') : '') + bt('reject', 'Reject') + bt('ban', 'Block sender')}</div></li>`;
 }
+// a photo someone wants out, or one already taken out; pictures from anywhere but the usual sources are only linked
+function rvRemoval(x, i, gone){
+  const why = {wrong:'Not this place', mine:'They\'re in it, or it\'s theirs', bad:'Offensive', other:'Something else'}, fl = x.pid.startsWith('fl:');
+  const known = /^https:\/\/(upload\.wikimedia\.org|api\.openverse\.org)\//.test(x.src) || fl && x.src.startsWith(COM.api.replace(/\/$/, '') + '/photo/');
+  const bt = (a, t) => `<button class="mini" data-rm="${a}" data-list="${gone ? 'removed' : 'removals'}" data-i="${i}">${t}</button>`;
+  return `<li class="rv"><div class="t">${esc(x.title)}</div><div class="s">${gone ? (x.key === '*' ? 'Removed everywhere' : 'Removed from this place') : esc(String(x.whys || '').split(',').map(w => why[w] || w).join(', ')) + (x.n > 1 ? ` · asked by ${x.n} people` : '')}${x.cap ? ' · ' + esc(x.cap) : ''}</div>${!gone && x.notes ? `<p>${esc(x.notes)}</p>` : ''}${known ? `<img class="rvpic${gone ? ' small' : ''}" src="${esc(x.src)}" referrerpolicy="no-referrer" loading="lazy" alt="Photo at ${esc(x.title)}">` : `<p><a href="${esc(x.src)}" target="_blank" rel="noopener noreferrer">Open the photo</a></p>`}<div class="row">${gone ? bt('restore', 'Put back') : fl ? bt('take', 'Remove and delete') + bt('keep', 'Keep it') : bt('here', 'Remove from this place') + bt('all', 'Remove everywhere') + bt('keep', 'Keep it')}</div></li>`;
+}
 async function comQueue(){
   if (!S.ghToken) { toast('Paste your GitHub token above first.'); return; }
   $('rvList').innerHTML = '<li class="rv"><div class="s">Loading…</div></li>'; $('rvSheet').hidden = false;
   try { COM.queue = await comCall('/queue', {}, true); }
   catch (e) { $('rvList').innerHTML = `<li class="item"><div class="s">${esc(e.message)}</div></li>`; return; }
   const q = COM.queue, kindName = {landmark:'Landmark', history:'History', haunted:'Haunting', other:'Other'};
-  const photos = q.photos || [], shown = q.shown || [];
-  $('rvList').innerHTML = (photos.length ? '<li class="lenhead">Photos waiting</li>' + photos.map((x, i) => rvPhoto(x, i)).join('') : '') + (q.pending.length && photos.length ? '<li class="lenhead">Stories waiting</li>' : '') + (q.pending.length ? q.pending.map((s, i) => `<li class="rv"><div class="t">${esc(s.title)}</div><div class="s">${esc(kindName[s.kind] || s.kind)}${s.year ? ' · ' + s.year : ''}${s.flagged ? ' · reported ' + s.reports + '×, hidden until you approve again' : ''} · <a href="https://www.openstreetmap.org/?mlat=${s.lat}&mlon=${s.lon}#map=17/${s.lat}/${s.lon}" target="_blank" rel="noopener">see on map</a></div><p>${esc(s.text)}</p>${s.url ? `<p class="s">${esc(s.url)}</p>` : ''}<div class="row"><button class="mini" data-rv="approve" data-i="${i}">Approve</button><button class="mini" data-rv="edit" data-i="${i}">Edit</button><button class="mini" data-rv="reject" data-i="${i}">Reject</button><button class="mini" data-rv="ban" data-i="${i}">Block sender</button></div></li>`).join('') : photos.length ? '' : '<li class="rv"><div class="s">Nothing waiting for review.</div></li>') +
+  const photos = q.photos || [], shown = q.shown || [], removals = q.removals || [], removed = q.removed || [];
+  $('rvList').innerHTML = (removals.length ? '<li class="lenhead">Photo removal requests</li>' + removals.map((x, i) => rvRemoval(x, i)).join('') : '') + (photos.length ? '<li class="lenhead">Photos waiting</li>' + photos.map((x, i) => rvPhoto(x, i)).join('') : '') + (q.pending.length && photos.length + removals.length ? '<li class="lenhead">Stories waiting</li>' : '') + (q.pending.length ? q.pending.map((s, i) => `<li class="rv"><div class="t">${esc(s.title)}</div><div class="s">${esc(kindName[s.kind] || s.kind)}${s.year ? ' · ' + s.year : ''}${s.flagged ? ' · reported ' + s.reports + '×, hidden until you approve again' : ''} · <a href="https://www.openstreetmap.org/?mlat=${s.lat}&mlon=${s.lon}#map=17/${s.lat}/${s.lon}" target="_blank" rel="noopener">see on map</a></div><p>${esc(s.text)}</p>${s.url ? `<p class="s">${esc(s.url)}</p>` : ''}<div class="row"><button class="mini" data-rv="approve" data-i="${i}">Approve</button><button class="mini" data-rv="edit" data-i="${i}">Edit</button><button class="mini" data-rv="reject" data-i="${i}">Reject</button><button class="mini" data-rv="ban" data-i="${i}">Block sender</button></div></li>`).join('') : photos.length + removals.length ? '' : '<li class="rv"><div class="s">Nothing waiting for review.</div></li>') +
     (q.reported.length ? '<li class="lenhead">Reported stories</li>' + q.reported.map((r, i) => `<li class="rv"><div class="t">${esc((r.why || '').split(' | ')[0] || r.key)}</div><div class="s">Reported ${r.reports}× · ${r.up} up, ${r.down} down</div><div class="row"><button class="mini" data-rh="${i}">Hide for everyone</button></div></li>`).join('') : '') +
-    (shown.length ? '<li class="lenhead">Photos you approved</li>' + shown.map((x, i) => rvPhoto(x, i, true)).join('') : '');
+    (shown.length ? '<li class="lenhead">Photos you approved</li>' + shown.map((x, i) => rvPhoto(x, i, true)).join('') : '') +
+    (removed.length ? '<li class="lenhead">Photos you removed</li>' + removed.map((x, i) => rvRemoval(x, i, true)).join('') : '');
   rvPics();
   comRenderSettings();
 }
 $('rvList').addEventListener('click', async e => {
-  const b = e.target.closest('[data-rv],[data-rh],[data-rp]'); if (!b || !COM.queue) return;
+  const b = e.target.closest('[data-rv],[data-rh],[data-rp],[data-rm]'); if (!b || !COM.queue) return;
+  if (b.dataset.rm) {
+    const x = COM.queue[b.dataset.list][+b.dataset.i], a = b.dataset.rm;
+    b.disabled = true;
+    try {
+      if (a === 'take') { await comCall('/photo-moderate', {id:x.pid.slice(3), action:'reject'}, true); COM.photos.delete(x.key); }
+      else await comCall('/removal-decide', {pid:x.pid, key:x.key, action:a}, true);
+      const mark = phMark(x.pid, a === 'all' ? '*' : x.key);
+      if (a === 'here' || a === 'all') { phRemoved.add(mark); phDrop(x.src); } else if (a === 'restore') phRemoved.delete(mark);
+      store.set('phRemoved', [...phRemoved]);
+      toast({take:'Removed and deleted.', here:'Removed from this place for everyone.', all:'Removed everywhere, for everyone.', keep:'Kept.', restore:'Put back.'}[a]);
+      comQueue();
+    } catch (err) { toast('Failed: ' + err.message); b.disabled = false; }
+    return;
+  }
   if (b.dataset.rp) {
     const x = COM.queue[b.dataset.list][+b.dataset.i], a = b.dataset.rp;
     b.disabled = true;
