@@ -1,10 +1,10 @@
 // Fieldlog community backend: listener-submitted stories and photos (held for the owner's approval), votes and reports.
 // Cloudflare Worker + D1, with the photo files in R2. The owner signs in with the same GitHub token the app's editor uses.
 const KINDS = ['landmark', 'history', 'haunted', 'other'];
-const LIMITS = {submit:[5, 3600], vote:[300, 3600], report:[20, 3600], photo:[10, 3600]};
+const LIMITS = {submit:[5, 3600], vote:[300, 3600], report:[20, 3600], photo:[10, 3600], removal:[20, 3600]};
 // photo limits; the total stays well inside R2's free 10 GB
 const PHOTO_MAX = 2500000, PHOTO_TOTAL = 6e9, PHOTO_WAITING = 500;
-const OWNER_ONLY = ['/queue', '/moderate', '/ban', '/photo-file', '/photo-moderate'];
+const OWNER_ONLY = ['/queue', '/moderate', '/ban', '/photo-file', '/photo-moderate', '/removal-decide'];
 const now = () => Date.now();
 const json = (data, status = 200, h = {}) => new Response(JSON.stringify(data), {status, headers:{'content-type':'application/json', ...h}});
 
@@ -39,6 +39,16 @@ function cleanJpeg(b){
     }
   }
   return null;
+}
+// Names a photo by where it comes from, so a request and a removal always mean the same picture whatever size was
+// loaded: fl:<id> for listeners' own, wm:<file> for Wikimedia, url:<address> for the rest. The app has the same function.
+function photoPid(src){
+  let u; try { u = new URL(src); } catch (e) { return ''; }
+  if (u.protocol !== 'https:' && u.hostname !== 'localhost') return '';
+  const own = u.pathname.match(/^\/photo\/([a-f0-9]{16})\.jpg$/); if (own) return 'fl:' + own[1];
+  if (u.hostname !== 'upload.wikimedia.org') return 'url:' + u.origin + u.pathname;
+  let f = u.pathname.split('/').pop().replace(/^\d+px-/, ''); try { f = decodeURIComponent(f); } catch (e) {}
+  return 'wm:' + f.toLowerCase();
 }
 const photoFile = id => `photos/${id}.jpg`;
 
@@ -94,6 +104,11 @@ async function handle(req, env){
     const photos = {}, ph = await env.DB.prepare(`SELECT id, key, credit FROM photos WHERE status = 'approved' AND key IN (${q}) ORDER BY created DESC LIMIT 400`).bind(...keys).all();
     for (const x of ph.results) (photos[x.key] ||= []).push({id:x.id, credit:x.credit || ''});
     return json({tallies:Object.fromEntries(results.map(x => [x.key, {up:x.up, down:x.down}])), mine, photos});
+  }
+  // photos the owner removed: pid -> the place it's removed from, or * for everywhere
+  if (path === '/removed' && req.method === 'GET') {
+    const {results} = await env.DB.prepare('SELECT pid, key FROM photo_blocks ORDER BY created DESC LIMIT 5000').all();
+    return json({removed:results.map(x => [x.pid, x.key])}, 200, {'cache-control':'public, max-age=120'});
   }
   const shot = path.match(/^\/photo\/([a-f0-9]{16})\.jpg$/);
   if (shot && req.method === 'GET') {
@@ -172,6 +187,17 @@ async function handle(req, env){
     }
     return json({ok:true});
   }
+  if (path === '/removal' && req.method === 'POST') { // someone asks for a photo to be taken out
+    if (await limited(env, 'removal', dev) || await limited(env, 'removal', ip)) return json({error:'Too many requests for now. Try again in an hour.'}, 429);
+    const src = clean(body.src, 800), pid = photoPid(src), key = clean(body.key, 200), title = clean(body.title, 200);
+    if (!pid || pid.length > 800 || !key || !title) return json({error:'Which photo is this?'}, 400);
+    if (pid.startsWith('fl:') && !await env.DB.prepare("SELECT 1 FROM photos WHERE id = ? AND status = 'approved'").bind(pid.slice(3)).first()) return json({ok:true}); // already gone
+    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM photo_reqs WHERE status = 'open'").first();
+    if (n.n >= 1000) return json({error:'The owner has too many requests waiting. Try again another day.'}, 503);
+    await env.DB.prepare("INSERT OR REPLACE INTO photo_reqs (pid, key, device, title, src, cap, why, note, status, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?)")
+      .bind(pid, key, dev, title, src, clean(body.cap, 200), ['wrong', 'mine', 'bad'].includes(body.why) ? body.why : 'other', clean(body.note, 300) || null, now()).run();
+    return json({ok:true});
+  }
   // ---- owner only ----
   if (OWNER_ONLY.includes(path)) {
     if (!await isOwner(req, env)) return json({error:'Only the owner can do that.'}, 403);
@@ -180,7 +206,9 @@ async function handle(req, env){
       const rep = await env.DB.prepare("SELECT t.key, t.reports, t.up, t.down, (SELECT group_concat(why, ' | ') FROM reports r WHERE r.key = t.key) AS why FROM tallies t WHERE t.reports > 0 AND t.key NOT LIKE 'sub:%' ORDER BY t.reports DESC LIMIT 50").all();
       const cols = 'id, key, title, credit, lat, lon, w, h, status, device, created';
       const ph = await env.DB.prepare(`SELECT * FROM (SELECT ${cols} FROM photos WHERE status = 'pending' ORDER BY created LIMIT 60) UNION ALL SELECT * FROM (SELECT ${cols} FROM photos WHERE status = 'approved' ORDER BY reviewed DESC LIMIT 60)`).all();
-      return json({pending:results.map(s => ({...pub(s), created:s.created, flagged:!!s.flagged, up:s.up || 0, down:s.down || 0, reports:s.reports || 0, device:s.device})), reported:rep.results,
+      const rq = await env.DB.prepare("SELECT pid, key, MAX(title) AS title, MAX(src) AS src, MAX(cap) AS cap, COUNT(*) AS n, group_concat(DISTINCT why) AS whys, group_concat(note, ' | ') AS notes FROM photo_reqs WHERE status = 'open' GROUP BY pid, key ORDER BY MIN(created) LIMIT 60").all();
+      const gone = await env.DB.prepare('SELECT pid, key, title, src, cap FROM photo_blocks ORDER BY created DESC LIMIT 60').all();
+      return json({removals:rq.results, removed:gone.results, pending:results.map(s => ({...pub(s), created:s.created, flagged:!!s.flagged, up:s.up || 0, down:s.down || 0, reports:s.reports || 0, device:s.device})), reported:rep.results,
         photos:ph.results.filter(x => x.status === 'pending'), shown:ph.results.filter(x => x.status === 'approved')});
     }
     if (path === '/photo-file') { // the owner looks at a photo before it's approved
@@ -195,6 +223,21 @@ async function handle(req, env){
       else if (act === 'reject') { // also takes down one approved earlier; the file itself is deleted
         await env.DB.prepare("UPDATE photos SET status = 'rejected', reviewed = ? WHERE id = ?").bind(now(), id).run();
         await env.PHOTOS.delete(photoFile(id));
+        await env.DB.prepare('DELETE FROM photo_reqs WHERE pid = ?').bind('fl:' + id).run();
+      } else return json({error:'action'}, 400);
+      return json({ok:true});
+    }
+    if (path === '/removal-decide') { // keep, remove here, remove everywhere, or put back
+      const pid = clean(body.pid, 800), key = clean(body.key, 200), act = body.action;
+      if (!pid || !key) return json({error:'photo'}, 400);
+      if (act === 'keep') await env.DB.prepare("UPDATE photo_reqs SET status = 'kept' WHERE pid = ? AND key = ? AND status = 'open'").bind(pid, key).run();
+      else if (act === 'restore') await env.DB.prepare('DELETE FROM photo_blocks WHERE pid = ? AND key = ?').bind(pid, key).run();
+      else if (act === 'here' || act === 'all') {
+        const q = await env.DB.prepare('SELECT title, src, cap FROM photo_reqs WHERE pid = ? AND key = ? LIMIT 1').bind(pid, key).first();
+        if (!q) return json({error:'not found'}, 404);
+        await env.DB.prepare('INSERT OR REPLACE INTO photo_blocks (pid, key, title, src, cap, created) VALUES (?, ?, ?, ?, ?, ?)').bind(pid, act === 'all' ? '*' : key, q.title, q.src, q.cap, now()).run();
+        if (act === 'all') await env.DB.prepare('DELETE FROM photo_reqs WHERE pid = ?').bind(pid).run();
+        else await env.DB.prepare('DELETE FROM photo_reqs WHERE pid = ? AND key = ?').bind(pid, key).run();
       } else return json({error:'action'}, 400);
       return json({ok:true});
     }

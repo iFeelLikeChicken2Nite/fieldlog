@@ -9,3 +9,5 @@ CREATE TABLE IF NOT EXISTS banned (device TEXT PRIMARY KEY, created INTEGER NOT 
 CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, key TEXT NOT NULL, title TEXT NOT NULL, credit TEXT, lat REAL, lon REAL, w INTEGER NOT NULL, h INTEGER NOT NULL, bytes INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', device TEXT NOT NULL, ip TEXT, created INTEGER NOT NULL, reviewed INTEGER);
 CREATE INDEX IF NOT EXISTS photos_key ON photos(key, status);
 CREATE INDEX IF NOT EXISTS photos_dev ON photos(device);
+CREATE TABLE IF NOT EXISTS photo_reqs (pid TEXT NOT NULL, key TEXT NOT NULL, device TEXT NOT NULL, title TEXT NOT NULL, src TEXT NOT NULL, cap TEXT, why TEXT NOT NULL, note TEXT, status TEXT NOT NULL DEFAULT 'open', created INTEGER NOT NULL, PRIMARY KEY (pid, key, device));
+CREATE TABLE IF NOT EXISTS photo_blocks (pid TEXT NOT NULL, key TEXT NOT NULL, title TEXT, src TEXT, cap TEXT, created INTEGER NOT NULL, PRIMARY KEY (pid, key));
