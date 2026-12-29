@@ -175,9 +175,12 @@ button.tag{min-height:48px;padding:0 16px!important;font-size:15px!important;fon
 .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .links .lab{width:100%;color:var(--mute);font-size:13px}
 .links .mini{min-height:44px;font-variant:normal;letter-spacing:0;font-size:15px}
-.cats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
-.cats span{font:700 13px/1 var(--ttl);letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:99px;background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
-.cats span+span{background:color-mix(in srgb,var(--rule) 14%,transparent);color:var(--rule)}
+.cats{display:flex;gap:6px;margin-bottom:6px}/* always one line, so the title keeps its place */
+.cats span,.cats button{border:0;white-space:nowrap;font:700 13px/1 var(--ttl);letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:99px;background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+.cats span{overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+.cats button{flex:none;position:relative;min-width:44px;font-size:15px;line-height:13px}
+.cats button::after{content:'';position:absolute;inset:-11px -8px}
+.cats span+span,.cats button{background:color-mix(in srgb,var(--rule) 14%,transparent);color:var(--rule)}
 .now .text{margin-top:10px;max-height:9em;overflow:auto;font-size:16px}
 .now .more{margin:10px 0 0;font-size:15px}
 .now .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -419,7 +422,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 [data-style=lantern] .sheet{border-radius:26px 26px 0 0;box-shadow:0 -8px 24px var(--shadow)}
 [data-style=lantern] .rule2{border-bottom:0;height:0}
 [data-style=lantern] .tabs{box-shadow:none;border-top:1px solid color-mix(in srgb,var(--rule) 25%,transparent)}
-[data-style=lantern] .toast{border-radius:99px;box-shadow:0 0 22px var(--glow)}
+[data-style=lantern] .toast{border-radius:24px;box-shadow:0 0 22px var(--glow)}
 [data-style=lantern] .mk{border:0;background:var(--ox);color:var(--on-ox);box-shadow:0 0 0 6px color-mix(in srgb,var(--ox) 25%,transparent),0 0 16px var(--glow)}
 [data-style=lantern] .mk-x{font-size:0;width:22px;height:22px;border-radius:50%;background:var(--red);box-shadow:0 0 0 8px color-mix(in srgb,var(--red) 25%,transparent),0 0 22px var(--red)}
 [data-style=lantern] .mk-me{background:var(--ink);box-shadow:0 0 0 4px var(--j2),0 0 14px var(--glow)}
@@ -1121,7 +1124,7 @@ const SOURCES = [
     async story(p){
       const j = await api({prop:'extracts|info', exintro:1, explaintext:1, exsectionformat:'plain', inprop:'url', titles:p.origTitle || p.title, redirects:1});
       const pg = j.query.pages[0];
-      return {text: (pg.extract || '').trim(), url: pg.fullurl || `https://${S.lang}.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g,'_'))}`};
+      return {text: unEnt(pg.extract).trim(), url: pg.fullurl || `https://${S.lang}.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g,'_'))}`};
     }
   },
   {
@@ -1228,14 +1231,30 @@ const SPOOKY_RE = /haunt|ghost|spirit|apparition|paranormal|poltergeist|spectr|p
 const TALE_LEADS = ['Locals tell a stranger story.', '', 'There is another side to this place.', '', 'Then there are the ghost stories.'];
 const REPORT_LEADS = ['People have reported strange things here.', 'Visitors tell of odd goings-on.', 'The story people tell goes like this.', 'It has a reputation for being haunted.'];
 const pickLead = (a, name) => a[[...String(name)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % a.length];
+// Some sources send "&amp;" and the like as plain text, sometimes escaped twice; turn those back into the characters they stand for.
+const entBox = document.createElement('textarea');
+function unEnt(t){ t = String(t ?? ''); for (let i = 0; i < 2 && /&(?:#\d+|#x[\da-f]+|[a-z]\w*);/i.test(t); i++) { entBox.innerHTML = t.replace(/</g, '&lt;'); t = entBox.value; } return t; }
+// A whole article (fetched with exsectionformat 'wiki', so headings are marked) as running text:
+// section titles go, and so do the sections that are only links, sources or pictures.
+const DROP_SECT = /^(?:external links?|references|see also|notes|notes and references|references and notes|footnotes|citations|sources|works cited|bibliography|further reading|gallery|image gallery|photo gallery|galleries|images|photos)$/i;
+function articleText(raw){
+  let drop = 0; const out = [];
+  for (const line of String(raw || '').split('\n')) {
+    const h = /^\s*(={2,6})\s*(.*?)\s*\1\s*$/.exec(line);
+    if (!h) { if (!drop) out.push(line); continue; }
+    const level = h[1].length;
+    if (!drop || level <= drop) drop = DROP_SECT.test(h[2]) ? level : 0;
+  }
+  return unEnt(out.join(' ')).replace(/\s+/g, ' ').trim();
+}
 // For a haunted place: a short intro, then the sentences of the article that tell the ghost story.
 async function ghostStory(p){
   const lang = p.key.split(':')[0];
   const u = new URL(`https://${lang}.wikipedia.org/w/api.php`);
-  Object.entries({action:'query', format:'json', formatversion:2, origin:'*', prop:'extracts|info', explaintext:1, exsectionformat:'plain', inprop:'url', titles:p.origTitle || p.title, redirects:1})
+  Object.entries({action:'query', format:'json', formatversion:2, origin:'*', prop:'extracts|info', explaintext:1, exsectionformat:'wiki', inprop:'url', titles:p.origTitle || p.title, redirects:1})
     .forEach(([k,v]) => u.searchParams.set(k, v));
   const j = await (await fetch(u)).json();
-  const pg = j.query.pages[0], full = (pg.extract || '').replace(/\s+/g,' ');
+  const pg = j.query.pages[0], full = articleText(pg.extract);
   const sents = sentences(full) || [full];
   const intro = sents.slice(0, 2).join('');
   const spooky = sents.slice(2).filter(x => SPOOKY_RE.test(x));
@@ -1361,9 +1380,9 @@ async function layersNearby(at, radius){
 async function themedStory(p, re){
   const s = await SOURCES[0].story(p);
   const u = new URL(`https://${S.lang}.wikipedia.org/w/api.php`);
-  Object.entries({action:'query', format:'json', formatversion:2, origin:'*', prop:'extracts', explaintext:1, exsectionformat:'plain', titles:p.origTitle || p.title, redirects:1}).forEach(([k, v]) => u.searchParams.set(k, v));
+  Object.entries({action:'query', format:'json', formatversion:2, origin:'*', prop:'extracts', explaintext:1, exsectionformat:'wiki', titles:p.origTitle || p.title, redirects:1}).forEach(([k, v]) => u.searchParams.set(k, v));
   let full = '';
-  try { full = ((await (await fetch(u)).json()).query.pages[0].extract || '').replace(/\s+/g, ' '); } catch (e) {}
+  try { full = articleText((await (await fetch(u)).json()).query.pages[0].extract); } catch (e) {}
   const intro = s.text.replace(/\s+/g, ' ');
   const sents = sentences(full) || [];
   const hits = sents.filter(x => re.test(x) && !intro.includes(x.trim()));
@@ -1431,7 +1450,7 @@ function shadowData(){
       if (isNaN(lat) || isNaN(lon)) return;
       const text = (c[ix('description')] || '').replace(/\s+/g,' ').trim();
       if (text.length < 40) return;
-      out.push({i, lat, lon, approx, name:(c[ix('location')] || 'A haunted place').trim(), city:(c[ix('city')] || '').trim(), state:(c[ix('state_abbrev')] || '').trim(), text});
+      out.push({i, lat, lon, approx, name:unEnt(c[ix('location')] || 'A haunted place').trim(), city:unEnt(c[ix('city')]).trim(), state:(c[ix('state_abbrev')] || '').trim(), text:unEnt(text)});
     });
     shadowRows = out; return out;
   })();
@@ -1534,7 +1553,7 @@ const storySrc = p => (p.src === 'own' || p.src === 'com' || p.src === 'shadow' 
 async function fetchStory(p){
   if (p.src === 'own' || p.src === 'com') return srcOf(p).story(p); // never cached: the owner may rewrite it
   const src = storySrc(p), tale = src.id === 'layer' ? (layersOf(p).find(id => LAYER_BY[id].tale) || '') : '';
-  const k = 'story/' + src.id + tale + '/' + encodeURIComponent(p.key);
+  const k = 'story2/' + src.id + tale + '/' + encodeURIComponent(p.key);
   const saved = await offGet(k);
   if (saved && saved.text) return saved;
   const st = await src.story(p);
@@ -1761,7 +1780,7 @@ const RANKS = {Gen:'General', Col:'Colonel', Lt:'Lieutenant', Capt:'Captain', Sg
 const ROADS = {Ave:'Avenue', Blvd:'Boulevard', Rd:'Road', Hwy:'Highway', Pkwy:'Parkway', Ln:'Lane'};
 const MONTHS = {Jan:'January', Feb:'February', Mar:'March', Apr:'April', Jun:'June', Jul:'July', Aug:'August', Sep:'September', Sept:'September', Oct:'October', Nov:'November', Dec:'December'};
 function sayable(text){
-  let t = String(text || '');
+  let t = unEnt(text);
   if (S.lang !== 'en') return t;
   // the word in front, unless it's a year or closed the sentence before
   const wordBefore = at => { const w = (/([\p{L}\p{N}.'’-]+)\s+$/u.exec(t.slice(Math.max(0, at - 40), at)) || [])[1] || ''; return /^\d{3,4}$/.test(w) || (/[^.]{2}\.$/.test(w) && !/^(?:Jr|Sr)\.$/.test(w)) ? '' : w; };
@@ -1787,6 +1806,16 @@ function sayable(text){
     if (!/^\s+\p{Lu}/u.test(t.slice(end)) || ((ROAD_NEXT.test(next) || SENT_START.test(next)) && !NOT_ROAD.test(prev))) return 'Drive' + stop(dot, end);
     return 'Doctor';
   }).replace(/\bDrs\.(?=\s+\p{Lu})/gu, 'Doctors');
+  // a voice stops at every dot, so titles, initials and "U.S." lose theirs: "Mister Smith", "US Highway 80", "George W Bush"
+  t = t.replace(/\b(Mr|Mrs|Ms|Messrs)\.?(?=\s+\p{Lu})/gu, (m, a) => ({Mr:'Mister', Mrs:'Missus', Ms:'Miz', Messrs:'Messieurs'})[a]);
+  t = t.replace(/\b(Jr|Sr|Bros|Inc|Corp|Ltd|Co)\.(?!\p{L})/gu, (m, a, at) => ({Jr:'Junior', Sr:'Senior', Bros:'Brothers', Inc:'Incorporated', Corp:'Corporation', Ltd:'Limited', Co:'Company'})[a] + stop('.', at + m.length));
+  t = t.replace(/(?<![\p{L}\p{N}.])(?:\p{Lu}\.){2,}(?!\p{L})/gu, (m, at) => {
+    const l = m.replace(/\./g, '');
+    return (/^(?:US|UK|USA)$/.test(l) ? l : [...l].join(' ')) + stop('.', at + m.length);
+  });
+  // single initials; not I, V or X ("World War I. American…") or A, which a voice would read as the word
+  t = t.replace(/(?<![\p{L}\p{N}.'’])([B-HJ-UWYZ])\.(?=\s+\p{Lu})/gu, (m, a, at) => a + stop('.', at + m.length));
+  t = t.replace(/\s*&\s*/g, ' and ');
   return t.replace(/\b(Gen|Col|Lt|Capt|Sgt|Adm|Rev|Prof|Gov|Sen|Rep|Mt|Ft)\.(?=\s*\p{Lu})/gu, (m, a) => RANKS[a])
     .replace(/(\d)\s*ft\.?(?![\p{L}])/gu, '$1 feet')
     .replace(/\b(Ave|Blvd|Rd|Hwy|Pkwy|Ln)\./g, (m, a, at, all) => { t = all; return ROADS[a] + stop('.', at + m.length); })
@@ -2214,8 +2243,8 @@ async function askClaude(q, ctx){
 const STOP = new Set('a an the is are was were be been of in on at to for and or but it its this that these those what who whom whose when where why how which did does do can could would should will i me my we you your there here about from with by as than then so if into out up down over under tell know please much many old'.split(' '));
 const words = t => (t.toLowerCase().match(/[\p{L}\p{N}']+/gu) || []).filter(w => w.length > 2 && !STOP.has(w));
 async function wikiText(title){
-  const j = await api({prop:'extracts', explaintext:1, exsectionformat:'plain', titles:title, redirects:1});
-  return ((j.query.pages[0] || {}).extract || '').replace(/\s+/g, ' ');
+  const j = await api({prop:'extracts', explaintext:1, exsectionformat:'wiki', titles:title, redirects:1});
+  return articleText((j.query.pages[0] || {}).extract);
 }
 function bestSentences(text, q){
   const stem = w => w.length > 5 ? w.slice(0, 5) : w.replace(/s$/, '');
@@ -7874,7 +7903,7 @@ function categories(p){
   const out = [];
   if (p.haunted || p.src === 'shadow' || p.src === 'ghost') out.push('Paranormal');
   if (p.src === 'events' || (p.event && p.event.year)) out.push('Historical event');
-  for (const id of layersOf(p)) out.push(LAYER_BY[id].name);
+  for (const id of layersOf(p)) out.push(CAT_SHORT[id] || LAYER_BY[id].name);
   if (!out.length) {
     out.push('Landmark');
     const text = p.title + ' ' + (p.desc || '') + ' ' + (p.assess || []).map(a => a.project).join(' ');
@@ -7883,6 +7912,15 @@ function categories(p){
   }
   return [...new Set(out)];
 }
+// at most two pills and a "…" one, so the title is never pushed out of sight; tapping "…" names them all over the map
+const CATS_SHOWN = 2;
+// pill-sized names for the interests, so two fit side by side
+const CAT_SHORT = {film:'Film', pop:'Pop culture', people:'People', rest:'Birth and burial', folk:'Folklore', geo:'Geology', odd:'Oddities', crime:'Crime', eng:'Engineering', aband:'Abandoned', ancient:'Indigenous sites', food:'Food origins', disaster:'Disasters'};
+function catPills(p){
+  const all = categories(p), more = all.length - CATS_SHOWN;
+  return all.slice(0, CATS_SHOWN).map(c => `<span>${esc(c)}</span>`).join('') + (more > 0 ? `<button type="button" id="moreCats" aria-label="${more} more ${more === 1 ? 'category' : 'categories'}">…</button>` : '');
+}
+$('nowBody').addEventListener('click', e => { if (current && e.target.closest('#moreCats')) toast('Also: ' + categories(current).slice(CATS_SHOWN).join(', '), 6000); });
 function badge(cls, haunted, ev){
   let out = '';
   if (haunted) out += '<span class="badge red">Haunted</span> ';
@@ -7974,7 +8012,7 @@ function renderNow(){
   } else {
     const d = pos ? dist(pos, current) : current.d;
     el.innerHTML = `
-      <div class="cats">${categories(current).map(c => `<span>${esc(c)}</span>`).join('')}</div>
+      <div class="cats">${catPills(current)}</div>
       <div class="kick sc">${badge(current.cls, 0, current.event)}<span>${esc(fmtDist(d))}${d >= 60 ? ' ' + esc(direction(current)) : ''}</span></div>
       <div class="titlerow"><h2>${esc(current.title)}</h2>${history.some(h => h.key === current.key) ? starBtn(current.key, !!(history.find(h => h.key === current.key) || {}).fav, current.title) : ''}</div>
       ${current.desc ? `<div class="desc">${esc(current.desc)}</div>` : ''}
