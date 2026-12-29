@@ -175,9 +175,12 @@ button.tag{min-height:48px;padding:0 16px!important;font-size:15px!important;fon
 .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .links .lab{width:100%;color:var(--mute);font-size:13px}
 .links .mini{min-height:44px;font-variant:normal;letter-spacing:0;font-size:15px}
-.cats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
-.cats span{font:700 13px/1 var(--ttl);letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:99px;background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
-.cats span+span{background:color-mix(in srgb,var(--rule) 14%,transparent);color:var(--rule)}
+.cats{display:flex;gap:6px;margin-bottom:6px}/* always one line, so the title keeps its place */
+.cats span,.cats button{border:0;white-space:nowrap;font:700 13px/1 var(--ttl);letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:99px;background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+.cats span{overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+.cats button{flex:none;position:relative;min-width:44px;font-size:15px;line-height:13px}
+.cats button::after{content:'';position:absolute;inset:-11px -8px}
+.cats span+span,.cats button{background:color-mix(in srgb,var(--rule) 14%,transparent);color:var(--rule)}
 .now .text{margin-top:10px;max-height:9em;overflow:auto;font-size:16px}
 .now .more{margin:10px 0 0;font-size:15px}
 .now .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -414,7 +417,7 @@ input[type=range]{width:100%;accent-color:var(--ox);min-height:44px}
 [data-style=lantern] .sheet{border-radius:26px 26px 0 0;box-shadow:0 -8px 24px var(--shadow)}
 [data-style=lantern] .rule2{border-bottom:0;height:0}
 [data-style=lantern] .tabs{box-shadow:none;border-top:1px solid color-mix(in srgb,var(--rule) 25%,transparent)}
-[data-style=lantern] .toast{border-radius:99px;box-shadow:0 0 22px var(--glow)}
+[data-style=lantern] .toast{border-radius:24px;box-shadow:0 0 22px var(--glow)}
 [data-style=lantern] .mk{border:0;background:var(--ox);color:var(--on-ox);box-shadow:0 0 0 6px color-mix(in srgb,var(--ox) 25%,transparent),0 0 16px var(--glow)}
 [data-style=lantern] .mk-x{font-size:0;width:22px;height:22px;border-radius:50%;background:var(--red);box-shadow:0 0 0 8px color-mix(in srgb,var(--red) 25%,transparent),0 0 22px var(--red)}
 [data-style=lantern] .mk-me{background:var(--ink);box-shadow:0 0 0 4px var(--j2),0 0 14px var(--glow)}
@@ -7855,7 +7858,7 @@ function categories(p){
   const out = [];
   if (p.haunted || p.src === 'shadow' || p.src === 'ghost') out.push('Paranormal');
   if (p.src === 'events' || (p.event && p.event.year)) out.push('Historical event');
-  for (const id of layersOf(p)) out.push(LAYER_BY[id].name);
+  for (const id of layersOf(p)) out.push(CAT_SHORT[id] || LAYER_BY[id].name);
   if (!out.length) {
     out.push('Landmark');
     const text = p.title + ' ' + (p.desc || '') + ' ' + (p.assess || []).map(a => a.project).join(' ');
@@ -7864,6 +7867,15 @@ function categories(p){
   }
   return [...new Set(out)];
 }
+// at most two pills and a "…" one, so the title is never pushed out of sight; tapping "…" names them all over the map
+const CATS_SHOWN = 2;
+// pill-sized names for the interests, so two fit side by side
+const CAT_SHORT = {film:'Film', pop:'Pop culture', people:'People', rest:'Birth and burial', folk:'Folklore', geo:'Geology', odd:'Oddities', crime:'Crime', eng:'Engineering', aband:'Abandoned', ancient:'Indigenous sites', food:'Food origins', disaster:'Disasters'};
+function catPills(p){
+  const all = categories(p), more = all.length - CATS_SHOWN;
+  return all.slice(0, CATS_SHOWN).map(c => `<span>${esc(c)}</span>`).join('') + (more > 0 ? `<button type="button" id="moreCats" aria-label="${more} more ${more === 1 ? 'category' : 'categories'}">…</button>` : '');
+}
+$('nowBody').addEventListener('click', e => { if (current && e.target.closest('#moreCats')) toast('Also: ' + categories(current).slice(CATS_SHOWN).join(', '), 6000); });
 function badge(cls, haunted, ev){
   let out = '';
   if (haunted) out += '<span class="badge red">Haunted</span> ';
@@ -7955,7 +7967,7 @@ function renderNow(){
   } else {
     const d = pos ? dist(pos, current) : current.d;
     el.innerHTML = `
-      <div class="cats">${categories(current).map(c => `<span>${esc(c)}</span>`).join('')}</div>
+      <div class="cats">${catPills(current)}</div>
       <div class="kick sc">${badge(current.cls, 0, current.event)}<span>${esc(fmtDist(d))}${d >= 60 ? ' ' + esc(direction(current)) : ''}</span></div>
       <div class="titlerow"><h2>${esc(current.title)}</h2>${history.some(h => h.key === current.key) ? starBtn(current.key, !!(history.find(h => h.key === current.key) || {}).fav, current.title) : ''}</div>
       ${current.desc ? `<div class="desc">${esc(current.desc)}</div>` : ''}
